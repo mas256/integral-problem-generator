@@ -1,0 +1,44 @@
+# 積分の問題生成
+
+積分の演習問題を難易度別に生成するエンジンを作るためのリポジトリです。漸化式の問題生成（[recurrence-equation-generator](https://github.com/mas256/recurrence-equation-generator)）と同じ構成を目指します。
+
+1. 生成エンジンが、乱数の種から問題・解法・別解をまとめて作る。
+2. 全問を検証する（最終的にはLean）。
+3. [数学書の本棚](https://github.com/mas256/math-textbooks) の静的ページで出題する。
+
+## 現在の状態
+
+**系統・細分類・難易度の登録表を作成した段階です。** 生成エンジン、画面、Leanによる検証はまだありません。
+
+- 34系統・128細分類（Lv1〜5）と、Lv6の固定問題で扱う12分野
+- 出題範囲は「[微積分の体系的解説](https://github.com/mas256/Integral)」の第4〜12章と「[教科書に乗っていない積分の話](https://github.com/mas256/textbook-not-in-textbook-integrals)」に対応させる予定です。教科書が未完成のため、各系統の章の対応は予定です。
+- 難易度は漸化式と同じスコアの区間で決めます。決め方は [docs/difficulty.md](docs/difficulty.md) にあります。
+
+## ファイル
+
+| パス | 内容 |
+| --- | --- |
+| [`taxonomy/taxonomy.json`](taxonomy/taxonomy.json) | 正本。大分類・系統・細分類、操作の重み、Lvの区間、Leanの区分、Lv6の分野 |
+| [`docs/taxonomy.md`](docs/taxonomy.md) | 正本から生成した一覧（直接編集しない） |
+| [`docs/difficulty.md`](docs/difficulty.md) | 難易度の決め方、Lv6の基準、検証の計画 |
+| [`scripts/taxonomy.py`](scripts/taxonomy.py) | 登録表の検査と一覧の生成 |
+
+## 確認
+
+```bash
+python3 -m pip install -r requirements-dev.txt
+python3 scripts/taxonomy.py          # 検査して docs/taxonomy.md を作り直す
+python3 scripts/taxonomy.py --check  # 検査し、一覧が古ければ失敗する（CIと同じ）
+```
+
+検査する内容は次のとおりです。
+
+- IDの重複がないこと
+- 未登録の操作・大分類を使っていないこと
+- 各細分類のスコアがLv1〜5のどれかの区間に入ること
+- Lv1〜5のそれぞれに細分類があること
+- 全ての作例の答えが正しいこと
+  - 不定積分：答えの導関数と被積分関数が、定義域内の点で一致する
+  - 定積分・応用：40桁の数値積分の値と一致する
+
+細分類を加えるときは、`taxonomy.json` に操作・数値コスト・作例を書き、`python3 scripts/taxonomy.py` で一覧を作り直してください。
