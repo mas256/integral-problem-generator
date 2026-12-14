@@ -10,7 +10,10 @@ variants and levels. This script checks that:
   cost, and the combo bonus of any operation used with another operation of
   weight >= combination.partner_min_weight. The main route must score lowest;
   alternatives (別解) are shown but never lower the level;
-- inverse trig functions appear in an integrand only as f^{-1}(x) alone;
+- inverse trig functions appear in an integrand only as f^{-1}(x) alone, and
+  never in an answer;
+- no improper integral: bounds are finite and the integrand is finite at both
+  ends (and, by the quadrature, inside);
 - every example's stated answer is right: an antiderivative's derivative
   matches the integrand at sample points (so does the unsimplified
   raw_antiderivative, which may differ only by a constant), and definite integrals and
@@ -125,12 +128,32 @@ def example_errors(data):
 
     inverse_trig = (sp.atan, sp.asin, sp.acos)
 
-    def integrands(ex):
-        if ex["type"] in ("indefinite", "definite"):
-            yield parse(ex["integrand"])
+    def integrals(ex):
+        """(integrand, lower, upper) of every integral in an example; bounds are None if indefinite."""
+        if ex["type"] == "indefinite":
+            yield parse(ex["integrand"]), None, None
+        elif ex["type"] == "definite":
+            yield parse(ex["integrand"]), parse(ex["lower"]), parse(ex["upper"])
         for key in ("expression", "lhs", "rhs"):
             if key in ex:
-                yield from (node.function for node in parse(ex[key]).atoms(sp.Integral))
+                for node in parse(ex[key]).atoms(sp.Integral):
+                    (var, lower, upper), = node.limits
+                    yield node.function.subs(var, x), lower, upper
+
+    def improper(integrand, lower, upper):
+        if lower is None or (lower.free_symbols | upper.free_symbols):
+            return False
+        if not (lower.is_finite and upper.is_finite):
+            return True
+        f = sp.lambdify(x, integrand, "mpmath")
+        for end in (lower, upper):
+            try:
+                value = f(mpmath.mpf(evaluate(end)))
+            except (ZeroDivisionError, ValueError):
+                return True
+            if not mpmath.isfinite(value) or abs(mpmath.im(value)) > TOLERANCE:
+                return True
+        return False
 
     def inverse_trig_alone(expr):
         """f^{-1}(x) alone, its argument at most linear in x."""
@@ -142,9 +165,14 @@ def example_errors(data):
             name = f"{family['id']}/{variant['id']}"
             ex = variant["example"]
             try:
-                for integrand in integrands(ex):
+                for integrand, lower, upper in integrals(ex):
                     if integrand.has(*inverse_trig) and not inverse_trig_alone(integrand):
                         errors.append(f"{name}: an inverse trig function in the integrand must stand alone, got {integrand}")
+                    if improper(integrand, lower, upper):
+                        errors.append(f"{name}: improper integral of {integrand} on [{lower}, {upper}]")
+                for key in ("antiderivative", "raw_antiderivative", "value", "rhs"):
+                    if key in ex and key != "rhs" and parse(ex[key]).has(*inverse_trig):
+                        errors.append(f"{name}: the answer {ex[key]} contains an inverse trig function")
                 if ex["type"] == "indefinite":
                     f = sp.lambdify(x, parse(ex["integrand"]), "mpmath")
                     for key in ("raw_antiderivative", "antiderivative"):
@@ -159,16 +187,11 @@ def example_errors(data):
                     integrand = parse(ex["integrand"])
                     lower, upper = parse(ex["lower"]), parse(ex["upper"])
                     value = parse(ex["value"])
-                    if value is sp.oo:
-                        result = sp.integrate(integrand, (x, lower, upper))
-                        if result is not sp.oo:
-                            errors.append(f"{name}: expected divergence, got {result}")
-                        continue
                     f = sp.lambdify(x, integrand, "mpmath")
-                    a, b = (mpmath.inf if e is sp.oo else mpmath.mpf(evaluate(e)) for e in (lower, upper))
+                    a, b = (mpmath.mpf(evaluate(e)) for e in (lower, upper))
                     # Split at interior kinks of |.| so the quadrature stays accurate.
                     points = [a]
-                    if integrand.has(sp.Abs) and b != mpmath.inf:
+                    if integrand.has(sp.Abs):
                         interval = sp.Interval(min(lower, upper), max(lower, upper))
                         kinks = set()
                         for node in integrand.atoms(sp.Abs):
@@ -217,9 +240,7 @@ def example_tex(ex):
             final += f"（途中式のまま ${tex(ex['raw_antiderivative'])}$ を最後に整理）"
         return final
     if ex["type"] == "definite":
-        value = "発散" if ex["value"] == "oo" else tex(ex["value"])
-        return f"$\\int_{{{tex(ex['lower'])}}}^{{{tex(ex['upper'])}}} {integrand(ex['integrand'])}\\,dx={value}$" if value != "発散" \
-            else f"$\\int_{{{tex(ex['lower'])}}}^{{{tex(ex['upper'])}}} {integrand(ex['integrand'])}\\,dx$ は発散"
+        return f"$\\int_{{{tex(ex['lower'])}}}^{{{tex(ex['upper'])}}} {integrand(ex['integrand'])}\\,dx={tex(ex['value'])}$"
     return ex["statement"] + (f"（答え ${tex(ex['value'])}$）" if ex["type"] == "value" else "")
 
 
@@ -245,6 +266,7 @@ def render(data):
         "",
         f"- 組み合わせ：{data['combination']['note']}",
         f"- 逆三角関数：{data['inverse_trig_rule']}",
+        f"- 広義積分：{data['improper_rule']}",
         "",
         "## 難易度の区間",
         "",
