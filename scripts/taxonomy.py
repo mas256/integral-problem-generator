@@ -21,6 +21,10 @@ variants and levels. This script checks that:
 - every checklist entry (common substitutions, by-parts choices, exam topics,
   textbook subsections) names registered variants, Lv6 areas (lv6:ID) or
   excluded topics (excluded:ID);
+- formulas follow one bracket convention: brackets around brackets change
+  from ( ) to { } to [ ], and are sized only around tall content (see
+  scripts/brackets.py); a function's argument is bracketed only when it is
+  not a single term (sin x, log 2, log|x−1|, but sin(2x+1));
 - no improper integral: bounds are finite and the integrand is finite at both
   ends (and, by the quadrature, inside);
 - every example's stated answer is right: an antiderivative's derivative
@@ -41,6 +45,9 @@ import json
 import re
 from pathlib import Path
 import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from brackets import nest_math, nest_tex, plain_functions  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "taxonomy" / "taxonomy.json"
@@ -112,6 +119,9 @@ def structural_errors(data):
             if unknown:
                 errors.append(f"{name}: unknown operations {unknown}")
                 continue
+            for key, text in variant.get("example", {}).items():
+                if isinstance(text, str) and "$" in text and nest_math(text) != text:
+                    errors.append(f"{name}: brackets in example {key} should read {nest_math(text)}")
             if any(not 0 <= r["numeric"] <= 6 for r in routes):
                 errors.append(f"{name}: numeric cost must be 0-6")
             for alt in variant.get("alternatives", []):
@@ -317,12 +327,13 @@ def example_tex(variant):
     names = {"x": x, "E": sp.E, "pi": sp.pi, "oo": sp.oo}
 
     def tex(text):
-        return (sp.latex(sp.sympify(text, locals=names), ln_notation=False)
-                .replace(r"\operatorname{atan}", r"\arctan").replace(r"\operatorname{asin}", r"\arcsin"))
+        printed = (sp.latex(sp.sympify(text, locals=names), ln_notation=False)
+                   .replace(r"\operatorname{atan}", r"\arctan").replace(r"\operatorname{asin}", r"\arcsin"))
+        return nest_tex(plain_functions(printed))
 
     def integrand(text):
         expr = sp.sympify(text, locals=names)
-        return f"\\left({tex(text)}\\right)" if isinstance(expr, sp.Add) else tex(text)
+        return nest_tex(f"\\left({tex(text)}\\right)") if isinstance(expr, sp.Add) else tex(text)
 
     if ex["type"] == "indefinite":
         final = f"$\\int {integrand(ex['integrand'])}\\,dx={tex(ex['antiderivative'])}+C$"

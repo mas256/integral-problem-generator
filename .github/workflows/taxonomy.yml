@@ -22,3 +22,4 @@ jobs:
           cache-dependency-path: requirements-dev.txt
       - run: python3 -m pip install -r requirements-dev.txt
       - run: python3 scripts/taxonomy.py --check
+      - run: python3 scripts/brackets.py

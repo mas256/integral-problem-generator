@@ -675,7 +675,7 @@
         {"id": "quarter_pi", "label": "Σn/(n²+k²)", "operations": ["riemann_setup", "tan_substitution", "interval_transform", "formula"], "numeric": 0,
          "example": {"type": "limit", "statement": "$\\lim_{n\\to\\infty}\\sum_{k=1}^{n}\\frac{n}{n^2+k^2}$", "summand": "n/(n**2 + k**2)", "value": "pi/4"}},
         {"id": "product", "label": "積の極限（対数をとる）", "operations": ["riemann_setup", "take_log", "by_parts", "definite_eval"], "numeric": 2,
-         "example": {"type": "limit", "statement": "$\\lim_{n\\to\\infty}\\left(\\frac{(2n)!}{n!\\,n^n}\\right)^{\\frac{1}{n}}$", "summand": "log(1 + k/n)/n", "outer": "exp", "value": "4/E"}}
+         "example": {"type": "limit", "statement": "$\\lim_{n\\to\\infty}\\left\\{\\frac{(2n)!}{n!\\,n^n}\\right\\}^{\\frac{1}{n}}$", "summand": "log(1 + k/n)/n", "outer": "exp", "value": "4/E"}}
       ]
     },
     {
