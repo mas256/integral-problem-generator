@@ -69,11 +69,21 @@ pub struct Step {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub math: Option<String>,
 }
+/// Drop a written coefficient 1 in front of a function name ("x=1\\sin" → "x=\\sin").
+pub fn unit(s: String) -> String {
+    let mut out = s;
+    for lead in ["=", "(", " ", "{", "$"] {
+        for f in ["\\sin", "\\cos", "\\tan", "\\int", "\\cdot\\frac{e^u", "\\left["] {
+            out = out.replace(&format!("{lead}1{f}"), &format!("{lead}{f}"));
+        }
+    }
+    out
+}
 pub fn say(text: impl Into<String>) -> Step {
-    Step { text: text.into(), math: None }
+    Step { text: unit(text.into()), math: None }
 }
 pub fn show(text: impl Into<String>, math: impl Into<String>) -> Step {
-    Step { text: text.into(), math: Some(math.into()) }
+    Step { text: unit(text.into()), math: Some(unit(math.into())) }
 }
 
 #[derive(Clone, Debug)]

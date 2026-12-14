@@ -931,9 +931,9 @@ fn tex_mul(xs: &[Expr]) -> String {
     }
     if bottom.is_empty() {
         // \frac{c x^2}{d} for one plain factor, else \frac{c}{d}(...)
-        let plain = top.len() == 1 && !matches!(factors[0], Add(_));
+        let plain = !factors.iter().any(|f| matches!(f, Add(_)));
         if plain {
-            let numer = if cn == 1 { top[0].clone() } else { format!("{} {}", cn, top[0]) };
+            let numer = if cn == 1 { top.join(" ") } else { format!("{} {}", cn, top.join(" ")) };
             return format!("{}\\frac{{{}}}{{{}}}", sign, numer, cd);
         }
         return format!("{}\\frac{{{}}}{{{}}} {}", sign, cn, cd, top.join(" "));
@@ -1105,12 +1105,107 @@ fn constant_rank(e: &Expr) -> (u8, i64) {
 /// A constant written with e and π terms first (highest power first), then
 /// logs, then roots, then the rational part.
 pub fn tidy(e: &Expr) -> Expr {
+    let e = &merge_const_logs(e);
     match e {
         Add(xs) if !e.has_any_var() => {
             let mut v = xs.clone();
             v.sort_by_key(constant_rank);
+            // avoid a leading minus sign when a positive term exists
+            if split_coeff(&v[0]).0.is_negative() {
+                if let Some(i) = v.iter().position(|t| split_coeff(t).0.is_positive()) {
+                    let t = v.remove(i);
+                    v.insert(0, t);
+                }
+            }
             Add(v)
         }
         other => other.clone(),
+    }
+}
+
+fn gcd_i(a: i128, b: i128) -> i128 {
+    if b == 0 {
+        a.abs()
+    } else {
+        gcd_i(b, a % b)
+    }
+}
+
+/// c₁log p₁ + c₂log p₂ + … (logs of rationals) → g·log R with one rational R.
+pub fn merge_const_logs(e: &Expr) -> Expr {
+    let Add(xs) = e else { return e.clone() };
+    let mut logs: Vec<(Q, Q)> = Vec::new(); // (coefficient, argument)
+    let mut rest = Vec::new();
+    for term in xs {
+        let (c, r) = split_coeff(term);
+        match &r {
+            F(Fun::Log, u) => match **u {
+                Num(v) => logs.push((c, v)),
+                _ => rest.push(term.clone()),
+            },
+            _ => rest.push(term.clone()),
+        }
+    }
+    if logs.len() < 2 {
+        return e.clone();
+    }
+    let num_g = logs.iter().fold(0i128, |g, (c, _)| gcd_i(g, *c.numer()));
+    let den_l = logs.iter().fold(1i128, |l, (c, _)| l / gcd_i(l, *c.denom()) * c.denom());
+    let mut g = q(num_g, den_l);
+    if logs[0].0 < Q::zero() && logs.iter().all(|(c, _)| *c < Q::zero()) {
+        g = -g;
+    }
+    let mut arg = Q::one();
+    for (c, v) in &logs {
+        let k = (c / g).to_integer();
+        arg *= rational_pow_int(*v, k);
+    }
+    if arg < Q::one() && g > Q::zero() && logs.iter().any(|(c, _)| *c > Q::zero()) {
+        // keep a positive coefficient: write log of a number above 1 with a minus sign
+        g = -g;
+        arg = arg.recip();
+    }
+    let mut out = vec![mul(vec![Num(g), F(Fun::Log, Box::new(Num(arg)))])];
+    out.extend(rest);
+    let merged = Add(out.clone());
+    if out.len() == 1 {
+        out.pop().unwrap()
+    } else {
+        merged
+    }
+}
+
+/// Σ cᵢ log|uᵢ| → g·log(Π|uᵢ|^{cᵢ/g}); factors with even exponent lose |·|.
+pub fn merge_logs(terms: &[(Q, Expr)]) -> Expr {
+    let num_g = terms.iter().fold(0i128, |g, (c, _)| gcd_i(g, *c.numer()));
+    let den_l = terms.iter().fold(1i128, |l, (c, _)| l / gcd_i(l, *c.denom()) * c.denom());
+    let mut g = q(num_g, den_l);
+    if terms.iter().all(|(c, _)| *c < Q::zero()) {
+        g = -g;
+    }
+    let exps: Vec<i128> = terms.iter().map(|(c, _)| (c / g).to_integer()).collect();
+    let all_odd = exps.iter().all(|k| k % 2 != 0);
+    let mut top = Vec::new();
+    let mut bottom = Vec::new();
+    for ((_, u), k) in terms.iter().zip(&exps) {
+        let base = if all_odd || k % 2 == 0 { u.clone() } else { F(Fun::Abs, Box::new(u.clone())) };
+        let factor = if k.abs() == 1 { base } else { Pow(Box::new(base), qi(k.abs())) };
+        if *k > 0 {
+            top.push(factor)
+        } else {
+            bottom.push(factor)
+        }
+    }
+    let mut factors = top;
+    factors.extend(bottom.into_iter().map(|f| Pow(Box::new(f), qi(-1))));
+    let mut arg = if factors.len() == 1 && !matches!(factors[0], Pow(_, ref p) if *p < Q::zero()) { factors.pop().unwrap() } else { Mul(factors) };
+    if all_odd {
+        arg = F(Fun::Abs, Box::new(arg));
+    }
+    let log = F(Fun::Log, Box::new(arg));
+    if g == Q::one() {
+        log
+    } else {
+        Mul(vec![Num(g), log])
     }
 }
