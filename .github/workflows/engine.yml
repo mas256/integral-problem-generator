@@ -1,0 +1,30 @@
+name: Check engine
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: python3 -m pip install -r requirements-dev.txt
+      - run: cargo build --release --bin integral-cli
+      - name: Build and check every problem (Rust, f64)
+        run: ./target/release/integral-cli audit
+      - name: Check every claim again (sympy and mpmath, 30 digits) and compare with the registry examples
+        run: python3 scripts/engine_audit.py

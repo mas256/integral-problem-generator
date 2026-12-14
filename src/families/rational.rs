@@ -19,9 +19,9 @@ pub fn defs() -> Vec<Def> {
         def("rational_quadratic_factor", "linear_quadratic", || grid(&[("r", vec![1, 2, 3]), ("a", vec![1, 2]), ("k", vec![1, 2])]), || params(&[("r", 1), ("a", 1), ("k", 1)]), linear_quadratic),
         def("rational_quadratic_factor", "cubic_sum", || grid(&[("k", vec![1, 2]), ("u", vec![1, 2]), ("c", vec![1, 3])]), || params(&[("k", 1), ("u", 1), ("c", 1)]), cubic_sum),
         def("rational_quadratic_factor", "quartic", || grid(&[("kind", vec![0, 1]), ("c", vec![1, 2])]), || params(&[("kind", 0), ("c", 1)]), quartic),
-        def("complete_square_tangent", "monic_definite", || grid(&[("p", range(-2, 2)), ("q", vec![1, 2, 3]), ("span", vec![0, 1, 2]), ("c", vec![1, 2])]), || params(&[("p", 1), ("q", 1), ("span", 0), ("c", 1)]), monic_definite),
-        def("complete_square_tangent", "nonmonic_definite", || grid(&[("m", vec![2, 3]), ("n", vec![-1, 1, 2]), ("q", vec![1, 2]), ("span", vec![0, 1, 2])]), || params(&[("m", 2), ("n", 1), ("q", 1), ("span", 0)]), nonmonic_definite),
-        def("complete_square_tangent", "numerator_split", || grid(&[("p", vec![1, -1, 2]), ("d", vec![1, 2, -1]), ("span", vec![0, 1, 2])]), || params(&[("p", 1), ("d", 1), ("span", 0)]), numerator_split),
+        def("complete_square_tangent", "monic_definite", || grid(&[("p", range(-2, 2)), ("q", vec![1, 2, 3]), ("span", vec![0, 1, 2]), ("c", vec![1, 2])]), || params(&[("p", 1), ("q", 1), ("span", 2), ("c", 1)]), monic_definite),
+        def("complete_square_tangent", "nonmonic_definite", || grid(&[("m", vec![2, 3]), ("n", vec![-1, 1, 2]), ("q", vec![1, 2]), ("span", vec![0, 1, 2])]), || params(&[("m", 2), ("n", 1), ("q", 1), ("span", 2)]), nonmonic_definite),
+        def("complete_square_tangent", "numerator_split", || grid(&[("p", vec![1, -1, 2]), ("d", vec![1, 2, -1]), ("span", vec![0, 1, 2])]), || params(&[("p", 1), ("d", 1), ("span", 2)]), numerator_split),
     ]
 }
 

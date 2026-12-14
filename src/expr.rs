@@ -258,9 +258,14 @@ pub fn mul(items: Vec<Expr>) -> Expr {
     let mut coef = Q::one();
     let mut factors: Vec<(Expr, Q, Expr)> = Vec::new(); // (base, exponent, canonical base)
     let mut exp_arg: Option<(usize, Vec<Expr>)> = None;
+    let mut roots: i128 = 1; // product of square roots of integers: √2·√3 = √6
     for item in flat {
         match item {
             Num(v) => coef *= v,
+            Pow(b, p) if p == q(1, 2) && matches!(*b, Num(r) if r.is_integer() && r.is_positive()) => {
+                let Num(r) = *b else { unreachable!() };
+                roots *= r.to_integer();
+            }
             F(Fun::Exp, u) => match &mut exp_arg {
                 Some((_, args)) => args.push(*u),
                 None => {
@@ -283,6 +288,20 @@ pub fn mul(items: Vec<Expr>) -> Expr {
         return zero();
     }
     let mut out = Vec::new();
+    if roots > 1 {
+        match pow(num(roots), q(1, 2)) {
+            Num(v) => coef *= v,
+            Mul(xs) => {
+                for f in xs {
+                    match f {
+                        Num(v) => coef *= v,
+                        other => out.push(other),
+                    }
+                }
+            }
+            other => out.push(other),
+        }
+    }
     for (i, (b, p, _)) in factors.into_iter().enumerate() {
         let built = match &exp_arg {
             Some((at, args)) if *at == i => fun(Fun::Exp, add(args.clone())),

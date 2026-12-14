@@ -8,9 +8,11 @@
 
 ## 現在の状態
 
-**系統・細分類・難易度の登録表と、生成エンジンの設計を作成した段階です。** 生成エンジン、画面、Leanによる検証はまだありません。設計は [docs/engine-design.md](docs/engine-design.md) にあります。
+**生成エンジンの第1版と、独立したブラウザー版の画面があります。** Leanによる検証、問題バンク、数学書の本棚への統合はまだありません。
 
-- 42系統・180細分類（Lv1〜5）と、Lv6の固定問題で扱う13分野
+- 公開ページ：<https://mas256.github.io/integral-problem-generator/>（GitHub Pages の設定後）
+- 42系統・180細分類（Lv1〜5）の全てに生成規則を登録し、係数の組 4,309通りから出題します。Lv6の固定問題（13分野）は未作成です。
+- 全問を Rust の有限の検査（倍精度）と、sympy・mpmath による独立の検査（30桁）で確かめています。設計との違いは [docs/engine-design.md の「実装の現状」](docs/engine-design.md#実装の現状) にあります。
 - 出題範囲は「[微積分の体系的解説](https://github.com/mas256/Integral)」の第4〜12章と「[教科書に乗っていない積分の話](https://github.com/mas256/textbook-not-in-textbook-integrals)」に対応させる予定です。教科書が未完成のため、各系統の章の対応は予定です。
 - 難易度は漸化式と同じスコアの区間で決めます。決め方は [docs/difficulty.md](docs/difficulty.md) にあります。
 
@@ -23,6 +25,10 @@
 | [`docs/difficulty.md`](docs/difficulty.md) | 難易度の決め方、高校の範囲に収める規則、Lv6の基準、検証の計画 |
 | [`docs/engine-design.md`](docs/engine-design.md) | 生成エンジンの設計（漸化式の生成と同じ方針。全系統の生成規則、検査、Lean、バンク） |
 | [`scripts/taxonomy.py`](scripts/taxonomy.py) | 登録表の検査と一覧の生成 |
+| [`src/`](src) | 生成エンジン（Rust）。`families/` に系統ごとの生成規則、`engine.rs` に選択・難易度・Recipe、`check.rs` に有限の検査 |
+| [`src/bin/integral-cli.rs`](src/bin/integral-cli.rs) | 全構成の検査（`audit`）、作例・主張の書き出し、問題の生成 |
+| [`scripts/engine_audit.py`](scripts/engine_audit.py) | 全問の主張を sympy・mpmath で検査し直し、登録表の作例と照合する |
+| [`site/`](site) | 独立したブラウザー版の画面。`scripts/build_site.py` でエンジンを WebAssembly にして `site/engine/` に置く |
 
 ## 確認
 
@@ -30,7 +36,19 @@
 python3 -m pip install -r requirements-dev.txt
 python3 scripts/taxonomy.py          # 検査して docs/taxonomy.md を作り直す
 python3 scripts/taxonomy.py --check  # 検査し、一覧が古ければ失敗する（CIと同じ）
+
+cargo build --release --bin integral-cli
+./target/release/integral-cli audit            # 全構成・全係数の組を生成して検査する
+./target/release/integral-cli generate --level 3 --seed 1
+python3 scripts/engine_audit.py                # sympy・mpmath による独立の検査（数分かかる）
+
+rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --version 0.2.105 --locked
+python3 scripts/build_site.py                  # site/engine/ を作る
+python3 -m http.server -d site                 # http://localhost:8000/ で確認
 ```
+
+`main` に push すると、`.github/workflows/pages.yml` が全構成を検査してから画面を GitHub Pages に公開します。
 
 検査する内容は次のとおりです。
 
