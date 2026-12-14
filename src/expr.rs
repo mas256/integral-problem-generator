@@ -915,6 +915,10 @@ fn tex_mul(xs: &[Expr]) -> String {
     for f in &factors {
         match f {
             Pow(b, p) if p.is_negative() => bottom.push(if -*p == Q::one() { tex_factor(b) } else { tex_pow(b, &-p) }),
+            F(Fun::Exp, u) if matches!(**u, Num(c) if c.is_negative()) => {
+                let Num(c) = **u else { unreachable!() };
+                bottom.push(if -c == Q::one() { "e".to_string() } else { format!("e^{{{}}}", tex_q(&-c)) });
+            }
             Num(_) => {}
             other => top.push(tex_factor(other)),
         }
