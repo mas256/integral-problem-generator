@@ -8,7 +8,7 @@
 
 ## 現在の状態
 
-**系統・細分類・難易度の登録表を作成した段階です。** 生成エンジン、画面、Leanによる検証はまだありません。
+**系統・細分類・難易度の登録表と、生成エンジンの設計を作成した段階です。** 生成エンジン、画面、Leanによる検証はまだありません。設計は [docs/engine-design.md](docs/engine-design.md) にあります。
 
 - 42系統・180細分類（Lv1〜5）と、Lv6の固定問題で扱う13分野
 - 出題範囲は「[微積分の体系的解説](https://github.com/mas256/Integral)」の第4〜12章と「[教科書に乗っていない積分の話](https://github.com/mas256/textbook-not-in-textbook-integrals)」に対応させる予定です。教科書が未完成のため、各系統の章の対応は予定です。
@@ -21,6 +21,7 @@
 | [`taxonomy/taxonomy.json`](taxonomy/taxonomy.json) | 正本。大分類・系統・細分類、操作の重み、Lvの区間、Leanの区分、Lv6の分野 |
 | [`docs/taxonomy.md`](docs/taxonomy.md) | 正本から生成した一覧（直接編集しない） |
 | [`docs/difficulty.md`](docs/difficulty.md) | 難易度の決め方、高校の範囲に収める規則、Lv6の基準、検証の計画 |
+| [`docs/engine-design.md`](docs/engine-design.md) | 生成エンジンの設計（漸化式の生成と同じ方針。全系統の生成規則、検査、Lean、バンク） |
 | [`scripts/taxonomy.py`](scripts/taxonomy.py) | 登録表の検査と一覧の生成 |
 
 ## 確認

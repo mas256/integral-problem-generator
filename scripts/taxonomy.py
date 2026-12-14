@@ -45,7 +45,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "taxonomy" / "taxonomy.json"
 DOC = ROOT / "docs" / "taxonomy.md"
-PROSE = [ROOT / "README.md", ROOT / "docs" / "difficulty.md"]
+PROSE = [ROOT / "README.md", ROOT / "docs" / "difficulty.md", ROOT / "docs" / "engine-design.md"]
 FORBIDDEN_WORDS = [
     (re.compile(r"arc", re.IGNORECASE), "the word 'arc' must not appear"),
     (re.compile(r"(?<![a-z])(sec|csc|cosec|cot|sinh|cosh|tanh)(?![a-z])|セカント|コセカント|コタンジェント", re.IGNORECASE),
