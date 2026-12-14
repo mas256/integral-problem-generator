@@ -12,6 +12,11 @@ variants and levels. This script checks that:
   alternatives (別解) are shown but never lower the level;
 - inverse trig functions appear in an integrand only as f^{-1}(x) alone, and
   never in an answer;
+- the word "arc" (arcsin, arctan, ...) appears nowhere in the rendered list,
+  the README or the docs; an inverse function in an integrand is introduced
+  in the statement as f^{-1}(x);
+- every checklist entry (common substitutions, by-parts choices, exam topics)
+  names registered variants;
 - no improper integral: bounds are finite and the integrand is finite at both
   ends (and, by the quadrature, inside);
 - every example's stated answer is right: an antiderivative's derivative
@@ -27,12 +32,17 @@ Usage:
 import argparse
 from collections import Counter, defaultdict
 import json
+import re
 from pathlib import Path
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "taxonomy" / "taxonomy.json"
 DOC = ROOT / "docs" / "taxonomy.md"
+PROSE = [ROOT / "README.md", ROOT / "docs" / "difficulty.md"]
+FORBIDDEN_WORD = re.compile(r"arc", re.IGNORECASE)
+LIMIT_TERMS = 4000
+LIMIT_TOLERANCE = 1e-3
 TOLERANCE = 1e-18
 
 
@@ -106,6 +116,15 @@ def structural_errors(data):
     for band in bands:
         if levels[band["level"]] == 0:
             errors.append(f"Lv{band['level']} has no variants")
+    registered = {f"{f['id']}/{v['id']}" for f in data["families"] for v in f["variants"]}
+    for group, entries in data["checklists"].items():
+        for entry in entries:
+            missing = [v for v in entry["variants"] if v not in registered]
+            if missing or not entry["variants"]:
+                errors.append(f"checklist {group}/{entry['label']}: unknown or no variants {missing}")
+    for item in data["excluded"]:
+        if item["id"] in family_ids:
+            errors.append(f"excluded {item['id']} is also a family")
     return errors
 
 
@@ -170,6 +189,8 @@ def example_errors(data):
                         errors.append(f"{name}: an inverse trig function in the integrand must stand alone, got {integrand}")
                     if improper(integrand, lower, upper):
                         errors.append(f"{name}: improper integral of {integrand} on [{lower}, {upper}]")
+                if any(i.has(*inverse_trig) for i, _, _ in integrals(ex)) and "の逆関数を $f^{-1}(x)$ とする" not in ex.get("statement", ""):
+                    errors.append(f"{name}: introduce the inverse function as f^{{-1}}(x) in the statement")
                 for key in ("antiderivative", "raw_antiderivative", "value", "rhs"):
                     if key in ex and key != "rhs" and parse(ex[key]).has(*inverse_trig):
                         errors.append(f"{name}: the answer {ex[key]} contains an inverse trig function")
@@ -201,8 +222,20 @@ def example_errors(data):
                     numeric = mpmath.quad(f, points)
                     if not close(numeric, evaluate(value)):
                         errors.append(f"{name}: integral {mpmath.nstr(numeric, 20)} differs from {ex['value']}")
+                elif ex["type"] == "limit":
+                    n_, k_ = sp.symbols("n k", positive=True, integer=True)
+                    term = sp.lambdify((k_, n_), sp.sympify(ex["summand"], locals={**names, "n": n_, "k": k_}), "mpmath")
+                    total = mpmath.fsum(term(mpmath.mpf(k), mpmath.mpf(LIMIT_TERMS)) for k in range(1, LIMIT_TERMS + 1))
+                    if ex.get("outer") == "exp":
+                        total = mpmath.exp(total)
+                    target = evaluate(parse(ex["value"]))
+                    if abs(total - target) > LIMIT_TOLERANCE * max(1, abs(target)):
+                        errors.append(f"{name}: the sum at n={LIMIT_TERMS} is {mpmath.nstr(total, 10)}, far from {ex['value']}")
                 elif ex["type"] == "value":
-                    numeric = evaluate(parse(ex["expression"]))
+                    expression = parse(ex["expression"])
+                    if expression.has(sp.Abs):
+                        expression = expression.doit()  # quadrature loses digits at |.| kinks
+                    numeric = evaluate(expression)
                     if not close(numeric, evaluate(parse(ex["value"]))):
                         errors.append(f"{name}: {ex['expression']} = {numeric} differs from {ex['value']}")
                 elif ex["type"] == "identity":
@@ -220,7 +253,8 @@ def example_errors(data):
     return errors
 
 
-def example_tex(ex):
+def example_tex(variant):
+    ex = variant["example"]
     import sympy as sp
 
     x = sp.Symbol("x", real=True)
@@ -239,9 +273,13 @@ def example_tex(ex):
         if "raw_antiderivative" in ex:
             final += f"（途中式のまま ${tex(ex['raw_antiderivative'])}$ を最後に整理）"
         return final
+    hint = f"（誘導：{variant['statement_hint']}）" if "statement_hint" in variant else ""
     if ex["type"] == "definite":
-        return f"$\\int_{{{tex(ex['lower'])}}}^{{{tex(ex['upper'])}}} {integrand(ex['integrand'])}\\,dx={tex(ex['value'])}$"
-    return ex["statement"] + (f"（答え ${tex(ex['value'])}$）" if ex["type"] == "value" else "")
+        formula = f"$\\int_{{{tex(ex['lower'])}}}^{{{tex(ex['upper'])}}} {integrand(ex['integrand'])}\\,dx={tex(ex['value'])}$"
+        return (f"{ex['statement']}（{formula}）" if "statement" in ex else formula) + hint
+    if ex["type"] == "limit":
+        return f"{ex['statement'][:-1]}={tex(ex['value'])}$" + hint
+    return ex["statement"] + (f"（答え ${tex(ex['value'])}$）" if ex["type"] == "value" else "") + hint
 
 
 def render(data):
@@ -267,6 +305,7 @@ def render(data):
         f"- 組み合わせ：{data['combination']['note']}",
         f"- 逆三角関数：{data['inverse_trig_rule']}",
         f"- 広義積分：{data['improper_rule']}",
+        f"- 誘導：{data['hint_rule']}",
         "",
         "## 難易度の区間",
         "",
@@ -295,10 +334,21 @@ def render(data):
             if bonus:
                 ops += f"（組み合わせ +{bonus}）"
             alternatives = "<br>".join(f"{a['label']}（{route_score(a, data)}）" for a in variant.get("alternatives", []))
-            out.append(f"| {family['label']} | `{family['id']}/{variant['id']}` {variant['label']} | {score} | {ops} | {alternatives} | {example_tex(variant['example'])} |")
+            out.append(f"| {family['label']} | `{family['id']}/{variant['id']}` {variant['label']} | {score} | {ops} | {alternatives} | {example_tex(variant)} |")
     out += ["", "## Lv6（固定問題で扱う分野）", "", "| ID | 分野 | 教科書（予定） | 生成しない理由 |", "| --- | --- | --- | --- |"]
     for item in data["authored_level6"]:
         out.append(f"| `{item['id']}` | {item['label']} | {item['chapter']} | {item['reason']} |")
+    labels = {f"{f['id']}/{v['id']}": f"{f['label']}：{v['label']}" for f in data["families"] for v in f["variants"]}
+    levels = {f"{f['id']}/{v['id']}": level_of(score_of(v, data), bands) for f in data["families"] for v in f["variants"]}
+    titles = {"substitutions": "よくある置換", "by_parts": "部分積分の f' の選び方", "exam_topics": "よくある出題"}
+    out += ["", "## 網羅の確認", "", "よくある置換・部分積分・出題を、どの細分類が扱うかの対応です。検査で、全ての項目に登録済みの細分類があることを確かめます。"]
+    for group, entries in data["checklists"].items():
+        out += ["", f"### {titles[group]}", "", "| 項目 | 細分類（Lv） |", "| --- | --- |"]
+        for entry in entries:
+            out.append(f"| {entry['label']} | " + "<br>".join(f"`{v}` {labels[v]}（{levels[v]}）" for v in entry["variants"]) + " |")
+    out += ["", "## 扱わない範囲", "", "| ID | 内容 | 理由 |", "| --- | --- | --- |"]
+    for item in data["excluded"]:
+        out.append(f"| `{item['id']}` | {item['label']} | {item['reason']} |")
     out += ["", "## 操作の重み", "", "| ID | 操作 | 重み | 組み合わせの加点 | 主解法で使う細分類 |", "| --- | --- | ---: | ---: | ---: |"]
     usage = Counter(op for f in data["families"] for v in f["variants"] for op in set(v["operations"]))
     for op_id, op in sorted(operations.items(), key=lambda kv: (kv[1]["weight"], kv[0])):
@@ -322,6 +372,13 @@ def main():
         print("\n".join(errors), file=sys.stderr)
         sys.exit(1)
     text = render(data)
+    for path, content in [(DOC, text)] + [(p, p.read_text(encoding="utf-8")) for p in PROSE]:
+        for number, line in enumerate(content.splitlines(), 1):
+            if FORBIDDEN_WORD.search(line):
+                errors.append(f"{path.relative_to(ROOT)}:{number}: the word 'arc' must not appear: {line.strip()[:80]}")
+    if errors:
+        print("\n".join(errors), file=sys.stderr)
+        sys.exit(1)
     if args.check:
         if not DOC.exists() or DOC.read_text(encoding="utf-8") != text:
             sys.exit("docs/taxonomy.md is stale: run python3 scripts/taxonomy.py")
