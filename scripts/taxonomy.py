@@ -5,10 +5,15 @@ The taxonomy (taxonomy/taxonomy.json) is the single source for families,
 variants and levels. This script checks that:
 
 - ids are unique, operations and patterns are registered;
-- each variant's score (sum of operation weights + numeric cost) falls in
-  a level band, and every level 1-5 has variants;
+- each variant's score falls in a level band, and every level 1-5 has
+  variants. A route's score is the sum of its operation weights, its numeric
+  cost, and the combo bonus of any operation used with another operation of
+  weight >= combination.partner_min_weight. The main route must score lowest;
+  alternatives (別解) are shown but never lower the level;
+- inverse trig functions appear in an integrand only as f^{-1}(x) alone;
 - every example's stated answer is right: an antiderivative's derivative
-  matches the integrand at sample points, and definite integrals and
+  matches the integrand at sample points (so does the unsimplified
+  raw_antiderivative, which may differ only by a constant), and definite integrals and
   values match by high-precision numerical integration.
 
 Usage:
@@ -39,8 +44,20 @@ def level_of(score, bands):
     return None
 
 
-def score_of(variant, operations):
-    return sum(operations[op]["weight"] for op in variant["operations"]) + variant["numeric"]
+def route_score(route, data):
+    operations = data["operations"]
+    ops = route["operations"]
+    score = sum(operations[op]["weight"] for op in ops) + route["numeric"]
+    partner = data["combination"]["partner_min_weight"]
+    for op in set(ops):
+        bonus = operations[op].get("combo_bonus", 0)
+        if bonus and any(other != op and operations[other]["weight"] >= partner for other in ops):
+            score += bonus
+    return score
+
+
+def score_of(variant, data):
+    return route_score(variant, data)
 
 
 def structural_errors(data):
@@ -65,18 +82,22 @@ def structural_errors(data):
                 errors.append(f"{family['id']}: duplicate variant {v_id}")
         for variant in family["variants"]:
             name = f"{family['id']}/{variant['id']}"
-            unknown = [op for op in variant["operations"] if op not in operations]
+            routes = [variant] + variant.get("alternatives", [])
+            unknown = [op for r in routes for op in r["operations"] if op not in operations]
             if unknown:
                 errors.append(f"{name}: unknown operations {unknown}")
                 continue
-            if not 0 <= variant["numeric"] <= 6:
+            if any(not 0 <= r["numeric"] <= 6 for r in routes):
                 errors.append(f"{name}: numeric cost must be 0-6")
+            for alt in variant.get("alternatives", []):
+                if route_score(alt, data) < route_score(variant, data):
+                    errors.append(f"{name}: alternative '{alt['label']}' scores lower than the main route; make it the main route")
             lean = variant.get("lean", family["lean"])
             if lean not in data["lean_tiers"]:
                 errors.append(f"{name}: unknown Lean tier {lean}")
-            level = level_of(score_of(variant, operations), bands)
+            level = level_of(score_of(variant, data), bands)
             if level is None:
-                errors.append(f"{name}: score {score_of(variant, operations)} is outside Lv1-5; move it to authored_level6")
+                errors.append(f"{name}: score {score_of(variant, data)} is outside Lv1-5; move it to authored_level6")
             else:
                 levels[level] += 1
     for band in bands:
@@ -102,19 +123,38 @@ def example_errors(data):
     def evaluate(expr):
         return sp.N(expr, 40)
 
+    inverse_trig = (sp.atan, sp.asin, sp.acos)
+
+    def integrands(ex):
+        if ex["type"] in ("indefinite", "definite"):
+            yield parse(ex["integrand"])
+        for key in ("expression", "lhs", "rhs"):
+            if key in ex:
+                yield from (node.function for node in parse(ex[key]).atoms(sp.Integral))
+
+    def inverse_trig_alone(expr):
+        """f^{-1}(x) alone, its argument at most linear in x."""
+        return isinstance(expr, inverse_trig) and sp.Poly(expr.args[0], x).degree() <= 1
+
     errors = []
     for family in data["families"]:
         for variant in family["variants"]:
             name = f"{family['id']}/{variant['id']}"
             ex = variant["example"]
             try:
+                for integrand in integrands(ex):
+                    if integrand.has(*inverse_trig) and not inverse_trig_alone(integrand):
+                        errors.append(f"{name}: an inverse trig function in the integrand must stand alone, got {integrand}")
                 if ex["type"] == "indefinite":
                     f = sp.lambdify(x, parse(ex["integrand"]), "mpmath")
-                    big_f = sp.lambdify(x, parse(ex["antiderivative"]), "mpmath")
-                    for point in ex["samples"]:
-                        derivative = mpmath.diff(big_f, mpmath.mpf(point))
-                        if not close(derivative, f(mpmath.mpf(point))):
-                            errors.append(f"{name}: F'({point})={derivative} differs from f({point})")
+                    for key in ("raw_antiderivative", "antiderivative"):
+                        if key not in ex:
+                            continue
+                        big_f = sp.lambdify(x, parse(ex[key]), "mpmath")
+                        for point in ex["samples"]:
+                            derivative = mpmath.diff(big_f, mpmath.mpf(point))
+                            if not close(derivative, f(mpmath.mpf(point))):
+                                errors.append(f"{name}: {key}'({point})={derivative} differs from f({point})")
                 elif ex["type"] == "definite":
                     integrand = parse(ex["integrand"])
                     lower, upper = parse(ex["lower"]), parse(ex["upper"])
@@ -164,14 +204,18 @@ def example_tex(ex):
     names = {"x": x, "E": sp.E, "pi": sp.pi, "oo": sp.oo}
 
     def tex(text):
-        return sp.latex(sp.sympify(text, locals=names), ln_notation=False).replace(r"\operatorname{atan}", r"\arctan")
+        return (sp.latex(sp.sympify(text, locals=names), ln_notation=False)
+                .replace(r"\operatorname{atan}", r"\arctan").replace(r"\operatorname{asin}", r"\arcsin"))
 
     def integrand(text):
         expr = sp.sympify(text, locals=names)
         return f"\\left({tex(text)}\\right)" if isinstance(expr, sp.Add) else tex(text)
 
     if ex["type"] == "indefinite":
-        return f"$\\int {integrand(ex['integrand'])}\\,dx={tex(ex['antiderivative'])}+C$"
+        final = f"$\\int {integrand(ex['integrand'])}\\,dx={tex(ex['antiderivative'])}+C$"
+        if "raw_antiderivative" in ex:
+            final += f"（途中式のまま ${tex(ex['raw_antiderivative'])}$ を最後に整理）"
+        return final
     if ex["type"] == "definite":
         value = "発散" if ex["value"] == "oo" else tex(ex["value"])
         return f"$\\int_{{{tex(ex['lower'])}}}^{{{tex(ex['upper'])}}} {integrand(ex['integrand'])}\\,dx={value}$" if value != "発散" \
@@ -186,7 +230,7 @@ def render(data):
     family_levels = defaultdict(set)
     for family in data["families"]:
         for variant in family["variants"]:
-            score = score_of(variant, operations)
+            score = score_of(variant, data)
             level = level_of(score, bands)
             family_levels[family["id"]].add(level)
             rows[level].append((family, variant, score))
@@ -197,7 +241,10 @@ def render(data):
         "<!-- scripts/taxonomy.py が taxonomy/taxonomy.json から生成する。直接編集しない。 -->",
         "",
         f"規則版 `{data['rules_version']}`。{len(data['families'])}系統・{total}細分類（Lv1〜5）と、Lv6の固定問題で扱う{len(data['authored_level6'])}分野。",
-        "スコアは細分類に登録した操作の重みの和に数値コストを足した値で、難易度の区間は漸化式の問題生成（規則版 education-2.0）と同じです。決め方は [difficulty.md](difficulty.md) にあります。",
+        "スコアは主解法に登録した操作の重みの和に、数値コストと組み合わせの加点を足した値です。難易度の区間は漸化式の問題生成（規則版 education-2.0）と同じです。決め方は [difficulty.md](difficulty.md) にあります。",
+        "",
+        f"- 組み合わせ：{data['combination']['note']}",
+        f"- 逆三角関数：{data['inverse_trig_rule']}",
         "",
         "## 難易度の区間",
         "",
@@ -217,19 +264,23 @@ def render(data):
     for band in bands:
         level = band["level"]
         out += ["", f"## Lv{level}（スコア {band['min']}〜{band['max']}）", "",
-                "| 系統 | 細分類 | スコア | 操作 | 例 |", "| --- | --- | ---: | --- | --- |"]
+                "| 系統 | 細分類 | スコア | 主解法の操作 | 別解（スコア） | 例 |", "| --- | --- | ---: | --- | --- | --- |"]
         for family, variant, score in sorted(rows[level], key=lambda r: (list(data["patterns"]).index(r[0]["pattern"]), r[2])):
             ops = "、".join(operations[op]["label"] for op in variant["operations"])
             if variant["numeric"]:
                 ops += f"（数値 +{variant['numeric']}）"
-            out.append(f"| {family['label']} | `{family['id']}/{variant['id']}` {variant['label']} | {score} | {ops} | {example_tex(variant['example'])} |")
+            bonus = score - sum(operations[op]["weight"] for op in variant["operations"]) - variant["numeric"]
+            if bonus:
+                ops += f"（組み合わせ +{bonus}）"
+            alternatives = "<br>".join(f"{a['label']}（{route_score(a, data)}）" for a in variant.get("alternatives", []))
+            out.append(f"| {family['label']} | `{family['id']}/{variant['id']}` {variant['label']} | {score} | {ops} | {alternatives} | {example_tex(variant['example'])} |")
     out += ["", "## Lv6（固定問題で扱う分野）", "", "| ID | 分野 | 教科書（予定） | 生成しない理由 |", "| --- | --- | --- | --- |"]
     for item in data["authored_level6"]:
         out.append(f"| `{item['id']}` | {item['label']} | {item['chapter']} | {item['reason']} |")
-    out += ["", "## 操作の重み", "", "| ID | 操作 | 重み | 使う細分類 |", "| --- | --- | ---: | ---: |"]
+    out += ["", "## 操作の重み", "", "| ID | 操作 | 重み | 組み合わせの加点 | 主解法で使う細分類 |", "| --- | --- | ---: | ---: | ---: |"]
     usage = Counter(op for f in data["families"] for v in f["variants"] for op in set(v["operations"]))
     for op_id, op in sorted(operations.items(), key=lambda kv: (kv[1]["weight"], kv[0])):
-        out.append(f"| `{op_id}` | {op['label']} | {op['weight']} | {usage[op_id]} |")
+        out.append(f"| `{op_id}` | {op['label']} | {op['weight']} | {op.get('combo_bonus', '')} | {usage[op_id]} |")
     out += ["", "## Leanの検証区分", "", "| 区分 | 内容 |", "| --- | --- |"]
     for tier, text in data["lean_tiers"].items():
         out.append(f"| {tier} | {text} |")
@@ -257,7 +308,7 @@ def main():
     counts = Counter()
     for family in data["families"]:
         for variant in family["variants"]:
-            counts[level_of(score_of(variant, data["operations"]), data["level_bands"])] += 1
+            counts[level_of(score_of(variant, data), data["level_bands"])] += 1
     print(f"OK: {len(data['families'])} families, {sum(counts.values())} variants "
           + ", ".join(f"Lv{k}={counts[k]}" for k in sorted(counts)) + f", Lv6 areas={len(data['authored_level6'])}")
 
