@@ -15,14 +15,20 @@ variants and levels. This script checks that:
 - the word "arc" (arcsin, arctan, ...) appears nowhere in the rendered list,
   the README or the docs; an inverse function in an integrand is introduced
   in the statement as f^{-1}(x);
-- every checklist entry (common substitutions, by-parts choices, exam topics)
-  names registered variants;
+- trig functions are sin, cos and tan only: no example uses the names of their
+  reciprocals or of the hyperbolic functions (those are written with e^x), and
+  neither do the rendered list, the README or the docs;
+- every checklist entry (common substitutions, by-parts choices, exam topics,
+  textbook subsections) names registered variants, Lv6 areas (lv6:ID) or
+  excluded topics (excluded:ID);
 - no improper integral: bounds are finite and the integrand is finite at both
   ends (and, by the quadrature, inside);
 - every example's stated answer is right: an antiderivative's derivative
   matches the integrand at sample points (so does the unsimplified
   raw_antiderivative, which may differ only by a constant), and definite integrals and
-  values match by high-precision numerical integration.
+  values match by high-precision numerical integration; limits of integrals,
+  quadrature sums (trapezoid, Simpson) and solutions of differential
+  equations are checked the same way.
 
 Usage:
   python3 scripts/taxonomy.py            # check, then write docs/taxonomy.md
@@ -40,7 +46,13 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "taxonomy" / "taxonomy.json"
 DOC = ROOT / "docs" / "taxonomy.md"
 PROSE = [ROOT / "README.md", ROOT / "docs" / "difficulty.md"]
-FORBIDDEN_WORD = re.compile(r"arc", re.IGNORECASE)
+FORBIDDEN_WORDS = [
+    (re.compile(r"arc", re.IGNORECASE), "the word 'arc' must not appear"),
+    (re.compile(r"(?<![a-z])(sec|csc|cosec|cot|sinh|cosh|tanh)(?![a-z])|セカント|コセカント|コタンジェント", re.IGNORECASE),
+     "use sin, cos and tan only, and write the hyperbolic functions with e^x"),
+]
+POINT_LIMIT_STEP = "1/10**8"
+POINT_LIMIT_TOLERANCE = 1e-6
 LIMIT_TERMS = 4000
 LIMIT_TOLERANCE = 1e-3
 TOLERANCE = 1e-18
@@ -116,7 +128,9 @@ def structural_errors(data):
     for band in bands:
         if levels[band["level"]] == 0:
             errors.append(f"Lv{band['level']} has no variants")
-    registered = {f"{f['id']}/{v['id']}" for f in data["families"] for v in f["variants"]}
+    registered = ({f"{f['id']}/{v['id']}" for f in data["families"] for v in f["variants"]}
+                  | {f"lv6:{a['id']}" for a in data["authored_level6"]}
+                  | {f"excluded:{e['id']}" for e in data["excluded"]})
     for group, entries in data["checklists"].items():
         for entry in entries:
             missing = [v for v in entry["variants"] if v not in registered]
@@ -146,12 +160,16 @@ def example_errors(data):
         return sp.N(expr, 40)
 
     inverse_trig = (sp.atan, sp.asin, sp.acos)
+    forbidden_functions = (sp.sec, sp.csc, sp.cot, sp.acot, sp.asec, sp.acsc,
+                           sp.sinh, sp.cosh, sp.tanh, sp.coth, sp.asinh, sp.acosh, sp.atanh)
+    f_, fp_ = sp.symbols("f fp")
+    expression_keys = ("integrand", "antiderivative", "raw_antiderivative", "value", "expression", "lhs", "rhs", "summand", "solution", "equation")
 
     def integrals(ex):
         """(integrand, lower, upper) of every integral in an example; bounds are None if indefinite."""
         if ex["type"] == "indefinite":
             yield parse(ex["integrand"]), None, None
-        elif ex["type"] == "definite":
+        elif ex["type"] in ("definite", "quadrature"):
             yield parse(ex["integrand"]), parse(ex["lower"]), parse(ex["upper"])
         for key in ("expression", "lhs", "rhs"):
             if key in ex:
@@ -184,6 +202,9 @@ def example_errors(data):
             name = f"{family['id']}/{variant['id']}"
             ex = variant["example"]
             try:
+                for key in expression_keys:
+                    if key in ex and sp.sympify(ex[key], locals={**names, "f": f_, "fp": fp_}).has(*forbidden_functions):
+                        errors.append(f"{name}: {key} uses a function other than sin, cos, tan (write 1/cos x, or e^x for the hyperbolic ones): {ex[key]}")
                 for integrand, lower, upper in integrals(ex):
                     if integrand.has(*inverse_trig) and not inverse_trig_alone(integrand):
                         errors.append(f"{name}: an inverse trig function in the integrand must stand alone, got {integrand}")
@@ -246,6 +267,41 @@ def example_errors(data):
                         right = evaluate(rhs.subs(x, exact).doit())
                         if not close(left, right):
                             errors.append(f"{name}: at x={point}, {left} differs from {right}")
+                elif ex["type"] == "point_limit":
+                    expression, at = parse(ex["expression"]), parse(ex["at"])
+                    target = evaluate(parse(ex["value"]))
+                    for side in (1, -1):
+                        near = evaluate(expression.subs(x, at + side * sp.sympify(POINT_LIMIT_STEP)).doit())
+                        if abs(complex(near) - complex(target)) > POINT_LIMIT_TOLERANCE * max(1, abs(complex(target))):
+                            errors.append(f"{name}: near x={ex['at']} the expression is {near}, far from {ex['value']}")
+                elif ex["type"] == "quadrature":
+                    integrand = parse(ex["integrand"])
+                    lower, upper, n = parse(ex["lower"]), parse(ex["upper"]), ex["n"]
+                    h = (upper - lower) / n
+                    ys = [integrand.subs(x, lower + i * h) for i in range(n + 1)]
+                    if ex["rule"] == "trapezoid":
+                        approx = h / 2 * (ys[0] + 2 * sum(ys[1:-1]) + ys[-1])
+                    elif ex["rule"] == "simpson" and n % 2 == 0:
+                        approx = h / 3 * (ys[0] + ys[-1] + sum((4 if i % 2 else 2) * ys[i] for i in range(1, n)))
+                    else:
+                        raise ValueError(f"unknown rule {ex['rule']} with n={n}")
+                    exact = mpmath.quad(sp.lambdify(x, integrand, "mpmath"), [evaluate(lower), evaluate(upper)])
+                    stated = evaluate(parse(ex["value"]))
+                    if not close(exact - evaluate(approx) if ex.get("error") else evaluate(approx), stated):
+                        errors.append(f"{name}: the {ex['rule']} sum is {sp.nsimplify(approx)}, which does not give {ex['value']}")
+                    if ex.get("exact") and not close(exact, evaluate(approx)):
+                        errors.append(f"{name}: the {ex['rule']} sum {approx} is not exact (integral {mpmath.nstr(exact, 20)})")
+                elif ex["type"] == "ode":
+                    solution = parse(ex["solution"])
+                    equation = sp.sympify(ex["equation"], locals={**names, "f": f_, "fp": fp_})
+                    residual = equation.subs({fp_: sp.diff(solution, x), f_: solution})
+                    for point in ex["samples"]:
+                        value = evaluate(residual.subs(x, sp.Rational(str(point))))
+                        if not close(value, 0):
+                            errors.append(f"{name}: the equation is off by {value} at x={point}")
+                    x0, y0 = (parse(v) for v in ex["initial"])
+                    if not close(evaluate(solution.subs(x, x0)), evaluate(y0)):
+                        errors.append(f"{name}: f({ex['initial'][0]}) is not {ex['initial'][1]}")
                 else:
                     errors.append(f"{name}: unknown example type {ex['type']}")
             except Exception as exc:  # report and keep checking the rest
@@ -279,7 +335,11 @@ def example_tex(variant):
         return (f"{ex['statement']}（{formula}）" if "statement" in ex else formula) + hint
     if ex["type"] == "limit":
         return f"{ex['statement'][:-1]}={tex(ex['value'])}$" + hint
-    return ex["statement"] + (f"（答え ${tex(ex['value'])}$）" if ex["type"] == "value" else "") + hint
+    if ex["type"] == "ode":
+        return f"{ex['statement']}（答え $f(x)={tex(ex['solution'])}$）" + hint
+    if ex["type"] in ("value", "point_limit", "quadrature"):
+        return f"{ex['statement']}（答え ${tex(ex['value'])}$）" + hint
+    return ex["statement"] + hint
 
 
 def render(data):
@@ -306,6 +366,8 @@ def render(data):
         f"- 逆三角関数：{data['inverse_trig_rule']}",
         f"- 広義積分：{data['improper_rule']}",
         f"- 誘導：{data['hint_rule']}",
+        f"- 三角関数：{data['trig_rule']}",
+        f"- 書き方：{data['description_rule']}",
         "",
         "## 難易度の区間",
         "",
@@ -340,8 +402,15 @@ def render(data):
         out.append(f"| `{item['id']}` | {item['label']} | {item['chapter']} | {item['reason']} |")
     labels = {f"{f['id']}/{v['id']}": f"{f['label']}：{v['label']}" for f in data["families"] for v in f["variants"]}
     levels = {f"{f['id']}/{v['id']}": level_of(score_of(v, data), bands) for f in data["families"] for v in f["variants"]}
-    titles = {"substitutions": "よくある置換", "by_parts": "部分積分の f' の選び方", "exam_topics": "よくある出題"}
-    out += ["", "## 網羅の確認", "", "よくある置換・部分積分・出題を、どの細分類が扱うかの対応です。検査で、全ての項目に登録済みの細分類があることを確かめます。"]
+    for item in data["authored_level6"]:
+        labels[f"lv6:{item['id']}"], levels[f"lv6:{item['id']}"] = f"Lv6：{item['label']}", 6
+    for item in data["excluded"]:
+        labels[f"excluded:{item['id']}"], levels[f"excluded:{item['id']}"] = f"扱わない：{item['label']}", "—"
+    titles = {"substitutions": "よくある置換", "by_parts": "部分積分の f' の選び方", "exam_topics": "よくある出題",
+              "textbook": "教科書の小節との対応"}
+    out += ["", "## 網羅の確認", "",
+            "よくある置換・部分積分・出題と、教科書（微積分の体系的解説）の第4〜12章の小節を、どの細分類が扱うかの対応です。"
+            "生成しないものは Lv6 の固定問題か、扱わない範囲に対応させます。検査で、全ての項目に登録済みの対応先があることを確かめます。"]
     for group, entries in data["checklists"].items():
         out += ["", f"### {titles[group]}", "", "| 項目 | 細分類（Lv） |", "| --- | --- |"]
         for entry in entries:
@@ -374,8 +443,9 @@ def main():
     text = render(data)
     for path, content in [(DOC, text)] + [(p, p.read_text(encoding="utf-8")) for p in PROSE]:
         for number, line in enumerate(content.splitlines(), 1):
-            if FORBIDDEN_WORD.search(line):
-                errors.append(f"{path.relative_to(ROOT)}:{number}: the word 'arc' must not appear: {line.strip()[:80]}")
+            for pattern, message in FORBIDDEN_WORDS:
+                if pattern.search(line):
+                    errors.append(f"{path.relative_to(ROOT)}:{number}: {message}: {line.strip()[:80]}")
     if errors:
         print("\n".join(errors), file=sys.stderr)
         sys.exit(1)

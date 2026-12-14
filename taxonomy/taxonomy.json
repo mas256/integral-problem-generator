@@ -1,10 +1,12 @@
 {
-  "schema_version": "taxonomy-0.4",
-  "rules_version": "education-integral-0.4",
+  "schema_version": "taxonomy-0.5",
+  "rules_version": "education-integral-0.5",
   "combination": {"partner_min_weight": 3, "note": "combo_bonus を持つ操作は、重み3以上の別の操作と同じ解法で使うと、その分を加える。単独の典型はLv3のまま、組み合わせると大きく難しくなることを表す。"},
   "inverse_trig_rule": "逆三角関数の名前・記号は、問題文・途中式・答えのどこにも書かない。sin・tan の逆関数は、問題文で「f(x)=sin x（−π/2≦x≦π/2）の逆関数を f⁻¹(x) とする」のように断って f⁻¹(x) と書き、f⁻¹(x) 単体の定積分だけを出す。1/(a²+x²)・1/√(a²−x²) の形は、x=a tanθ・x=a sinθ と置いて値が求まる定積分にだけ使う。",
   "improper_rule": "広義積分は出題しない。被積分関数は閉区間の両端を含めて有限にする。置換すれば広義積分にならない問題は扱う。",
-  "hint_rule": "高校の範囲で解けるが発想が範囲外に近い置換（t=tan(x/2)、t=x+√(x²+1)、t=x−1/x）は、問題文に誘導として置き方を書く。",
+  "hint_rule": "高校の範囲で解けるが発想が範囲外に近い置換（t=tan(x/2)、t=x+√(x²+1)、t=x−1/x、x=(eᵗ−e^{−t})/2）は、問題文に誘導として置き方を書く。",
+  "trig_rule": "三角関数は sin・cos・tan だけを使う。逆数は 1/sin x・1/cos x・1/tan x と分数で書き、別の名前や記号を付けない。",
+  "description_rule": "高校の範囲を超える道具（双曲線関数、回転面の面積、パップス＝ギュルダンの定理、台形公式・シンプソン公式、微分方程式）も扱うが、問題文で定義・公式を示し、高校の微積分だけで理解できる形で書く。双曲線関数は名前を使わず (eˣ+e^{−x})/2 のように指数関数で書く。",
   "level_bands": [
     {"level": 1, "min": 0, "max": 3, "summary": "公式を1つ当てはめる。指数−1・向きの逆転など例外の確認を含む"},
     {"level": 2, "min": 4, "max": 7, "summary": "式変形を1つ行ってから公式に帰着する"},
@@ -22,9 +24,11 @@
     "rational": "有理関数",
     "radical": "根号・三角置換",
     "inverse_function": "逆関数",
+    "hyperbolic": "双曲線関数（指数関数で表す）",
     "symmetry": "定積分の対称性",
     "sequence": "積分と漸化式",
     "function": "積分で表された関数",
+    "approximation": "近似",
     "application": "積分の応用"
   },
   "lean_tiers": {
@@ -32,7 +36,8 @@
     "P2": "定積分の値：微積分の基本定理と連続性で証明し、値の簡約まで確かめる",
     "P3": "初等的な原始関数を使わない定積分：置換・区間の反転などの補題で値を証明する",
     "P4": "関数・数列の性質：積分方程式の解の一意性、積分漸化式の一般項（帰納法）を証明する",
-    "P5": "和の極限：区分求積の和が定積分に収束することと、その値を証明する"
+    "P5": "和の極限：区分求積の和が定積分に収束することと、その値を証明する",
+    "P6": "有限の計算：台形公式・シンプソン公式の近似値を有理数の計算で確かめる"
   },
   "operations": {
     "formula": {"label": "基本公式を当てはめる", "weight": 1},
@@ -91,7 +96,19 @@
     "tan_x_substitution": {"label": "t=tan x と置く（sin²x・cos²x の式）", "weight": 4},
     "parametric_setup": {"label": "媒介変数で面積を立式する", "weight": 4},
     "riemann_setup": {"label": "和の極限を定積分に直す（区分求積）", "weight": 4},
-    "inverse_substitution": {"label": "x=f(t) と置いて逆関数を外す", "weight": 4}
+    "inverse_substitution": {"label": "x=f(t) と置いて逆関数を外す", "weight": 4},
+    "choose_variable": {"label": "積分する変数を y に選ぶ", "weight": 2},
+    "mean_setup": {"label": "平均値を立式する", "weight": 2},
+    "quadrature_rule": {"label": "台形公式・シンプソン公式に代入する", "weight": 2},
+    "hyperbolic_identity": {"label": "(eˣ+e^{−x})²−(eˣ−e^{−x})²=4 を使う", "weight": 2},
+    "overlap_check": {"label": "回転後の重なりを見て外側の曲線を選ぶ", "weight": 3},
+    "de_from_integral": {"label": "積分方程式を微分して微分方程式にする", "weight": 3},
+    "centroid_setup": {"label": "重心の座標を立式する", "weight": 4},
+    "pappus": {"label": "パップス＝ギュルダンの定理を使う", "weight": 4},
+    "surface_setup": {"label": "回転面の面積を立式する", "weight": 4},
+    "integrating_factor": {"label": "eᵃˣ を掛けて積の微分の形にする", "weight": 4},
+    "separation": {"label": "変数を分離して両辺を積分する", "weight": 4},
+    "hyperbolic_substitution": {"label": "x=(eᵗ−e^{−t})/2 と置く", "weight": 10}
   },
   "families": [
     {
@@ -120,7 +137,7 @@
          "example": {"type": "indefinite", "integrand": "2*sin(x) - cos(x)", "antiderivative": "-2*cos(x) - sin(x)", "samples": [-1.0, 0.5, 2.0]}},
         {"id": "exp_base", "label": "底がeでない指数関数", "operations": ["formula"], "numeric": 1,
          "example": {"type": "indefinite", "integrand": "exp(x) + 2**x", "antiderivative": "exp(x) + 2**x/log(2)", "samples": [-1.0, 0.5, 2.0]}},
-        {"id": "sec_squared", "label": "1/cos²x", "operations": ["formula"], "numeric": 1,
+        {"id": "reciprocal_cos_squared", "label": "1/cos²x", "operations": ["formula"], "numeric": 1,
          "example": {"type": "indefinite", "integrand": "3/cos(x)**2", "antiderivative": "3*tan(x)", "samples": [-1.0, 0.2, 1.2]}}
       ]
     },
@@ -288,8 +305,10 @@
          "example": {"type": "indefinite", "integrand": "sin(x)**3", "antiderivative": "-cos(x) + cos(x)**3/3", "samples": [-1.0, 0.3, 1.2]}},
         {"id": "mixed_odd", "label": "sinᵐx cosⁿx（一方が奇数）", "operations": ["trig_pythagorean", "composition", "expand", "formula"], "numeric": 0,
          "example": {"type": "indefinite", "integrand": "sin(x)**2*cos(x)**3", "antiderivative": "sin(x)**3/3 - sin(x)**5/5", "samples": [-1.0, 0.3, 1.2]}},
-        {"id": "cosecant", "label": "1/sin x", "operations": ["trig_pythagorean", "substitution", "partial_fraction"], "numeric": 0,
+        {"id": "reciprocal_sin", "label": "1/sin x", "operations": ["trig_pythagorean", "substitution", "partial_fraction"], "numeric": 0,
          "example": {"type": "indefinite", "integrand": "1/sin(x)", "raw_antiderivative": "log(Abs(cos(x) - 1))/2 - log(Abs(cos(x) + 1))/2", "antiderivative": "log((1 - cos(x))/(1 + cos(x)))/2", "samples": [0.4, 1.3, 2.6]}},
+        {"id": "reciprocal_cos", "label": "1/cos x", "operations": ["trig_pythagorean", "substitution", "partial_fraction", "definite_eval"], "numeric": 0, "lean": "P2",
+         "example": {"type": "definite", "integrand": "1/cos(x)", "lower": "0", "upper": "pi/4", "value": "log(1 + sqrt(2))"}},
         {"id": "conjugate", "label": "1/(1+sin x)（共役を掛ける）", "operations": ["conjugate", "trig_pythagorean", "composition", "formula"], "numeric": 1, "lean": "P2",
          "example": {"type": "definite", "integrand": "1/(1 + sin(x))", "lower": "0", "upper": "pi/4", "value": "2 - sqrt(2)"}},
         {"id": "tan_x_even", "label": "sin²x・cos²x の分母（t=tan x）", "operations": ["tan_x_substitution", "interval_transform", "tan_substitution", "interval_transform"], "numeric": 1, "lean": "P2",
@@ -362,7 +381,7 @@
          "example": {"type": "indefinite", "integrand": "x*log(x)", "antiderivative": "x**2*log(x)/2 - x**2/4", "samples": [0.4, 1.1, 2.7]}},
         {"id": "log_over_square", "label": "log x/x²（f'=1/x²）", "operations": ["by_parts", "formula"], "numeric": 1,
          "example": {"type": "indefinite", "integrand": "log(x)/x**2", "antiderivative": "-(log(x) + 1)/x", "samples": [0.4, 1.1, 2.7]}},
-        {"id": "x_sec_squared", "label": "x/cos²x（f'=1/cos²x）", "operations": ["by_parts", "log_derivative"], "numeric": 1,
+        {"id": "x_over_cos_squared", "label": "x/cos²x（f'=1/cos²x）", "operations": ["by_parts", "log_derivative"], "numeric": 1,
          "example": {"type": "indefinite", "integrand": "x/cos(x)**2", "raw_antiderivative": "x*tan(x) + log(Abs(cos(x)))", "antiderivative": "x*tan(x) + log(cos(x))", "samples": [-1.0, 0.3, 1.2]}},
         {"id": "definite", "label": "定積分の部分積分", "operations": ["by_parts", "formula", "definite_eval"], "numeric": 0, "lean": "P2",
          "example": {"type": "definite", "integrand": "x*sin(x)", "lower": "0", "upper": "pi", "value": "pi"}}
@@ -518,7 +537,9 @@
         {"id": "euler_definite", "label": "1/√(x²+1)", "operations": ["euler_substitution", "interval_transform", "formula"], "numeric": 1, "statement_hint": "t=x+√(x²+1) とおく",
          "example": {"type": "definite", "integrand": "1/sqrt(x**2 + 1)", "lower": "0", "upper": "1", "value": "log(1 + sqrt(2))"}},
         {"id": "root_square_definite", "label": "√(x²+1)", "operations": ["euler_substitution", "by_parts", "by_parts_cyclic"], "numeric": 0, "statement_hint": "t=x+√(x²+1) とおく",
-         "example": {"type": "definite", "integrand": "sqrt(x**2 + 1)", "lower": "0", "upper": "1", "value": "(sqrt(2) + log(1 + sqrt(2)))/2"}}
+         "example": {"type": "definite", "integrand": "sqrt(x**2 + 1)", "lower": "0", "upper": "1", "value": "(sqrt(2) + log(1 + sqrt(2)))/2"}},
+        {"id": "root_square_exponential", "label": "√(x²+1)（x=(eᵗ−e^{−t})/2）", "operations": ["hyperbolic_substitution", "interval_transform", "expand", "linear_inner", "formula"], "numeric": 1, "statement_hint": "x=(eᵗ−e^{−t})/2 とおく",
+         "example": {"type": "definite", "integrand": "sqrt(x**2 + 1)", "lower": "0", "upper": "Rational(3,4)", "value": "Rational(15,32) + log(2)/2"}}
       ]
     },
     {
@@ -535,7 +556,24 @@
         {"id": "exp_product_inverse", "label": "xeˣ の逆関数", "operations": ["inverse_substitution", "interval_transform", "by_parts", "by_parts_repeat"], "numeric": 1,
          "example": {"type": "value", "statement": "$f(x)=xe^x\\ (x\\ge 0)$ の逆関数を $f^{-1}(x)$ とする。$\\int_0^e f^{-1}(x)\\,dx$ を求めよ。", "expression": "E*1 - Integral(t*exp(t), (t, 0, 1))", "value": "E - 1"}},
         {"id": "tangent_inverse", "label": "tan の逆関数", "operations": ["inverse_substitution", "interval_transform", "by_parts", "log_derivative", "definite_eval"], "numeric": 1,
-         "example": {"type": "value", "statement": "$f(x)=\\tan x\\ \\left(-\\frac{\\pi}{2}< x<\\frac{\\pi}{2}\\right)$ の逆関数を $f^{-1}(x)$ とする。$\\int_0^1 f^{-1}(x)\\,dx$ を求めよ。", "expression": "Integral(atan(x), (x, 0, 1))", "value": "pi/4 - log(2)/2"}}
+         "example": {"type": "value", "statement": "$f(x)=\\tan x\\ \\left(-\\frac{\\pi}{2}< x<\\frac{\\pi}{2}\\right)$ の逆関数を $f^{-1}(x)$ とする。$\\int_0^1 f^{-1}(x)\\,dx$ を求めよ。", "expression": "Integral(atan(x), (x, 0, 1))", "value": "pi/4 - log(2)/2"}},
+        {"id": "exponential_inverse", "label": "(eˣ−e^{−x})/2 の逆関数", "operations": ["inverse_substitution", "interval_transform", "formula", "definite_eval"], "numeric": 2,
+         "example": {"type": "value", "statement": "$f(x)=\\frac{e^x-e^{-x}}{2}$ の逆関数を $f^{-1}(x)$ とする。$\\int_0^{\\frac{3}{4}} f^{-1}(x)\\,dx$ を求めよ。", "expression": "Rational(3,4)*log(2) - Integral((exp(t) - exp(-t))/2, (t, 0, log(2)))", "value": "3*log(2)/4 - Rational(1,4)"}}
+      ]
+    },
+    {
+      "id": "exponential_hyperbolic",
+      "label": "eˣ と e^{−x} の和・差",
+      "pattern": "hyperbolic",
+      "chapter": "第11章 置換と図形／05 双曲線関数",
+      "lean": "P1",
+      "variants": [
+        {"id": "square_sum", "label": "((eˣ+e^{−x})/2)²", "operations": ["expand", "linear_inner", "formula"], "numeric": 1,
+         "example": {"type": "indefinite", "integrand": "((exp(x) + exp(-x))/2)**2", "antiderivative": "(exp(2*x) - exp(-2*x))/8 + x/2", "samples": [-1.0, 0.3, 1.2]}},
+        {"id": "reciprocal_sum_definite", "label": "2/(eˣ+e^{−x})（t=eˣ のあと tan置換）", "operations": ["substitution", "interval_transform", "tan_substitution", "interval_transform"], "numeric": 1, "lean": "P2",
+         "example": {"type": "definite", "integrand": "2/(exp(x) + exp(-x))", "lower": "0", "upper": "log(sqrt(3))", "value": "pi/6"}},
+        {"id": "log_root_parts", "label": "log(x+√(x²+1))（f'=1）", "operations": ["by_parts", "composition", "definite_eval"], "numeric": 2, "lean": "P2",
+         "example": {"type": "definite", "integrand": "log(x + sqrt(x**2 + 1))", "lower": "0", "upper": "1", "value": "log(1 + sqrt(2)) - sqrt(2) + 1"}}
       ]
     },
     {
@@ -616,6 +654,9 @@
          "example": {"type": "definite", "integrand": "cos(x)**7", "lower": "0", "upper": "pi/2", "value": "Rational(16,35)"}},
         {"id": "poly_exp_n", "label": "xⁿeˣ（Iₙ=e−nIₙ₋₁）", "operations": ["by_parts", "reduction_formula", "reduction_apply", "definite_eval"], "numeric": 2,
          "example": {"type": "definite", "integrand": "x**4*exp(x)", "lower": "0", "upper": "1", "value": "9*E - 24"}},
+        {"id": "beta_integer", "label": "(x−α)ᵐ(β−x)ⁿ（ベータ積分）", "operations": ["expand", "formula", "definite_eval"], "numeric": 6,
+         "alternatives": [{"label": "x−1=2t と置き、部分積分で次数を移す", "operations": ["substitution", "interval_transform", "by_parts", "by_parts_repeat"], "numeric": 1}],
+         "example": {"type": "definite", "integrand": "(x - 1)**2*(3 - x)**3", "lower": "1", "upper": "3", "value": "Rational(16,15)"}},
         {"id": "wallis_general", "label": "一般のnの sinⁿx", "operations": ["by_parts", "reduction_formula", "reduction_apply", "induction", "definite_eval"], "numeric": 2, "lean": "P4",
          "example": {"type": "value", "statement": "$I_n=\\int_0^{\\pi/2}\\sin^n x\\,dx$ を一般の自然数 $n$ について求めよ（検算は $n=10$）。", "expression": "Integral(sin(x)**10, (x, 0, pi/2))", "value": "63*pi/512"}}
       ]
@@ -638,6 +679,23 @@
       ]
     },
     {
+      "id": "numerical_integration",
+      "label": "台形公式・シンプソン公式",
+      "pattern": "approximation",
+      "chapter": "第12章 近似と広義積分／02 台形公式とシンプソン公式",
+      "lean": "P6",
+      "variants": [
+        {"id": "trapezoid", "label": "台形公式（2等分）", "operations": ["quadrature_rule", "definite_eval"], "numeric": 1,
+         "example": {"type": "quadrature", "rule": "trapezoid", "n": 2, "integrand": "1/(1 + x)", "lower": "0", "upper": "1", "value": "Rational(17,24)", "statement": "$\\int_0^1\\frac{dx}{1+x}$ を、区間を2等分した台形公式 $\\frac{h}{2}\\{f(x_0)+2f(x_1)+f(x_2)\\}$ で近似した値"}},
+        {"id": "simpson", "label": "シンプソン公式（2等分）", "operations": ["quadrature_rule", "definite_eval"], "numeric": 1,
+         "example": {"type": "quadrature", "rule": "simpson", "n": 2, "integrand": "1/(1 + x)", "lower": "0", "upper": "1", "value": "Rational(25,36)", "statement": "$\\int_0^1\\frac{dx}{1+x}$ を、シンプソン公式 $\\frac{h}{3}\\{f(x_0)+4f(x_1)+f(x_2)\\}$ で近似した値"}},
+        {"id": "simpson_exact_cubic", "label": "三次式ではシンプソン公式が一致する", "operations": ["quadrature_rule", "formula", "definite_eval"], "numeric": 0,
+         "example": {"type": "quadrature", "rule": "simpson", "n": 2, "integrand": "x**3", "lower": "0", "upper": "2", "value": "4", "exact": true, "statement": "$\\int_0^2 x^3\\,dx$ とシンプソン公式による近似値が一致することを確かめる"}},
+        {"id": "error_value", "label": "近似の誤差", "operations": ["quadrature_rule", "formula", "definite_eval"], "numeric": 2,
+         "example": {"type": "quadrature", "rule": "simpson", "n": 2, "integrand": "1/(1 + x)", "lower": "0", "upper": "1", "value": "log(2) - Rational(25,36)", "error": true, "statement": "$\\int_0^1\\frac{dx}{1+x}$ とシンプソン公式による近似値の差"}}
+      ]
+    },
+    {
       "id": "integral_function",
       "label": "積分で表された関数",
       "pattern": "function",
@@ -651,7 +709,28 @@
         {"id": "extremum", "label": "積分で表された関数の極値", "operations": ["integral_derivative", "formula", "definite_eval"], "numeric": 1, "lean": "P2",
          "example": {"type": "value", "statement": "$f(x)=\\int_0^x (t^2-4t+3)\\,dt$ の極大値を求めよ（$x=1$ で極大）。", "expression": "Integral(t**2 - 4*t + 3, (t, 0, 1))", "value": "Rational(4,3)"}},
         {"id": "two_constants", "label": "2つの定数をおく積分方程式", "operations": ["integral_constant", "integral_constant", "linear_system", "formula"], "numeric": 2,
-         "example": {"type": "identity", "statement": "$f(x)=x+\\int_0^1 (x-t)f(t)\\,dt$ を満たす $f(x)$ を求めよ。答え：$f(x)=\\frac{18}{13}x-\\frac{4}{13}$", "lhs": "Rational(18,13)*x - Rational(4,13)", "rhs": "x + Integral((x - t)*(Rational(18,13)*t - Rational(4,13)), (t, 0, 1))", "samples": [-1.0, 0.5, 2.0]}}
+         "example": {"type": "identity", "statement": "$f(x)=x+\\int_0^1 (x-t)f(t)\\,dt$ を満たす $f(x)$ を求めよ。答え：$f(x)=\\frac{18}{13}x-\\frac{4}{13}$", "lhs": "Rational(18,13)*x - Rational(4,13)", "rhs": "x + Integral((x - t)*(Rational(18,13)*t - Rational(4,13)), (t, 0, 1))", "samples": [-1.0, 0.5, 2.0]}},
+        {"id": "limit_of_integral", "label": "積分を含む極限", "operations": ["integral_derivative", "formula"], "numeric": 1, "lean": "P2",
+         "example": {"type": "point_limit", "statement": "$\\lim_{x\\to 0}\\frac{1}{x}\\int_0^x e^{t^2}\\,dt$", "expression": "Integral(exp(t**2), (t, 0, x))/x", "at": "0", "value": "1"}}
+      ]
+    },
+    {
+      "id": "differential_equation",
+      "label": "微分方程式（積の微分の逆向き・変数分離）",
+      "pattern": "function",
+      "chapter": "第3章 微分の応用／08 微分方程式・第4章 積分／08 積分方程式",
+      "lean": "P4",
+      "variants": [
+        {"id": "exponential", "label": "f'=kf", "operations": ["integrating_factor", "formula"], "numeric": 0,
+         "example": {"type": "ode", "statement": "$f'(x)=2f(x),\\ f(0)=3$ を満たす $f(x)$（$e^{-2x}f(x)$ の微分を考える）", "solution": "3*exp(2*x)", "equation": "fp - 2*f", "initial": ["0", "3"], "samples": [-1.0, 0.3, 1.2]}},
+        {"id": "separable", "label": "f'=xf（変数分離）", "operations": ["separation", "log_derivative", "formula"], "numeric": 0,
+         "example": {"type": "ode", "statement": "$f'(x)=xf(x),\\ f(0)=1,\\ f(x)>0$ を満たす $f(x)$", "solution": "exp(x**2/2)", "equation": "fp - x*f", "initial": ["0", "1"], "samples": [-1.0, 0.3, 1.2]}},
+        {"id": "integral_to_de", "label": "積分方程式から f'=2f", "operations": ["de_from_integral", "integrating_factor", "formula"], "numeric": 0,
+         "example": {"type": "identity", "statement": "$f(x)=1+2\\int_0^x f(t)\\,dt$ を満たす $f(x)$。答え：$f(x)=e^{2x}$", "lhs": "exp(2*x)", "rhs": "1 + 2*Integral(exp(2*t), (t, 0, x))", "samples": [-1.0, 0.3, 1.2]}},
+        {"id": "linear_first_order", "label": "f'+f=x（eˣ を掛ける）", "operations": ["integrating_factor", "reverse_product", "by_parts"], "numeric": 1,
+         "example": {"type": "ode", "statement": "$f'(x)+f(x)=x,\\ f(0)=0$ を満たす $f(x)$", "solution": "x - 1 + exp(-x)", "equation": "fp + f - x", "initial": ["0", "0"], "samples": [-1.0, 0.3, 1.2]}},
+        {"id": "convolution", "label": "x と t を含む積分方程式（2回微分する）", "operations": ["de_from_integral", "de_from_integral", "integrating_factor", "integrating_factor", "linear_system"], "numeric": 1,
+         "example": {"type": "identity", "statement": "$f(x)=x+\\int_0^x (x-t)f(t)\\,dt$ を満たす $f(x)$。答え：$f(x)=\\frac{e^x-e^{-x}}{2}$", "lhs": "(exp(x) - exp(-x))/2", "rhs": "x + Integral((x - t)*(exp(t) - exp(-t))/2, (t, 0, x))", "samples": [-1.0, 0.3, 1.2]}}
       ]
     },
     {
@@ -682,7 +761,10 @@
         {"id": "distance", "label": "道のり（符号で分ける）", "operations": ["motion_setup", "abs_split", "formula", "definite_eval"], "numeric": 2,
          "example": {"type": "definite", "statement": "速度 $v(t)=t^2-3t+2$ で動く点の $0\\le t\\le 3$ における道のり", "integrand": "Abs(x**2 - 3*x + 2)", "lower": "0", "upper": "3", "value": "Rational(11,6)"}},
         {"id": "plane_distance", "label": "平面上の道のり", "operations": ["motion_setup", "length_setup", "formula", "definite_eval"], "numeric": 1,
-         "example": {"type": "value", "statement": "$x=e^t\\cos t,\\ y=e^t\\sin t$ の $0\\le t\\le 1$ における道のり", "expression": "Integral(sqrt((exp(t)*cos(t) - exp(t)*sin(t))**2 + (exp(t)*sin(t) + exp(t)*cos(t))**2), (t, 0, 1))", "value": "sqrt(2)*(E - 1)"}}
+         "example": {"type": "value", "statement": "$x=e^t\\cos t,\\ y=e^t\\sin t$ の $0\\le t\\le 1$ における道のり", "expression": "Integral(sqrt((exp(t)*cos(t) - exp(t)*sin(t))**2 + (exp(t)*sin(t) + exp(t)*cos(t))**2), (t, 0, 1))", "value": "sqrt(2)*(E - 1)"}},
+        {"id": "acceleration_position", "label": "加速度から位置", "operations": ["motion_setup", "formula", "formula", "definite_eval"], "numeric": 0,
+         "alternatives": [{"label": "x(T)=∫₀ᵀ(T−t)a(t)dt を部分積分で導いて使う", "operations": ["motion_setup", "by_parts", "definite_eval"], "numeric": 0}],
+         "example": {"type": "value", "statement": "加速度 $a(t)=\\sin t$、$v(0)=0$、$x(0)=0$ で動く点の $t=\\pi$ での位置", "expression": "Integral((pi - t)*sin(t), (t, 0, pi))", "value": "pi"}}
       ]
     },
     {
@@ -695,6 +777,9 @@
       "variants": [
         {"id": "parabola_line", "label": "放物線と直線（1/6公式）", "operations": ["region_setup", "one_sixth", "definite_eval"], "numeric": 1,
          "example": {"type": "value", "statement": "放物線 $y=x^2$ と直線 $y=x+2$ で囲まれた部分の面積", "expression": "Integral(x + 2 - x**2, (x, -1, 2))", "value": "Rational(9,2)"}},
+        {"id": "integrate_in_y", "label": "y で積分する", "operations": ["region_setup", "choose_variable", "formula", "definite_eval"], "numeric": 0,
+         "alternatives": [{"label": "x で積分する（log x を部分積分）", "operations": ["region_setup", "by_parts", "definite_eval"], "numeric": 0}],
+         "example": {"type": "value", "statement": "曲線 $y=\\log x$、$y$ 軸、直線 $y=0$、$y=1$ で囲まれた部分の面積", "expression": "Integral(exp(t), (t, 0, 1))", "value": "E - 1"}},
         {"id": "exp_curve", "label": "指数関数と直線", "operations": ["region_setup", "formula", "definite_eval"], "numeric": 0,
          "example": {"type": "value", "statement": "曲線 $y=e^x$、直線 $y=e$、$y$ 軸で囲まれた部分の面積", "expression": "Integral(E - exp(x), (x, 0, 1))", "value": "1"}},
         {"id": "trig_curves", "label": "正弦と余弦の間", "operations": ["region_setup", "formula", "definite_eval"], "numeric": 3,
@@ -725,7 +810,9 @@
          "example": {"type": "value", "statement": "$y=\\log x\\ (1\\le x\\le e)$ を $x$ 軸の周りに回転した体積", "expression": "pi*Integral(log(x)**2, (x, 1, E))", "value": "pi*(E - 2)"}},
         {"id": "exp_sin_x", "label": "減衰振動（次数下げ＋循環）", "operations": ["rotation_setup", "trig_reduce", "exp_trig_formula", "definite_eval"], "numeric": 2,
          "alternatives": [{"label": "部分積分を2回して同じ積分を解く", "operations": ["rotation_setup", "trig_reduce", "by_parts", "by_parts_repeat", "by_parts_cyclic", "definite_eval"], "numeric": 2}],
-         "example": {"type": "value", "statement": "$y=e^{-x}\\sin x\\ (0\\le x\\le\\pi)$ を $x$ 軸の周りに回転した体積", "expression": "pi*Integral(exp(-2*x)*sin(x)**2, (x, 0, pi))", "value": "pi*(1 - exp(-2*pi))/8"}}
+         "example": {"type": "value", "statement": "$y=e^{-x}\\sin x\\ (0\\le x\\le\\pi)$ を $x$ 軸の周りに回転した体積", "expression": "pi*Integral(exp(-2*x)*sin(x)**2, (x, 0, pi))", "value": "pi*(1 - exp(-2*pi))/8"}},
+        {"id": "overlap", "label": "x軸の両側にまたがる図形（回転後の重なり）", "operations": ["rotation_setup", "overlap_check", "trig_reduce", "definite_eval"], "numeric": 1,
+         "example": {"type": "value", "statement": "$0\\le x\\le\\pi,\\ -\\frac{1}{2}\\sin x\\le y\\le\\sin x$ を $x$ 軸の周りに回転した体積", "expression": "pi*Integral(sin(x)**2, (x, 0, pi))", "value": "pi**2/2"}}
       ]
     },
     {
@@ -746,10 +833,27 @@
       ]
     },
     {
-      "id": "curve_length",
-      "label": "曲線の長さ",
+      "id": "mean_centroid",
+      "label": "平均値・重心・パップス＝ギュルダンの定理",
       "pattern": "application",
-      "chapter": "第9章 積分の応用／04 曲線の長さ",
+      "chapter": "第9章 積分の応用／06 平均値・07 重心・08 パップス＝ギュルダンの定理",
+      "lean": "P2",
+      "setup_outside_lean": true,
+      "variants": [
+        {"id": "mean_value", "label": "関数の平均値", "operations": ["mean_setup", "formula", "definite_eval"], "numeric": 0,
+         "example": {"type": "value", "statement": "$0\\le x\\le\\pi$ における $\\sin x$ の平均値 $\\frac{1}{\\pi}\\int_0^{\\pi}\\sin x\\,dx$", "expression": "Integral(sin(x), (x, 0, pi))/pi", "value": "2/pi"}},
+        {"id": "pappus_torus", "label": "円の回転体（パップス＝ギュルダン）", "operations": ["pappus", "formula"], "numeric": 1,
+         "alternatives": [{"label": "円筒分割で x を積分する", "operations": ["shell_setup", "substitution", "sin_substitution", "interval_transform"], "numeric": 1}],
+         "example": {"type": "value", "statement": "円 $(x-2)^2+y^2\\le 1$ を $y$ 軸の周りに回転した立体の体積。図形を軸の周りに回転した体積は「図形の面積×重心が描く円周の長さ」に等しいこと（パップス＝ギュルダンの定理）を用いてよい。", "expression": "2*pi*Integral(2*x*sqrt(1 - (x - 2)**2), (x, 1, 3))", "value": "4*pi**2"}},
+        {"id": "centroid_semicircle", "label": "半円板の重心", "operations": ["centroid_setup", "composition", "definite_eval"], "numeric": 1,
+         "example": {"type": "value", "statement": "半円板 $x^2+y^2\\le 1,\\ y\\ge 0$ の重心の $y$ 座標 $\\frac{1}{S}\\int_0^1 y\\cdot 2\\sqrt{1-y^2}\\,dy$（$S$ は面積）", "expression": "Integral(2*t*sqrt(1 - t**2), (t, 0, 1))/(pi/2)", "value": "4/(3*pi)"}}
+      ]
+    },
+    {
+      "id": "curve_length",
+      "label": "曲線の長さと回転面の面積",
+      "pattern": "application",
+      "chapter": "第9章 積分の応用／04 曲線の長さ・08 パップス＝ギュルダンの定理（01 回転面の面積）",
       "lean": "P2",
       "setup_outside_lean": true,
       "variants": [
@@ -760,7 +864,11 @@
         {"id": "astroid", "label": "アステロイド（対称性で4倍）", "operations": ["length_setup", "periodicity", "composition", "formula"], "numeric": 1,
          "example": {"type": "value", "statement": "$x=\\cos^3\\theta,\\ y=\\sin^3\\theta\\ (0\\le\\theta\\le 2\\pi)$ の長さ", "expression": "4*Integral(3*sin(t)*cos(t), (t, 0, pi/2))", "value": "6"}},
         {"id": "parabola", "label": "放物線（√(x²+1) の積分）", "operations": ["length_setup", "euler_substitution", "by_parts", "by_parts_cyclic"], "numeric": 0, "statement_hint": "t=x+√(x²+1) とおく",
-         "example": {"type": "value", "statement": "$y=\\frac{x^2}{2}\\ (0\\le x\\le 1)$ の長さ", "expression": "Integral(sqrt(1 + x**2), (x, 0, 1))", "value": "(sqrt(2) + log(1 + sqrt(2)))/2"}}
+         "example": {"type": "value", "statement": "$y=\\frac{x^2}{2}\\ (0\\le x\\le 1)$ の長さ", "expression": "Integral(sqrt(1 + x**2), (x, 0, 1))", "value": "(sqrt(2) + log(1 + sqrt(2)))/2"}},
+        {"id": "surface_sphere", "label": "球面の一部", "operations": ["surface_setup", "expand", "formula", "definite_eval"], "numeric": 0,
+         "example": {"type": "value", "statement": "$y=\\sqrt{4-x^2}\\ (0\\le x\\le 1)$ を $x$ 軸の周りに回転した曲面の面積。曲線 $y=f(x)$ を回転した曲面の面積が $2\\pi\\int f(x)\\sqrt{1+f'(x)^2}\\,dx$ で表されることを用いてよい。", "expression": "2*pi*Integral(sqrt(4 - x**2)*sqrt(1 + (x/sqrt(4 - x**2))**2), (x, 0, 1))", "value": "4*pi"}},
+        {"id": "surface_cubic", "label": "三次曲線の回転面", "operations": ["surface_setup", "composition", "definite_eval"], "numeric": 2,
+         "example": {"type": "value", "statement": "$y=\\frac{x^3}{3}\\ (0\\le x\\le 1)$ を $x$ 軸の周りに回転した曲面の面積（公式 $2\\pi\\int f(x)\\sqrt{1+f'(x)^2}\\,dx$ を用いてよい）", "expression": "2*pi*Integral(x**3/3*sqrt(1 + x**4), (x, 0, 1))", "value": "pi*(2*sqrt(2) - 1)/9"}}
       ]
     }
   ],
@@ -770,20 +878,20 @@
     {"id": "integral_inequality", "label": "積分の不等式", "chapter": "第10章 積分と数列／03 積分の不等式", "reason": "証明問題で、評価する関数の選び方が問題ごとに違う"},
     {"id": "reduction_limit", "label": "積分漸化式の極限（ウォリスの公式など）", "chapter": "第10章 積分と数列／05 ウォリスの公式", "reason": "漸化式の導出に加え、はさみうちによる極限が要る"},
     {"id": "beta_integral", "label": "ベータ積分（整数指数）", "chapter": "第10章 積分と数列／06 ベータ積分", "reason": "二変数の漸化式と対称性を組み合わせる。実数指数は広義積分になるため扱わない"},
-    {"id": "integral_equation_kernel", "label": "x と t を含む積分方程式", "chapter": "第4章 積分／08 積分方程式", "reason": "定数とおく型より一段深く、微分して関数を決める。微分方程式の解法を要するものは除く"},
+    {"id": "integral_equation_kernel", "label": "x と t を含む積分方程式（発展）", "chapter": "第4章 積分／08 積分方程式", "reason": "生成する2回微分の型を超え、関数の決定に場合分けや評価が要る"},
     {"id": "repeated_integration_bound", "label": "積分を繰り返して eˣ・log x を多項式で評価する", "chapter": "第12章 近似と広義積分／01 テイラーの公式", "reason": "答えが不等式。剰余項の公式は使わず、積分の繰り返しで示す"},
     {"id": "area_comparison", "label": "台形・長方形の面積との比較による評価", "chapter": "第10章 積分と数列／02 和と積分の比較", "reason": "答えが不等式で、比べる図形の選び方が問題ごとに違う"},
     {"id": "integral_series", "label": "積分値を項とする無限級数", "chapter": "第10章 積分と数列／04 積分と漸化式", "reason": "∫e^{−x}|sin x| を区間ごとに足すなど、積分と無限等比級数を組み合わせる"},
-    {"id": "tilted_axis_rotation", "label": "座標軸に平行でない直線の周りの回転体", "chapter": "第9章 積分の応用／03 回転体", "reason": "回転軸に沿った座標の取り直しが問題ごとに違う"}
+    {"id": "tilted_axis_rotation", "label": "座標軸に平行でない直線の周りの回転体", "chapter": "第9章 積分の応用／03 回転体", "reason": "回転軸に沿った座標の取り直しが問題ごとに違う"},
+    {"id": "taylor_integral_remainder", "label": "積分で表した剰余項による評価（テイラーの公式）", "chapter": "第12章 近似と広義積分／01 テイラーの公式", "reason": "答えが不等式。剰余項は部分積分の繰り返しで導く形で問題文に示す"},
+    {"id": "quadrature_error", "label": "台形公式・シンプソン公式の誤差の評価", "chapter": "第12章 近似と広義積分／02 台形公式とシンプソン公式（03 誤差）", "reason": "答えが不等式。誤差の式は部分積分による誘導つきで示す"},
+    {"id": "parameter_differentiation", "label": "定数について微分して積分を求める", "chapter": "第12章 近似と広義積分（発展）", "reason": "微分と積分の順序の交換を問題文で認めて使う。発想が登録した操作で表せない"}
   ],
   "excluded": [
-    {"id": "inverse_trig_answer", "label": "逆三角関数で答えを表す問題", "reason": "高校の範囲外。値が求まる定積分は x=a tanθ・x=a sinθ で扱う"},
-    {"id": "improper", "label": "広義積分", "reason": "高校の範囲外。置換で広義積分にならないものは扱う"},
-    {"id": "hyperbolic", "label": "双曲線関数・逆双曲線関数を使う問題", "reason": "高校の範囲外。t=x+√(x²+1) の誘導付き置換は扱う"},
-    {"id": "surface_area", "label": "パップス＝ギュルダンの定理・回転面の面積", "reason": "高校の範囲外"},
-    {"id": "taylor_remainder", "label": "テイラーの剰余項・シンプソン公式の誤差", "reason": "高校の範囲外。積分を繰り返す評価はLv6で扱う"},
-    {"id": "differential_equation", "label": "微分方程式を解く問題", "reason": "現行の数学Ⅲの範囲外"},
-    {"id": "parameter_differentiation", "label": "積分記号下の微分（パラメーター微分）", "reason": "高校の範囲外"}
+    {"id": "inverse_trig_names", "label": "逆三角関数の名前・記号を使う問題", "reason": "高校の範囲外の記号。逆関数は問題文で f⁻¹(x) と断り、値が求まる定積分は x=a tanθ・x=a sinθ で扱う"},
+    {"id": "reciprocal_trig_names", "label": "sin・cos・tan の逆数に付けた別の名前・記号を使う問題", "reason": "三角関数は sin・cos・tan だけを使い、逆数は分数で書く"},
+    {"id": "improper", "label": "広義積分", "reason": "置換で広義積分にならないものは扱う"},
+    {"id": "theory", "label": "積分可能性・原始関数の存在の証明", "reason": "計算問題として出題しない（教科書の本文で扱う）"}
   ],
   "checklists": {
     "substitutions": [
@@ -795,7 +903,7 @@
       {"label": "t=eˣ", "variants": ["substitution_rewrite/exp_rational"]},
       {"label": "t=√(eˣ−1)", "variants": ["root_substitution/exp_root_definite"]},
       {"label": "x=eᵗ（log の中身）", "variants": ["exp_trig_cyclic/log_argument"]},
-      {"label": "t=sin x・t=cos x（奇数乗）", "variants": ["trig_odd_power/odd_power", "trig_odd_power/mixed_odd", "trig_odd_power/cosecant"]},
+      {"label": "t=sin x・t=cos x（奇数乗）", "variants": ["trig_odd_power/odd_power", "trig_odd_power/mixed_odd", "trig_odd_power/reciprocal_sin"]},
       {"label": "t=tan x（sin²x・cos²x の式）", "variants": ["trig_odd_power/tan_x_even"]},
       {"label": "t=tan(x/2)（誘導つき）", "variants": ["half_angle/log_value", "half_angle/with_tangent"]},
       {"label": "x=a sinθ", "variants": ["sine_substitution/reciprocal_root", "sine_substitution/quarter_circle", "sine_substitution/x_squared_root", "sine_substitution/complete_square_root"]},
@@ -805,7 +913,9 @@
       {"label": "x=1/t（逆数）", "variants": ["reciprocal_substitution/log_vanish", "reciprocal_substitution/rational_pair"]},
       {"label": "t=x−1/x（誘導つき）", "variants": ["substitution_rewrite/reciprocal_difference"]},
       {"label": "t=x+√(x²+1)（誘導つき）", "variants": ["root_substitution/euler_definite", "root_substitution/root_square_definite"]},
-      {"label": "x=f(t)（逆関数）", "variants": ["inverse_function_integral/polynomial_inverse", "inverse_function_integral/sine_inverse", "inverse_function_integral/tangent_inverse"]}
+      {"label": "x=f(t)（逆関数）", "variants": ["inverse_function_integral/polynomial_inverse", "inverse_function_integral/sine_inverse", "inverse_function_integral/tangent_inverse"]},
+      {"label": "x=(eᵗ−e^{−t})/2（誘導つき）", "variants": ["root_substitution/root_square_exponential"]},
+      {"label": "x=a cosθ（x=a sinθ と同じ扱い）", "variants": ["sine_substitution/quarter_circle"]}
     ],
     "by_parts": [
       {"label": "f'=1（相手が log x）", "variants": ["parts_single/log_one", "parts_repeated/log_square"]},
@@ -814,12 +924,13 @@
       {"label": "f'=sin x・cos x（相手が多項式）", "variants": ["parts_single/poly_trig", "parts_single/definite", "parts_repeated/quadratic_trig"]},
       {"label": "f'=xⁿ（相手が log x）", "variants": ["parts_single/poly_log", "parts_with_substitution/log_linear_definite"]},
       {"label": "f'=1/x²（相手が log x）", "variants": ["parts_single/log_over_square"]},
-      {"label": "f'=1/cos²x（相手が x）", "variants": ["parts_single/x_sec_squared"]},
+      {"label": "f'=1/cos²x（相手が x）", "variants": ["parts_single/x_over_cos_squared"]},
       {"label": "f'=xe^{x²}（置換と併用）", "variants": ["parts_with_substitution/odd_power_exp"]},
       {"label": "f'=eˣ と三角関数（同型出現、別解）", "variants": ["exp_trig_cyclic/exp_sin", "exp_trig_cyclic/definite"]},
       {"label": "f'=sin x と sinⁿ⁻¹x（積分の漸化式）", "variants": ["integral_reduction/wallis_even", "integral_reduction/wallis_general"]},
       {"label": "逆関数を置換したあとの部分積分", "variants": ["inverse_function_integral/sine_inverse", "inverse_function_integral/exp_product_inverse"]},
-      {"label": "積の微分の逆向き（部分積分を使わない公式）", "variants": ["product_rule_reverse/exp_log", "product_rule_reverse/exp_rational_split"]}
+      {"label": "積の微分の逆向き（部分積分を使わない公式）", "variants": ["product_rule_reverse/exp_log", "product_rule_reverse/exp_rational_split"]},
+      {"label": "f'=1（相手が log(x+√(x²+1))）", "variants": ["exponential_hyperbolic/log_root_parts"]}
     ],
     "exam_topics": [
       {"label": "1/6・1/12公式", "variants": ["definite_basic/one_sixth", "definite_basic/one_twelfth", "area_between/parabola_line"]},
@@ -832,7 +943,76 @@
       {"label": "体積（断面・x軸回転・y軸回転）", "variants": ["volume_rotation/cross_section", "volume_rotation/trig_x", "volume_shell/log_curve", "volume_shell/shell_sine"]},
       {"label": "曲線の長さ・道のり", "variants": ["curve_length/cycloid", "curve_length/catenary", "motion/distance", "motion/plane_distance"]},
       {"label": "対称性（偶奇・周期・反転・逆数）", "variants": ["parity/mixed_parity", "periodicity/many_periods", "interval_reversal/complementary_trig", "reciprocal_substitution/log_vanish"]},
-      {"label": "逆関数の定積分", "variants": ["inverse_function_integral/polynomial_inverse", "inverse_function_integral/exp_product_inverse"]}
+      {"label": "逆関数の定積分", "variants": ["inverse_function_integral/polynomial_inverse", "inverse_function_integral/exp_product_inverse"]},
+      {"label": "平均値・重心・パップス＝ギュルダン", "variants": ["mean_centroid/mean_value", "mean_centroid/centroid_semicircle", "mean_centroid/pappus_torus"]},
+      {"label": "回転面の面積", "variants": ["curve_length/surface_sphere", "curve_length/surface_cubic"]},
+      {"label": "近似値（台形公式・シンプソン公式）", "variants": ["numerical_integration/trapezoid", "numerical_integration/simpson"]},
+      {"label": "微分方程式・積分方程式", "variants": ["differential_equation/separable", "differential_equation/integral_to_de"]},
+      {"label": "積分を含む極限", "variants": ["integral_function/limit_of_integral"]}
+    ],
+    "textbook": [
+      {"label": "4-01 定積分の定義", "variants": ["riemann_sum/power"]},
+      {"label": "4-02 積分可能性", "variants": ["excluded:theory"]},
+      {"label": "4-03 定積分の性質", "variants": ["definite_basic/reversed_bounds", "parameter_integral/abs_parameter"]},
+      {"label": "4-04 定積分と面積", "variants": ["absolute_value/polynomial_split"]},
+      {"label": "4-05 微積分の基本定理", "variants": ["definite_basic/polynomial"]},
+      {"label": "4-06 原始関数と不定積分", "variants": ["power_basic/integer_power"]},
+      {"label": "4-07 積分の微分", "variants": ["integral_function/derivative_bound", "integral_function/extremum", "integral_function/limit_of_integral"]},
+      {"label": "4-08 積分方程式", "variants": ["integral_function/constant_unknown", "integral_function/two_constants", "differential_equation/integral_to_de", "differential_equation/convolution"]},
+      {"label": "5-01 基本公式", "variants": ["power_basic/negative_fractional", "elementary_basic/exp_base"]},
+      {"label": "5-02 一次式の積分", "variants": ["linear_inner/power_linear"]},
+      {"label": "5-03 展開と割り算", "variants": ["expand_divide/polynomial_division"]},
+      {"label": "5-04 部分分数", "variants": ["partial_fraction_linear/two_factors", "partial_fraction_repeated/squared_linear", "rational_quadratic_factor/linear_quadratic"]},
+      {"label": "5-05 平方完成", "variants": ["complete_square_tangent/monic_definite"]},
+      {"label": "5-06 三角関数の積分", "variants": ["trig_identity/power_reduction", "trig_identity/product_to_sum"]},
+      {"label": "6-01 置換積分の公式", "variants": ["visible_composition/power_chain", "substitution_rewrite/linear_product"]},
+      {"label": "6-02 分母とその微分", "variants": ["log_derivative/polynomial"]},
+      {"label": "6-03 積分区間の変換", "variants": ["substitution_rewrite/definite_bounds"]},
+      {"label": "6-04 逆関数による置換", "variants": ["inverse_function_integral/polynomial_inverse"]},
+      {"label": "6-05 三角置換（図形と置換）", "variants": ["sine_substitution/quarter_circle", "tangent_substitution/basic"]},
+      {"label": "6-06 置換後の計算", "variants": ["trig_odd_power/mixed_odd"]},
+      {"label": "7-01 部分積分の公式", "variants": ["parts_single/poly_exp"]},
+      {"label": "7-02 因子の選び方", "variants": ["parts_single/log_one", "parts_single/x_over_cos_squared"]},
+      {"label": "7-03 部分積分の反復", "variants": ["parts_repeated/quadratic_exp"]},
+      {"label": "7-04 循環する積分", "variants": ["exp_trig_cyclic/exp_sin"]},
+      {"label": "7-05 置換との併用", "variants": ["parts_with_substitution/exp_root"]},
+      {"label": "7-06 根号を含む積分", "variants": ["root_substitution/root_square_definite"]},
+      {"label": "7-07 定積分の部分積分", "variants": ["parts_single/definite"]},
+      {"label": "7-08 加速度と位置", "variants": ["motion/acceleration_position"]},
+      {"label": "8-01 偶関数と奇関数", "variants": ["parity/odd_transcendental"]},
+      {"label": "8-02 区間の反転", "variants": ["interval_reversal/complementary_trig"]},
+      {"label": "8-03 正弦と余弦", "variants": ["interval_reversal/complementary_trig", "integral_reduction/wallis_odd"]},
+      {"label": "8-04 周期性", "variants": ["periodicity/shifted_period"]},
+      {"label": "8-05 逆数による置換", "variants": ["reciprocal_substitution/log_vanish"]},
+      {"label": "8-06 和が一になる関数", "variants": ["interval_reversal/sum_to_one_exp"]},
+      {"label": "8-07 対称性の使い方", "variants": ["interval_reversal/king_log", "interval_reversal/x_weighted"]},
+      {"label": "9-01 面積（積分変数の選択）", "variants": ["area_between/parabola_line", "area_between/integrate_in_y"]},
+      {"label": "9-02 断面積と体積", "variants": ["volume_rotation/cross_section"]},
+      {"label": "9-03 回転体（重なり・円筒分割）", "variants": ["volume_rotation/trig_x", "volume_rotation/overlap", "volume_shell/shell_sine"]},
+      {"label": "9-04 曲線の長さ（媒介変数表示）", "variants": ["curve_length/catenary", "curve_length/cycloid"]},
+      {"label": "9-05 位置と道のり", "variants": ["motion/distance"]},
+      {"label": "9-06 平均値", "variants": ["mean_centroid/mean_value"]},
+      {"label": "9-07 重心", "variants": ["mean_centroid/centroid_semicircle"]},
+      {"label": "9-08 パップス＝ギュルダンの定理（回転面の面積）", "variants": ["mean_centroid/pappus_torus", "curve_length/surface_sphere"]},
+      {"label": "10-01 区分求積法", "variants": ["riemann_sum/log_two", "riemann_sum/quarter_pi"]},
+      {"label": "10-02 和と積分の比較", "variants": ["lv6:area_comparison"]},
+      {"label": "10-03 積分の不等式", "variants": ["lv6:integral_inequality"]},
+      {"label": "10-04 積分と漸化式", "variants": ["integral_reduction/poly_exp_n", "integral_reduction/tan_power"]},
+      {"label": "10-05 ウォリスの公式", "variants": ["integral_reduction/wallis_general", "lv6:reduction_limit"]},
+      {"label": "10-06 ベータ積分", "variants": ["integral_reduction/beta_integer", "lv6:beta_integral"]},
+      {"label": "11-01 逆三角関数", "variants": ["inverse_function_integral/sine_inverse", "inverse_function_integral/tangent_inverse"]},
+      {"label": "11-02 三角関数の逆数", "variants": ["trig_odd_power/reciprocal_sin", "trig_odd_power/reciprocal_cos"]},
+      {"label": "11-03 半角置換", "variants": ["half_angle/log_value"]},
+      {"label": "11-04 円の媒介変数表示", "variants": ["half_angle/with_tangent", "sine_substitution/partial_range"]},
+      {"label": "11-05 双曲線関数", "variants": ["exponential_hyperbolic/square_sum", "exponential_hyperbolic/log_root_parts", "inverse_function_integral/exponential_inverse"]},
+      {"label": "11-06 根号を含む積分の別解", "variants": ["root_substitution/euler_definite", "root_substitution/root_square_exponential"]},
+      {"label": "12-01 テイラーの公式", "variants": ["lv6:taylor_integral_remainder", "lv6:repeated_integration_bound"]},
+      {"label": "12-02 台形公式とシンプソン公式", "variants": ["numerical_integration/trapezoid", "numerical_integration/simpson", "lv6:quadrature_error"]},
+      {"label": "12-03 ロピタルの定理（積分を含む極限）", "variants": ["integral_function/limit_of_integral"]},
+      {"label": "12-04 広義積分", "variants": ["excluded:improper"]},
+      {"label": "12-05 収束の判定", "variants": ["excluded:improper"]},
+      {"label": "12-06 原始関数の存在と表示", "variants": ["excluded:theory"]},
+      {"label": "3-08 微分方程式", "variants": ["differential_equation/exponential", "differential_equation/separable", "differential_equation/linear_first_order"]}
     ]
   }
 }
