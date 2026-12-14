@@ -69,13 +69,36 @@ pub struct Step {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub math: Option<String>,
 }
-/// Drop a written coefficient 1 in front of a function name ("x=1\\sin" → "x=\\sin").
+/// Tidy hand-written step text: drop a written coefficient or exponent 1
+/// ("x=1\\sin" → "x=\\sin", "t^{1}" → "t", "\\frac{1}{1}" → "") and "+ -".
 pub fn unit(s: String) -> String {
     let mut out = s;
-    for lead in ["=", "(", " ", "{", "$"] {
-        for f in ["\\sin", "\\cos", "\\tan", "\\int", "\\cdot\\frac{e^u", "\\left["] {
+    for lead in ["=", "(", " ", "{", "$", "+", "-"] {
+        for f in ["\\sin", "\\cos", "\\tan", "\\int", "\\log", "\\pi", "\\cdot\\frac{e^u", "\\left[", "t^", "t)", "u", "v"] {
             out = out.replace(&format!("{lead}1{f}"), &format!("{lead}{f}"));
         }
+    }
+    for lead in ["=", "(", " ", "{", "$"] {
+        out = out.replace(&format!("{lead}1e^"), &format!("{lead}e^"));
+    }
+    for (a, b) in [
+        ("\\frac{1}{1}", ""),
+        ("e^{1x}", "e^{x}"),
+        ("{-1x}", "{-x}"),
+        ("-1x+", "-x+"),
+        ("= -1e^", "= -e^"),
+        ("\\sin 1x", "\\sin x"),
+        ("\\cos 1x", "\\cos x"),
+        ("e^{1}", "e"),
+        ("+ -", "- "),
+        ("+-", "-"),
+        ("- -", "+ "),
+    ] {
+        out = out.replace(a, b);
+    }
+    // "t^{1}", "x)^{1}": an exponent 1 after a letter or a parenthesis
+    for c in ['t', 'x', 'u', 'y', ')'] {
+        out = out.replace(&format!("{c}^{{1}}"), &c.to_string());
     }
     out
 }

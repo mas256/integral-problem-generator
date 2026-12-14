@@ -912,6 +912,13 @@ fn tex_mul(xs: &[Expr]) -> String {
     };
     let mut top = Vec::new();
     let mut bottom = Vec::new();
+    // powers of a variable first: 2x\cos x^2, not 2\cos x^2 x
+    let mut factors = factors;
+    factors.sort_by_key(|f| match f {
+        Var(_) => 0,
+        Pow(b, p) if matches!(**b, Var(_)) && p.is_positive() => 0,
+        _ => 1,
+    });
     for f in &factors {
         match f {
             Pow(b, p) if p.is_negative() => bottom.push(if -*p == Q::one() { tex_factor(b) } else { tex_pow(b, &-p) }),
@@ -935,7 +942,7 @@ fn tex_mul(xs: &[Expr]) -> String {
     }
     if bottom.is_empty() {
         // \frac{c x^2}{d} for one plain factor, else \frac{c}{d}(...)
-        let plain = !factors.iter().any(|f| matches!(f, Add(_)));
+        let plain = (top.len() == 1 && !matches!(factors[0], Add(_))) || (!factors.iter().any(|f| matches!(f, Add(_))) && !factors.iter().any(|f| f.has_any_var()));
         if plain {
             let numer = if cn == 1 { top.join(" ") } else { format!("{} {}", cn, top.join(" ")) };
             return format!("{}\\frac{{{}}}{{{}}}", sign, numer, cd);
@@ -946,9 +953,10 @@ fn tex_mul(xs: &[Expr]) -> String {
     if cn != 1 || top.is_empty() {
         numer += &cn.to_string();
     }
-    if cn == 1 && factors.iter().filter(|f| !matches!(f, Pow(_, p) if p.is_negative())).count() == 1 {
+    let is_bottom = |f: &Expr| matches!(f, Pow(_, p) if p.is_negative()) || matches!(f, F(Fun::Exp, u) if matches!(**u, Num(c) if c.is_negative()));
+    if cn == 1 && factors.iter().filter(|f| !is_bottom(f)).count() == 1 {
         // a single sum on top needs no parentheses inside \frac
-        let only = factors.iter().find(|f| !matches!(f, Pow(_, p) if p.is_negative())).unwrap();
+        let only = factors.iter().find(|f| !is_bottom(f)).unwrap();
         numer += &tex(only);
     } else {
         numer += &top.join(" ");
@@ -957,7 +965,7 @@ fn tex_mul(xs: &[Expr]) -> String {
     if cd != 1 {
         denom.push(cd.to_string());
     }
-    let lone_sum = factors.iter().filter(|f| matches!(f, Pow(_, p) if p.is_negative())).collect::<Vec<_>>();
+    let lone_sum = factors.iter().filter(|f| is_bottom(f)).collect::<Vec<_>>();
     if cd == 1 && lone_sum.len() == 1 {
         if let Pow(b, p) = lone_sum[0] {
             if -*p == Q::one() {

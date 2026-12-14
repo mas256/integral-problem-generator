@@ -47,7 +47,7 @@ fn main() {
                         continue;
                     }
                     if let Ok(b) = (d.build)(p) {
-                        println!("{}", json!({"family": d.family, "variant": d.id, "params": format!("{:?}", p), "claims": b.claims.iter().map(claim_json).collect::<Vec<_>>()}));
+                        println!("{}", json!({"family": d.family, "variant": d.id, "params": format!("{:?}", p), "statement": b.statement, "display": b.display, "answer": b.answer, "steps": b.steps, "alternatives": b.alternatives, "claims": b.claims.iter().map(claim_json).collect::<Vec<_>>()}));
                     }
                 }
             }

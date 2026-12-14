@@ -125,7 +125,7 @@ fn beta_integer(p: &Params) -> Result<Built, String> {
         show("項ごとに積分して端点を代入する", format!("{} = {}", bracket, tex(&value))),
     ];
     let alt = vec![
-        show(format!("$x-{lo}={w}t$ とおくと $t$ は $0$ から $1$ まで"), format!("{} = {}\\int_0^1 t^{{{m}}}(1-t)^{{{n}}}\\,dt", integral_tex(&f, &num(lo), &num(hi), "x"), w.pow((m + n + 1) as u32))),
+        show(format!("${}={}t$ とおくと $t$ は $0$ から $1$ まで", if lo == 0 { "x".to_string() } else { format!("x-{lo}") }, if w == 1 { String::new() } else { w.to_string() }), format!("{} = {}\\int_0^1 t^{{{m}}}(1-t)^{{{n}}}\\,dt", integral_tex(&f, &num(lo), &num(hi), "x"), w.pow((m + n + 1) as u32))),
         show("部分積分で $(1-t)$ の次数を $t$ に移すことを繰り返す", format!("\\int_0^1 t^{{{m}}}(1-t)^{{{n}}}\\,dt = \\frac{{{m}!\\,{n}!}}{{{}!}}", m + n + 1)),
         show("よって", tex(&value)),
     ];
@@ -257,7 +257,8 @@ fn rule_value(f: &Expr, a: Q, b: Q, n: usize, simpson: bool) -> (Expr, String) {
     for i in 0..=n {
         let w = if i == 0 || i == n { 1 } else if simpson { if i % 2 == 1 { 4 } else { 2 } } else { 2 };
         let y = simp(f.subs('x', &nq(a + h * qi(i as i128))));
-        shown.push(if w == 1 { tex(&y) } else { format!("{w}\\cdot {}", tex(&y)) });
+        let yt = if tex(&y).starts_with('-') && i > 0 { format!("\\left({}\\right)", tex(&y)) } else { tex(&y) };
+        shown.push(if w == 1 { yt } else if tex(&y).starts_with('-') { format!("{w}\\cdot\\left({}\\right)", tex(&y)) } else { format!("{w}\\cdot {}", tex(&y)) });
         terms.push(num(w) * y);
     }
     let factor = if simpson { h / qi(3) } else { h / qi(2) };
