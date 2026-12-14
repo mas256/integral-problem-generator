@@ -1,0 +1,415 @@
+//! Generation, classification and replay.
+//!
+//! A problem is built from a Recipe (family, variant, parameters). Its level
+//! is not taken from the Recipe: `assess` looks up every registered
+//! construction, within its registered parameter range, that shows exactly
+//! the same problem text, and scores each of their routes (the main route and
+//! the registered alternatives). The level is the lowest score among the
+//! routes whose claims pass the finite check.
+use crate::check::{check_all, CheckRecord};
+use crate::families::{all, Def};
+use crate::model::*;
+use crate::taxonomy::{self, Taxonomy};
+use rand::{Rng, SeedableRng};
+use rand_chacha::ChaCha8Rng;
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use std::collections::{BTreeMap, HashMap};
+use std::sync::OnceLock;
+
+pub const SCHEMA_VERSION: &str = "integral-recipe-1";
+pub const ENGINE_VERSION: &str = env!("CARGO_PKG_VERSION");
+pub const RNG_VERSION: &str = "rand_chacha-0.3/ChaCha8Rng-v1";
+pub const SELECTION_VERSION: &str = "curriculum-balance-1";
+const CANDIDATES_PER_VARIANT: usize = 24;
+const CANDIDATE_LIMIT: usize = 200;
+const RECENT_EXCLUDED: usize = 40;
+const HISTORY_LIMIT: usize = 2000;
+
+pub fn defs() -> &'static Vec<Def> {
+    static CELL: OnceLock<Vec<Def>> = OnceLock::new();
+    CELL.get_or_init(all)
+}
+
+fn spaces() -> &'static Vec<Vec<Params>> {
+    static CELL: OnceLock<Vec<Vec<Params>>> = OnceLock::new();
+    CELL.get_or_init(|| defs().iter().map(|d| (d.space)()).collect())
+}
+
+/// Displayed problem → every (construction, parameters) that shows it.
+fn index() -> &'static HashMap<String, Vec<(usize, usize)>> {
+    static CELL: OnceLock<HashMap<String, Vec<(usize, usize)>>> = OnceLock::new();
+    CELL.get_or_init(|| {
+        let mut map: HashMap<String, Vec<(usize, usize)>> = HashMap::new();
+        for (d, space) in spaces().iter().enumerate() {
+            for (i, p) in space.iter().enumerate() {
+                if let Ok(b) = (defs()[d].build)(p) {
+                    map.entry(b.key()).or_default().push((d, i));
+                }
+            }
+        }
+        map
+    })
+}
+
+fn example_measure(d: usize) -> u32 {
+    static CELL: OnceLock<Vec<u32>> = OnceLock::new();
+    CELL.get_or_init(|| {
+        defs()
+            .iter()
+            .map(|def| (def.build)(&(def.example)()).map(|b| measure(&b.numbers)).unwrap_or(0))
+            .collect()
+    })[d]
+}
+
+pub fn find_def(family: &str, variant: &str) -> Option<usize> {
+    defs().iter().position(|d| d.family == family && d.id == variant)
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct Recipe {
+    pub schema_version: String,
+    pub rules_version: String,
+    pub engine_version: String,
+    pub rng_version: String,
+    pub family: String,
+    pub variant: String,
+    pub seed: String,
+    pub parameters: BTreeMap<String, String>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct RouteOut {
+    pub family: String,
+    pub variant: String,
+    pub label: String,
+    pub operations: Vec<String>,
+    pub numeric: u32,
+    pub score: u32,
+    pub level: Option<u8>,
+    pub steps: Vec<Step>,
+    pub complete: bool,
+    pub alternative: bool,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct Generated {
+    pub id: String,
+    pub recipe: Recipe,
+    pub family: String,
+    pub family_label: String,
+    pub variant: String,
+    pub variant_label: String,
+    pub pattern: String,
+    pub pattern_label: String,
+    pub chapter: String,
+    pub lean_tier: String,
+    pub kind: Kind,
+    pub level: u8,
+    pub score: u32,
+    pub statement: String,
+    pub display: Option<String>,
+    pub answer: String,
+    pub hint: String,
+    pub routes: Vec<RouteOut>,
+    pub checks: Vec<CheckRecord>,
+}
+
+fn numeric_for(tax: &Taxonomy, d: usize, built: &Built, base: u32) -> u32 {
+    let _ = tax;
+    let shift = measure(&built.numbers) as i64 - example_measure(d) as i64;
+    (base as i64 + shift).clamp(0, 6) as u32
+}
+
+/// Score every registered route of every construction that shows this problem.
+fn routes_for(key: &str, own: (usize, &Params, &Built)) -> Vec<RouteOut> {
+    let tax = taxonomy::get();
+    let mut matches: Vec<(usize, Params, Built)> = vec![(own.0, own.1.clone(), own.2.clone())];
+    if let Some(list) = index().get(key) {
+        for (d, i) in list {
+            let p = &spaces()[*d][*i];
+            if *d == own.0 && p == own.1 {
+                continue;
+            }
+            if let Ok(b) = (defs()[*d].build)(p) {
+                matches.push((*d, p.clone(), b));
+            }
+        }
+    }
+    let mut out: Vec<RouteOut> = Vec::new();
+    for (d, _p, b) in matches {
+        let def = &defs()[d];
+        let Some((_, v)) = tax.variant(def.family, def.id) else { continue };
+        let complete = check_all(&b.claims).iter().all(|r| r.passed);
+        let numeric = numeric_for(tax, d, &b, v.numeric);
+        let score = tax.route_score(&v.operations, numeric);
+        if out.iter().any(|r| r.family == def.family && r.variant == def.id && !r.alternative) {
+            continue;
+        }
+        out.push(RouteOut {
+            family: def.family.into(),
+            variant: def.id.into(),
+            label: v.label.clone(),
+            operations: tax.operation_labels(&v.operations),
+            numeric,
+            score,
+            level: tax.level(score),
+            steps: b.steps.clone(),
+            complete,
+            alternative: false,
+        });
+        for (i, alt) in v.alternatives.iter().enumerate() {
+            let alt_numeric = (alt.numeric as i64 + numeric as i64 - v.numeric as i64).clamp(0, 6) as u32;
+            let score = tax.route_score(&alt.operations, alt_numeric);
+            let steps = b.alternatives.get(i).cloned().unwrap_or_default();
+            out.push(RouteOut {
+                family: def.family.into(),
+                variant: def.id.into(),
+                label: alt.label.clone(),
+                operations: tax.operation_labels(&alt.operations),
+                numeric: alt_numeric,
+                score,
+                level: tax.level(score),
+                complete: complete && !steps.is_empty(),
+                steps,
+                alternative: true,
+            });
+        }
+    }
+    out.sort_by_key(|r| (!r.complete, r.score, r.alternative));
+    out
+}
+
+fn problem_id(key: &str) -> String {
+    let digest = Sha256::digest(key.as_bytes());
+    digest.iter().take(8).map(|b| format!("{b:02x}")).collect()
+}
+
+fn q_text(v: &crate::expr::Q) -> String {
+    if v.is_integer() {
+        v.numer().to_string()
+    } else {
+        format!("{}/{}", v.numer(), v.denom())
+    }
+}
+fn parse_q(s: &str) -> Result<crate::expr::Q, String> {
+    let bad = || format!("係数 {s} を読めません");
+    match s.split_once('/') {
+        Some((n, d)) => {
+            let (n, d): (i128, i128) = (n.trim().parse().map_err(|_| bad())?, d.trim().parse().map_err(|_| bad())?);
+            if d == 0 {
+                return Err(bad());
+            }
+            Ok(crate::expr::q(n, d))
+        }
+        None => Ok(crate::expr::qi(s.trim().parse().map_err(|_| bad())?)),
+    }
+}
+
+/// Build, check and classify one construction.
+pub fn assemble(d: usize, p: &Params, seed: u64) -> Result<Generated, String> {
+    let tax = taxonomy::get();
+    let def = &defs()[d];
+    let built = (def.build)(p)?;
+    let checks = check_all(&built.claims);
+    let key = built.key();
+    let routes = routes_for(&key, (d, p, &built));
+    let best = routes.iter().find(|r| r.complete).ok_or("完全に確かめられた解法がありません")?;
+    let level = best.level.ok_or("スコアがLv1〜5の区間の外です")?;
+    let (family, variant) = tax.variant(def.family, def.id).ok_or("登録表にない細分類です")?;
+    let recipe = Recipe {
+        schema_version: SCHEMA_VERSION.into(),
+        rules_version: tax.rules_version.clone(),
+        engine_version: ENGINE_VERSION.into(),
+        rng_version: RNG_VERSION.into(),
+        family: def.family.into(),
+        variant: def.id.into(),
+        seed: seed.to_string(),
+        parameters: p.iter().map(|(k, v)| (k.clone(), q_text(v))).collect(),
+    };
+    Ok(Generated {
+        id: problem_id(&key),
+        recipe,
+        family: family.id.clone(),
+        family_label: family.label.clone(),
+        variant: variant.id.clone(),
+        variant_label: variant.label.clone(),
+        pattern: family.pattern.clone(),
+        pattern_label: tax.patterns.get(&family.pattern).cloned().unwrap_or_default(),
+        chapter: family.chapter.clone(),
+        lean_tier: variant.lean.clone().unwrap_or_else(|| family.lean.clone()),
+        kind: built.kind.unwrap_or(Kind::Value),
+        level,
+        score: best.score,
+        statement: built.statement.clone(),
+        display: built.display.clone(),
+        answer: built.answer.clone(),
+        hint: best.operations.join(" → "),
+        routes,
+        checks,
+    })
+}
+
+pub fn replay(recipe: &Recipe) -> Result<Generated, String> {
+    if recipe.schema_version != SCHEMA_VERSION {
+        return Err(format!("Recipe の形式 {} には対応していません", recipe.schema_version));
+    }
+    let d = find_def(&recipe.family, &recipe.variant).ok_or("登録されていない細分類です")?;
+    let mut p = Params::new();
+    for (k, v) in &recipe.parameters {
+        p.insert(k.clone(), parse_q(v)?);
+    }
+    if !spaces()[d].contains(&p) {
+        return Err("係数が登録した範囲にありません".into());
+    }
+    let seed: u64 = recipe.seed.parse().map_err(|_| "seed を読めません")?;
+    let g = assemble(d, &p, seed)?;
+    if g.checks.iter().any(|c| !c.passed) {
+        return Err("有限の検査に通りません".into());
+    }
+    Ok(g)
+}
+
+/// The level of each construction at its example parameters.
+pub fn variant_levels() -> &'static Vec<Option<u8>> {
+    static CELL: OnceLock<Vec<Option<u8>>> = OnceLock::new();
+    CELL.get_or_init(|| {
+        let tax = taxonomy::get();
+        defs()
+            .iter()
+            .map(|d| tax.variant(d.family, d.id).and_then(|(_, v)| tax.level(tax.route_score(&v.operations, v.numeric))))
+            .collect()
+    })
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct HistoryItem {
+    pub id: String,
+    #[serde(default)]
+    pub family: String,
+    #[serde(default)]
+    pub variant: String,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct CatalogFamily {
+    pub id: String,
+    pub label: String,
+    pub pattern: String,
+    pub pattern_label: String,
+    pub levels: Vec<u8>,
+    pub variants: Vec<CatalogVariant>,
+}
+#[derive(Clone, Debug, Serialize)]
+pub struct CatalogVariant {
+    pub id: String,
+    pub label: String,
+    pub level: Option<u8>,
+    pub problems: usize,
+}
+
+pub fn catalog() -> Vec<CatalogFamily> {
+    let tax = taxonomy::get();
+    tax.families
+        .iter()
+        .map(|f| {
+            let variants: Vec<CatalogVariant> = f
+                .variants
+                .iter()
+                .map(|v| {
+                    let d = find_def(&f.id, &v.id);
+                    CatalogVariant {
+                        id: v.id.clone(),
+                        label: v.label.clone(),
+                        level: d.and_then(|d| variant_levels()[d]),
+                        problems: d.map(|d| spaces()[d].len()).unwrap_or(0),
+                    }
+                })
+                .collect();
+            let mut levels: Vec<u8> = variants.iter().filter_map(|v| v.level).collect();
+            levels.sort();
+            levels.dedup();
+            CatalogFamily {
+                id: f.id.clone(),
+                label: f.label.clone(),
+                pattern: f.pattern.clone(),
+                pattern_label: tax.patterns.get(&f.pattern).cloned().unwrap_or_default(),
+                levels,
+                variants,
+            }
+        })
+        .collect()
+}
+
+/// Choose and build a problem of the requested level: the least used
+/// pattern first, then the least used variant in it (seeded ties).
+pub fn generate(level: u8, family: Option<&str>, seed: u64, history: &[HistoryItem]) -> Result<Generated, String> {
+    let tax = taxonomy::get();
+    let history: Vec<&HistoryItem> = history.iter().rev().take(HISTORY_LIMIT).collect();
+    let recent: Vec<&str> = history.iter().take(RECENT_EXCLUDED).map(|h| h.id.as_str()).collect();
+    let seen: std::collections::HashSet<&str> = history.iter().map(|h| h.id.as_str()).collect();
+    let mut rng = ChaCha8Rng::seed_from_u64(seed);
+    let mut candidates: Vec<usize> = (0..defs().len())
+        .filter(|&d| variant_levels()[d] == Some(level))
+        .filter(|&d| family.is_none_or(|f| defs()[d].family == f))
+        .collect();
+    if candidates.is_empty() {
+        return Err(match family {
+            Some(f) => format!("系統 {} には Lv{} の細分類がありません", tax.family(f).map(|x| x.label.as_str()).unwrap_or(f), level),
+            None => format!("Lv{level} の細分類がありません"),
+        });
+    }
+    let pattern_of = |d: usize| tax.family(defs()[d].family).map(|f| f.pattern.clone()).unwrap_or_default();
+    let mut budget = CANDIDATE_LIMIT;
+    let mut fallback: Option<Generated> = None;
+    while !candidates.is_empty() && budget > 0 {
+        let mut pattern_count: BTreeMap<String, usize> = BTreeMap::new();
+        let mut variant_count: BTreeMap<(String, String), usize> = BTreeMap::new();
+        for h in &history {
+            if let Some(f) = tax.family(&h.family) {
+                *pattern_count.entry(f.pattern.clone()).or_default() += 1;
+            }
+            *variant_count.entry((h.family.clone(), h.variant.clone())).or_default() += 1;
+        }
+        let min_pattern = candidates.iter().map(|&d| pattern_count.get(&pattern_of(d)).copied().unwrap_or(0)).min().unwrap();
+        let in_pattern: Vec<usize> = candidates
+            .iter()
+            .copied()
+            .filter(|&d| pattern_count.get(&pattern_of(d)).copied().unwrap_or(0) == min_pattern)
+            .collect();
+        let patterns: Vec<String> = {
+            let mut v: Vec<String> = in_pattern.iter().map(|&d| pattern_of(d)).collect();
+            v.sort();
+            v.dedup();
+            v
+        };
+        let pattern = &patterns[rng.gen_range(0..patterns.len())];
+        let pool: Vec<usize> = in_pattern.iter().copied().filter(|&d| &pattern_of(d) == pattern).collect();
+        let count = |d: usize| variant_count.get(&(defs()[d].family.to_string(), defs()[d].id.to_string())).copied().unwrap_or(0);
+        let min_variant = pool.iter().map(|&d| count(d)).min().unwrap();
+        let pool: Vec<usize> = pool.into_iter().filter(|&d| count(d) == min_variant).collect();
+        let d = pool[rng.gen_range(0..pool.len())];
+        let space = &spaces()[d];
+        let mut order: Vec<usize> = (0..space.len()).collect();
+        for i in (1..order.len()).rev() {
+            let j = rng.gen_range(0..=i);
+            order.swap(i, j);
+        }
+        for &i in order.iter().take(CANDIDATES_PER_VARIANT) {
+            if budget == 0 {
+                break;
+            }
+            budget -= 1;
+            let Ok(g) = assemble(d, &space[i], seed) else { continue };
+            if g.level != level || g.checks.iter().any(|c| !c.passed) || recent.contains(&g.id.as_str()) {
+                continue;
+            }
+            if !seen.contains(g.id.as_str()) {
+                return Ok(g);
+            }
+            fallback.get_or_insert(g);
+        }
+        candidates.retain(|&c| c != d);
+    }
+    fallback.ok_or_else(|| format!("Lv{level} の問題を探索の上限内で作れませんでした"))
+}

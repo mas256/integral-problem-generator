@@ -1,0 +1,32 @@
+[package]
+name = "integral-lab"
+version = "0.1.0"
+edition = "2021"
+description = "積分の問題を難易度別に生成するエンジン"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "integral-cli"
+path = "src/bin/integral-cli.rs"
+
+[features]
+default = []
+browser = ["dep:wasm-bindgen"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+num-rational = { version = "0.4", default-features = false, features = ["std"] }
+num-integer = "0.1"
+num-traits = "0.2"
+rand = { version = "0.8", default-features = false, features = ["alloc"] }
+rand_chacha = "0.3"
+sha2 = "0.10"
+wasm-bindgen = { version = "=0.2.105", optional = true }
+
+[profile.release]
+lto = "thin"
+opt-level = 3
