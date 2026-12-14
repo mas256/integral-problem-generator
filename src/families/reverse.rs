@@ -19,6 +19,7 @@ pub fn defs() -> Vec<Def> {
         def("exp_trig_cyclic", "exp_sin", || grid(&[("a", vec![1, -1]), ("cos", vec![0, 1]), ("c", vec![1, 2, 4])]), || params(&[("a", 1), ("cos", 0), ("c", 1)]), exp_sin),
         def("exp_trig_cyclic", "exp_cos_scaled", || grid(&[("a", vec![2, 3, -2]), ("b", vec![2, 3]), ("cos", vec![0, 1])]), || params(&[("a", 2), ("b", 3), ("cos", 1)]), exp_scaled),
         def("exp_trig_cyclic", "definite", || grid(&[("a", vec![1, -1]), ("cos", vec![0, 1]), ("u", vec![6, 12])]), || params(&[("a", 1), ("cos", 0), ("u", 12)]), exp_trig_definite),
+        def("exp_trig_cyclic", "squared_definite", || grid(&[("a", vec![1, 2, -1]), ("cos", vec![1, 0]), ("u", vec![6, 12])]), || params(&[("a", 1), ("cos", 1), ("u", 6)]), exp_trig_squared),
         def("exp_trig_cyclic", "log_argument", || grid(&[("cos", vec![0, 1]), ("c", vec![1, 2])]), || params(&[("cos", 0), ("c", 1)]), log_argument),
     ]
 }
@@ -299,4 +300,87 @@ fn log_argument(p: &Params) -> Result<Built, String> {
         show("もう一度部分積分すると同じ積分が現れるので、方程式を解いて", format!("{} + C", tex(&big))),
     ];
     Ok(indefinite(f, steps, big.clone(), big, &points(POSITIVE)).statement("次の不定積分を求めよ。ただし $x>0$ とする。").alt(alt))
+}
+
+fn exp_trig_squared(p: &Params) -> Result<Built, String> {
+    // ∫_0^U e^{ax} cos²x (sin²x) dx = ½∫e^{ax} ± ½∫e^{ax}cos 2x
+    let (a, use_cos, u) = (p.i("a"), p.i("cos") == 1, p.i("u"));
+    let sg = if use_cos { 1 } else { -1 };
+    let hi = pik(u);
+    let ax = num(a) * x();
+    let f = exp(ax.clone()) * powi(if use_cos { cos(x()) } else { sin(x()) }, 2);
+    let base = nq(q(1, a)) * exp(ax.clone());
+    let (b1, v1) = eval_bracket(&base, 'x', &zero(), &hi);
+    let (g2, big2) = cyclic(a, 2, true);
+    let (b2, v2) = eval_bracket(&big2, 'x', &zero(), &hi);
+    // closed form (P e^{aU} + Q) / D
+    let d = a * a + 4;
+    let sigma = if u == 6 { -1 } else { 1 }; // cos 2U
+    let (pp, qq, dd) = (d + sg * a * a * sigma, -d - sg * a * a, 2 * a * d);
+    let big_e = exp(num(a) * hi.clone());
+    let gg = gcd_int(gcd_int(pp, qq), dd);
+    let (pp, qq, dd) = if dd < 0 {
+        (-pp / gg, -qq / gg, -dd / gg)
+    } else {
+        (pp / gg, qq / gg, dd / gg)
+    };
+    let value = if dd == 1 {
+        add(vec![num(pp) * big_e.clone(), num(qq)])
+    } else {
+        add(vec![num(pp) * big_e.clone(), num(qq)]) / num(dd)
+    };
+    // answer as one fraction: c(P'e^{aU}+Q')/D with the common factor of the numerator outside
+    let gn = gcd_int(pp, qq);
+    let top = tex(&tidy(&add(vec![num(pp / gn) * big_e, num(qq / gn)])));
+    let top = if gn == 1 {
+        top
+    } else {
+        format!("{gn}\\left({top}\\right)")
+    };
+    let answer = if dd == 1 {
+        top
+    } else {
+        format!("\\frac{{{top}}}{{{dd}}}")
+    };
+    let rule = if use_cos {
+        "$\\cos^2x=\\frac{1+\\cos 2x}{2}$"
+    } else {
+        "$\\sin^2x=\\frac{1-\\cos 2x}{2}$"
+    };
+    let pm = if use_cos { "+" } else { "-" };
+    let i_tex = integral_tex(&f, &zero(), &hi, "x");
+    let j_tex = integral_tex(&g2, &zero(), &hi, "x");
+    let steps = vec![
+        show(
+            format!("半角の公式 {rule} で次数を下げる"),
+            format!("{i_tex} = \\frac{{1}}{{2}}{} {pm} \\frac{{1}}{{2}}{j_tex}", integral_tex(&exp(ax.clone()), &zero(), &hi, "x")),
+        ),
+        show("第1項", format!("{} = {b1} = {}", integral_tex(&exp(ax.clone()), &zero(), &hi, "x"), tex(&v1))),
+        show(
+            format!("第2項は同型出現の公式 $\\int e^{{ax}}\\cos bx\\,dx=\\frac{{e^{{ax}}(a\\cos bx+b\\sin bx)}}{{a^2+b^2}}+C$ で $a={a},\\ b=2$"),
+            format!("{j_tex} = {b2} = {}", tex(&v2)),
+        ),
+        show("よって", format!("{i_tex} = \\frac{{1}}{{2}}\\left({}\\right) {pm} \\frac{{1}}{{2}}\\left({}\\right) = {answer}", tex(&v1), tex(&v2))),
+    ];
+    let alt = vec![
+        show(
+            format!("$J={j_tex}$ を、$e^{{{a}x}}$ を積分する側にして部分積分を2回して求める"),
+            format!("J = {b2} = {}", tex(&v2)),
+        ),
+        show(
+            "あとは本解と同じく、半角の公式で分けた2つの積分を足し合わせる",
+            format!("{i_tex} = {answer}"),
+        ),
+    ];
+    let mut built = definite(f, zero(), hi, value, steps).alt(alt);
+    built.answer = answer;
+    Ok(built)
+}
+
+fn gcd_int(a: i128, b: i128) -> i128 {
+    if b == 0 {
+        a.abs()
+    } else {
+        gcd_int(b, a % b)
+    }
 }

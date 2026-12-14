@@ -18,6 +18,7 @@ pub fn defs() -> Vec<Def> {
         def("parts_repeated", "log_square", || grid(&[("n", vec![2, 3]), ("c", vec![1, 2])]), || params(&[("n", 2), ("c", 1)]), log_square),
         def("parts_repeated", "cubic_exp", || grid(&[("c", vec![1, -1]), ("b", vec![0, 1, -3])]), || params(&[("c", -1), ("b", 0)]), cubic_exp),
         def("parts_with_substitution", "log_linear_definite", || grid(&[("k", vec![1, 2]), ("u", vec![1, 2])]), || params(&[("k", 1), ("u", 1)]), log_linear_definite),
+        def("parts_with_substitution", "log_over_linear_square", || grid(&[("a", vec![1, 2, 3]), ("k", vec![1, 2])]), || params(&[("a", 1), ("k", 1)]), log_over_linear_square),
         def("parts_with_substitution", "odd_power_exp", || grid(&[("a", vec![1, -1, 2])]), || params(&[("a", 1)]), odd_power_exp),
         def("parts_with_substitution", "exp_root", || grid(&[("g", vec![0, 1, 2]), ("a", vec![1, 2])]), || params(&[("g", 0), ("a", 1)]), exp_root),
         def("parts_with_substitution", "log_quadratic_definite", || grid(&[("a", vec![1, 2, 3]), ("k", vec![1, 2])]), || params(&[("a", 1), ("k", 1)]), log_quadratic_definite),
@@ -289,4 +290,42 @@ fn log_quadratic_definite(p: &Params) -> Result<Built, String> {
         show("まとめると", tex(&value)),
     ];
     Ok(definite(f, zero(), hi, value, steps))
+}
+
+fn log_over_linear_square(p: &Params) -> Result<Built, String> {
+    // ∫_1^{e^k} log x/(x+a)² dx: (-1/(x+a))' = 1/(x+a)², then 1/(x(x+a)) by partial fractions
+    let (a, k) = (p.i("a"), p.i("k"));
+    let big_e = exp(num(k));
+    let g = add(vec![x(), num(a)]);
+    let f = ln(x()) / powi(g.clone(), 2);
+    let ea = add(vec![big_e.clone(), num(a)]);
+    let first = num(-k) / ea.clone();
+    let second = nq(q(1, a)) * add(vec![num(k), -ln(ea.clone()), ln(num(1 + a))]);
+    let value = add(vec![
+        nq(q(k, a)) * big_e.clone() / ea.clone(),
+        nq(q(1, a)) * ln(num(1 + a) / ea.clone()),
+    ]);
+    let hi = big_e.clone();
+    let ca = if a == 1 {
+        String::new()
+    } else {
+        tex(&rat(1, a))
+    };
+    let steps = vec![
+        show(
+            format!("$\\left(-\\frac{{1}}{{{}}}\\right)'=\\frac{{1}}{{({})^2}}$ を積分する側、$\\log x$ を微分する側にして部分積分する", tex(&g), tex(&g)),
+            format!("{} = \\left[-\\frac{{\\log x}}{{{}}}\\right]_1^{{{}}} + \\int_1^{{{}}} \\frac{{1}}{{x({})}}\\,dx", integral_tex(&f, &one(), &hi, "x"), tex(&g), tex(&hi), tex(&hi), tex(&g)),
+        ),
+        show("第1項は $\\log 1=0$ に注意して", tex(&first)),
+        show(
+            "第2項は部分分数に分ける",
+            format!("\\frac{{1}}{{x({})}} = {ca}\\left(\\frac{{1}}{{x}}-\\frac{{1}}{{{}}}\\right)", tex(&g), tex(&g)),
+        ),
+        show(
+            "積分して端点を代入する",
+            format!("{ca}\\left[\\log x-\\log({})\\right]_1^{{{}}} = {}", tex(&g), tex(&hi), tex(&second)),
+        ),
+        show("2つを合わせて整理すると", tex(&value)),
+    ];
+    Ok(definite(f, one(), hi, value, steps))
 }

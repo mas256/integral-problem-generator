@@ -14,6 +14,7 @@ pub fn defs() -> Vec<Def> {
         def("substitution_rewrite", "linear_root", || grid(&[("b", vec![1, 2, 3, -1]), ("inv", vec![0, 1])]), || params(&[("b", 1), ("inv", 0)]), linear_root),
         def("substitution_rewrite", "definite_bounds", || grid(&[("k", vec![1, 2]), ("n", vec![2, 3]), ("u", vec![1, 2])]), || params(&[("k", 1), ("n", 3), ("u", 1)]), definite_bounds),
         def("substitution_rewrite", "exp_rational", || grid(&[("k", vec![1, 2, 3])]), || params(&[("k", 1)]), exp_rational),
+        def("substitution_rewrite", "reciprocal_sum", || reciprocal_sum_space(), || params(&[("s", 1), ("iv", 0), ("k", 1)]), reciprocal_sum),
         def("substitution_rewrite", "reciprocal_difference", || grid(&[("a", vec![0, 1]), ("phi", vec![2, 3, 4])]), || params(&[("a", 0), ("phi", 3)]), reciprocal_difference),
     ]
 }
@@ -154,4 +155,88 @@ fn x_of_t(a: i128, b: i128) -> String {
     } else {
         format!("\\frac{{{top}}}{{{a}}}")
     }
+}
+
+/// (lower, upper) of x for interval code iv.
+fn reciprocal_sum_bounds(iv: i128) -> (Q, Q) {
+    match iv {
+        0 => (qi(1), qi(2)),
+        1 => (qi(1), qi(3)),
+        2 => (qi(2), qi(3)),
+        _ => (q(1, 2), qi(1)),
+    }
+}
+fn reciprocal_sum_space() -> Vec<Params> {
+    grid(&[
+        ("s", vec![1, 3]),
+        ("iv", vec![0, 1, 2, 3]),
+        ("k", vec![1, 2]),
+    ])
+    .into_iter()
+    .filter(|p| {
+        // t = x + 1/x must stay on one side of √c = s
+        let (lo, hi) = reciprocal_sum_bounds(p.i("iv"));
+        let s = qi(p.i("s"));
+        let (t0, t1) = (lo + qi(1) / lo, hi + qi(1) / hi);
+        (t0 - s) * (t1 - s) > qi(0)
+    })
+    .collect()
+}
+
+fn reciprocal_sum(p: &Params) -> Result<Built, String> {
+    // ∫ k(x²-1)/(x⁴+ax²+1) dx, a = 2 - s², t = x + 1/x → ∫ k dt/(t² - s²)
+    let (s, iv, k) = (p.i("s"), p.i("iv"), p.i("k"));
+    let c = s * s;
+    let a = 2 - c;
+    let (lo, hi) = reciprocal_sum_bounds(iv);
+    let (t0, t1) = (lo + qi(1) / lo, hi + qi(1) / hi);
+    let ratio = |t: Q| {
+        let r = (t - qi(s)) / (t + qi(s));
+        if r < qi(0) {
+            -r
+        } else {
+            r
+        }
+    };
+    let (r0, r1) = (ratio(t0), ratio(t1));
+    let f = num(k) * add(vec![powi(x(), 2), num(-1)])
+        / add(vec![powi(x(), 4), num(a) * powi(x(), 2), one()]);
+    let coef = q(k, 2 * s);
+    let value = tidy(&expand(&(nq(coef) * ln(nq(r1 / r0)))));
+    let ct = if coef == qi(1) {
+        String::new()
+    } else {
+        tex(&nq(coef))
+    };
+    let logq = |r: Q| format!("\\log {}", tex(&nq(r)));
+    let numer = if k == 1 {
+        "1-\\frac{1}{x^2}".to_string()
+    } else {
+        format!("{k}\\left(1-\\frac{{1}}{{x^2}}\\right)")
+    };
+    let (lt, ht, t0t, t1t) = (tex(&nq(lo)), tex(&nq(hi)), tex(&nq(t0)), tex(&nq(t1)));
+    let steps = vec![
+        show(
+            "分母・分子を $x^2$ で割ると、分母は $x+\\frac{1}{x}$ の2乗で表せる",
+            format!("{} = \\frac{{{numer}}}{{\\left(x+\\frac{{1}}{{x}}\\right)^2-{c}}}", tex(&f)),
+        ),
+        show(
+            format!("$t=x+\\frac{{1}}{{x}}$ とおくと $dt=\\left(1-\\frac{{1}}{{x^2}}\\right)dx$ で、$x$ が ${lt}$ から ${ht}$ まで動くとき $t$ は ${t0t}$ から ${t1t}$ まで"),
+            format!("{} = \\int_{{{t0t}}}^{{{t1t}}} \\frac{{{}}}{{t^2-{c}}}\\,dt", integral_tex(&f, &nq(lo), &nq(hi), "x"), k),
+        ),
+        show(
+            "部分分数に分ける",
+            format!("\\frac{{{k}}}{{t^2-{c}}} = {ct}\\left(\\frac{{1}}{{t-{s}}}-\\frac{{1}}{{t+{s}}}\\right)"),
+        ),
+        show(
+            "積分して端点を代入する",
+            format!(
+                "{ct}\\left[\\log\\left|\\frac{{t-{s}}}{{t+{s}}}\\right|\\right]_{{{t0t}}}^{{{t1t}}} = {}",
+                if ct.is_empty() { format!("{} - {}", logq(r1), logq(r0)) } else { format!("{ct}\\left({} - {}\\right)", logq(r1), logq(r0)) }
+            ),
+        ),
+        show("log をまとめると", tex(&value)),
+    ];
+    Ok(definite(f, nq(lo), nq(hi), value, steps)
+        .statement("$t=x+\\frac{1}{x}$ とおいて、次の定積分を求めよ。"))
 }

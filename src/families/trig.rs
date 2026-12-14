@@ -15,6 +15,7 @@ pub fn defs() -> Vec<Def> {
         def("trig_odd_power", "mixed_odd", || grid(&[("m", range(1, 5)), ("n", range(1, 5))]).into_iter().filter(|p| (p.i("m") + p.i("n")) >= 4 && (p.i("m") % 2 == 1) != (p.i("n") % 2 == 1) && p.i("m") > 1 && p.i("n") > 1).collect(), || params(&[("m", 2), ("n", 3)]), mixed_odd),
         def("trig_odd_power", "reciprocal_sin", || grid(&[("c", vec![1, 2, 3])]), || params(&[("c", 1)]), reciprocal_sin),
         def("trig_odd_power", "reciprocal_cos", || grid(&[("c", vec![1, 2]), ("u", vec![2, 3, 4])]), || params(&[("c", 1), ("u", 3)]), reciprocal_cos),
+        def("trig_odd_power", "reciprocal_cube", || grid(&[("cos", vec![1, 0]), ("u", vec![2, 3, 4]), ("c", vec![1, 2])]), || params(&[("cos", 1), ("u", 4), ("c", 1)]), reciprocal_cube),
         def("trig_odd_power", "conjugate", || grid(&[("s", vec![1, -1]), ("u", vec![2, 3, 4])]), || params(&[("s", 1), ("u", 3)]), conjugate),
         def("trig_odd_power", "tan_x_even", || tan_even_space(), || params(&[("a", 1), ("b", 3), ("u", 2)]), tan_x_even),
         def("half_angle", "log_value", || grid(&[("p", vec![1, 2]), ("q", vec![1, 2, 3])]), || params(&[("p", 1), ("q", 1)]), half_log),
@@ -321,4 +322,69 @@ fn half_tan(p: &Params) -> Result<Built, String> {
 fn unused() -> Vec<Step> {
     let (_s, _v) = bracket_steps(&x(), &x(), &zero(), &one());
     _s
+}
+
+fn reciprocal_cube(p: &Params) -> Result<Built, String> {
+    // ∫_0^β c/cos³x dx (or ∫_{π/2-β}^{π/2} c/sin³x dx): t = sin x (cos x), c∫_0^s dt/(1-t²)²
+    let (use_cos, u, c) = (p.i("cos") == 1, p.i("u"), p.i("c"));
+    // s = sin β, R = (1+s)/(1-s), Q = 2s/(1-s²), and the tidy value of (log R + Q)/4
+    let (s_tex, r_tex, q_tex, note, one_value) = match u {
+        2 => (
+            "\\frac{1}{2}",
+            "\\log 3",
+            "\\frac{4}{3}",
+            "",
+            add(vec![rat(1, 3), rat(1, 4) * ln(num(3))]),
+        ),
+        3 => (
+            "\\frac{\\sqrt{2}}{2}",
+            "\\log(3+2\\sqrt{2})",
+            "2\\sqrt{2}",
+            "$3+2\\sqrt{2}=(1+\\sqrt{2})^2$ なので、",
+            add(vec![
+                rat(1, 2) * sqrt(num(2)),
+                rat(1, 2) * ln(add(vec![one(), sqrt(num(2))])),
+            ]),
+        ),
+        _ => (
+            "\\frac{\\sqrt{3}}{2}",
+            "\\log(7+4\\sqrt{3})",
+            "4\\sqrt{3}",
+            "$7+4\\sqrt{3}=(2+\\sqrt{3})^2$ なので、",
+            add(vec![
+                sqrt(num(3)),
+                rat(1, 2) * ln(add(vec![num(2), sqrt(num(3))])),
+            ]),
+        ),
+    };
+    let value = expand(&(num(c) * one_value));
+    let (f, lo, hi, first) = if use_cos {
+        (
+            num(c) / powi(cos(x()), 3),
+            zero(),
+            pik(u),
+            "分母・分子に $\\cos x$ を掛け、$\\cos^2x=1-\\sin^2x$ と書いて $t=\\sin x$ とおく（$dt=\\cos x\\,dx$）",
+        )
+    } else {
+        (
+            num(c) / powi(sin(x()), 3),
+            pik(6 - u),
+            pik(6),
+            "分母・分子に $\\sin x$ を掛け、$\\sin^2x=1-\\cos^2x$ と書いて $t=\\cos x$ とおく（$dt=-\\sin x\\,dx$ で、区間の向きが入れかわる）",
+        )
+    };
+    let cc = tex(&rat(c, 4));
+    let steps = vec![
+        show(first, format!("{} = \\int_0^{{{s_tex}}} \\frac{{{c}}}{{(1-t^2)^2}}\\,dt", integral_tex(&f, &lo, &hi, "x"))),
+        show(
+            "$(1-t^2)^2=(1-t)^2(1+t)^2$ なので、重複因数を含む部分分数に分ける",
+            "\\frac{1}{(1-t^2)^2} = \\frac{1}{4}\\left\\{\\frac{1}{1+t}+\\frac{1}{1-t}+\\frac{1}{(1+t)^2}+\\frac{1}{(1-t)^2}\\right\\}".to_string(),
+        ),
+        show(
+            "積分して端点を代入する",
+            format!("{cc}\\left[\\log\\frac{{1+t}}{{1-t}}+\\frac{{2t}}{{1-t^2}}\\right]_0^{{{s_tex}}} = {cc}\\left({r_tex}+{q_tex}\\right)"),
+        ),
+        show(format!("{note}整理すると"), tex(&value)),
+    ];
+    Ok(definite(f, lo, hi, value, steps))
 }

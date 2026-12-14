@@ -28,6 +28,7 @@ pub fn defs() -> Vec<Def> {
         def("expand_divide", "polynomial_division", || grid(&[("c", vec![1, 2, 3, -1, -2]), ("r", vec![1, 2, -1, -2])]), || params(&[("c", 1), ("r", 1)]), polynomial_division),
         def("absolute_value", "trig_split", || grid(&[("cos", vec![0, 1]), ("m", vec![1, 2, 3])]), || params(&[("cos", 1), ("m", 1)]), abs_trig),
         def("absolute_value", "exp_split", || grid(&[("m", vec![1, 2]), ("u", vec![2, 3])]).into_iter().filter(|p| p.i("u") > p.i("m")).collect(), || params(&[("m", 1), ("u", 2)]), abs_exp),
+        def("absolute_value", "root_double_angle", || vec![params(&[("s", -1), ("u", 6)]), params(&[("s", -1), ("u", 9)]), params(&[("s", -1), ("u", 12)]), params(&[("s", -1), ("u", 18)]), params(&[("s", 1), ("u", 12)]), params(&[("s", 1), ("u", 18)]), params(&[("s", 1), ("u", 24)])], || params(&[("s", -1), ("u", 12)]), abs_root_double),
         def("absolute_value", "polynomial_split", || grid(&[("al", vec![0, 1, -1]), ("w", vec![1, 2, 3])]), || params(&[("al", 1), ("w", 1)]), abs_poly),
     ]
 }
@@ -337,4 +338,55 @@ fn abs_poly(p: &Params) -> Result<Built, String> {
         show("各区間の値を足すと", format!("{} + {} + {} = {}", tex(&p1), tex(&p2), tex(&p3), tex(&value))),
     ];
     Ok(definite(f, num(lo), num(hi), value, steps))
+}
+
+fn abs_root_double(p: &Params) -> Result<Built, String> {
+    // ∫_0^U √(1 + s sin 2x) dx = ∫_0^U |sin x + s cos x| dx
+    let (s, u) = (p.i("s"), p.i("u"));
+    let hi = pik(u);
+    let f = sqrt(add(vec![one(), num(s) * sin(num(2) * x())]));
+    let big = add(vec![-cos(x()), num(s) * sin(x())]);
+    // zeros of g in twelfths of π: tan x = -s
+    let first = if s < 0 { 3 } else { 9 };
+    let mut cuts = vec![0];
+    let mut z = first;
+    while z < u {
+        cuts.push(z);
+        z += 12;
+    }
+    cuts.push(u);
+    let gv = |v: f64| v.sin() + (s as f64) * v.cos();
+    let sc = if s < 0 { "-" } else { "+" };
+    let mut pieces = Vec::new();
+    let mut brackets = Vec::new();
+    let mut parts = Vec::new();
+    for w in cuts.windows(2) {
+        let (l, r) = (w[0], w[1]);
+        let mid = (l + r) as f64 / 24.0 * std::f64::consts::PI;
+        let sign = if gv(mid) > 0.0 { 1 } else { -1 };
+        let gi = if sign * s > 0 {
+            add(vec![num(sign) * sin(x()), num(sign * s) * cos(x())])
+        } else {
+            add(vec![num(sign * s) * cos(x()), num(sign) * sin(x())])
+        };
+        let bi = expand(&(num(sign) * big.clone()));
+        let (bt, val) = eval_bracket(&bi, 'x', &pik(l), &pik(r));
+        pieces.push(integral_tex(&gi, &pik(l), &pik(r), "x"));
+        brackets.push(bt);
+        parts.push(val);
+    }
+    let value = tidy(&expand(&add(parts.clone())));
+    let steps = vec![
+        show(
+            format!("$\\sin^2x+\\cos^2x=1$、$\\sin 2x=2\\sin x\\cos x$ より $1{sc}\\sin 2x=(\\sin x{sc}\\cos x)^2$"),
+            format!("{} = \\left|\\sin x{sc}\\cos x\\right|", tex(&f)),
+        ),
+        show(
+            format!("$\\sin x{sc}\\cos x=\\sqrt{{2}}\\sin\\left(x{}\\frac{{\\pi}}{{4}}\\right)$ の符号で区間を分ける", if s < 0 { "-" } else { "+" }),
+            format!("{} = {}", integral_tex(&f, &zero(), &hi, "x"), pieces.join(" + ")),
+        ),
+        show("それぞれ計算すると", format!("{} = {}", brackets.join(" + "), parts.iter().map(|v| if matches!(v, Expr::Add(_)) { format!("\\left({}\\right)", tex(v)) } else { tex(v) }).collect::<Vec<_>>().join(" + "))),
+        show("よって", tex(&value)),
+    ];
+    Ok(definite(f, zero(), hi, value, steps))
 }

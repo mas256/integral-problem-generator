@@ -69,6 +69,14 @@ def ev(e, env: dict) -> mp.mpf:
                     pts.append(l)
                 elif h(l) * h(r) < 0:
                     pts.append(mp.findroot(h, (l, r), solver="bisect"))
+        # a square root of something that touches 0 (e.g. √(1-sin 2x)) has a corner there too
+        for u in [n.args[0] for n in f.atoms(sp.Pow) if n.args[1] == sp.Rational(1, 2)]:
+            h = lambda s: ev(u, {**env, v.name: s})  # noqa: E731
+            grid = [a + (b - a) * i / 400 for i in range(401)]
+            vals = [h(s) for s in grid]
+            for i in range(1, 400):
+                if vals[i] <= vals[i - 1] and vals[i] <= vals[i + 1] and abs(vals[i]) < 1e-3:
+                    pts.append(mp.findroot(lambda s: mp.diff(h, s), grid[i]))
         if b < a:
             return -mp.quad(g, sorted(set(pts)))
         return mp.quad(g, sorted(set(pts)))

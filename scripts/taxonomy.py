@@ -231,12 +231,13 @@ def example_errors(data):
                     value = parse(ex["value"])
                     f = sp.lambdify(x, integrand, "mpmath")
                     a, b = (mpmath.mpf(evaluate(e)) for e in (lower, upper))
-                    # Split at interior kinks of |.| so the quadrature stays accurate.
+                    # Split at interior kinks of |.| and zeros under √ so the quadrature stays accurate.
                     points = [a]
-                    if integrand.has(sp.Abs):
+                    roots = [node for node in integrand.atoms(sp.Pow) if node.exp == sp.Rational(1, 2)]
+                    if integrand.has(sp.Abs) or roots:
                         interval = sp.Interval(min(lower, upper), max(lower, upper))
                         kinks = set()
-                        for node in integrand.atoms(sp.Abs):
+                        for node in list(integrand.atoms(sp.Abs)) + roots:
                             kinks |= set(sp.solveset(node.args[0], x, interval))
                         points += sorted((mpmath.mpf(evaluate(k)) for k in kinks), reverse=bool(a > b))
                     points.append(b)
