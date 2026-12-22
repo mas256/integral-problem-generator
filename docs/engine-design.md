@@ -106,22 +106,32 @@ taxonomy.json ──(ビルド時に埋め込み)──┐
 
 ## Recipe
 
-漸化式と同じ構造にします。
+漸化式とほぼ同じ構造にします。
 
 ```rust
 pub struct Recipe {
-    pub schema_version: String,   // "integral-1.0"
-    pub rules_version: String,    // taxonomy.json の rules_version と合わせる
+    pub schema_version: String,   // "integral-recipe-1"
+    pub rules_version: String,    // taxonomy.json の rules_version
+    pub engine_version: String,   // Cargo.toml の version
     pub rng_version: String,      // "rand_chacha-0.3/ChaCha8Rng-v1"（漸化式と同じ）
     pub family: String,           // 系統ID
     pub variant: String,          // 細分類ID
-    pub seed: u64,
-    pub parameters: BTreeMap<String, Rational>,
-    pub constants: BTreeMap<String, Constant>,  // 区間の端など、有理数でない値
+    pub seed: String,             // u64 を文字列で（JavaScript の数値の精度を避ける）
+    pub parameters: BTreeMap<String, String>,  // 有理数を "3" や "-1/2" で
+    pub problem_id: String,       // 作った問題の内容ID（古い Recipe にはない）
 }
 ```
 
 漸化式の `core` と `blocks`（構成のDAG）は使いません。積分では、構成は細分類ごとの決まった型で、係数だけが変わるためです。係数の範囲は系統ごとに検証し、範囲外の Recipe は再生成を拒否します。
+
+共有リンク（`#r=`）や保存した Recipe を開くと、`replay()` は同じ係数で問題を作り直し、記録との違いを `notice` で知らせます。画面は問題の上にこの注意を表示します。
+
+| 記録との違い | 知らせる内容 |
+|---|---|
+| `problem_id` が作り直した問題の ID と違う | 作ったときとは別の問題になっていること（変わった版も示す） |
+| ID は同じで、生成規則・エンジン・乱数の版が違う | 問題は同じで、解説や難易度が変わっていることがあること |
+| `problem_id` がない古い Recipe で、版が違う | 問題・解説・難易度が当時と違うことがあること |
+| 版も ID も同じ | 何も知らせない |
 
 ## ProblemIR
 

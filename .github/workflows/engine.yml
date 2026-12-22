@@ -24,6 +24,8 @@ jobs:
           cache-dependency-path: requirements-dev.txt
       - run: python3 -m pip install -r requirements-dev.txt
       - run: cargo build --release --bin integral-cli
+      - name: Unit tests (replay of recipes, levels)
+        run: cargo test --release --lib
       - name: Build and check every problem (Rust, f64)
         run: ./target/release/integral-cli audit
       - name: Check how every problem and step is written (TeX commands, reduced fractions, coefficients)

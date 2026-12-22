@@ -138,6 +138,10 @@ function showError(message) {
   $('error').textContent = message;
   $('error').hidden = !message;
 }
+function showNotice(message) {
+  $('notice').textContent = message ?? '';
+  $('notice').hidden = !message;
+}
 function reset() {
   $('hints').replaceChildren();
   $('answer').hidden = true;
@@ -149,6 +153,7 @@ async function showProblem(p) {
   state.problem = p;
   reset();
   showError('');
+  showNotice('');
   $('problem-level').textContent = `Lv${p.level}`;
   $('problem-id').textContent = `#${p.id}`;
   const content = $('problem-content');
@@ -283,7 +288,8 @@ async function replayRecipe(recipe, quiet = false) {
     for (const b of $('levels').querySelectorAll('button')) b.setAttribute('aria-pressed', String(Number(b.dataset.level) === p.level));
     renderFamilies();
     await showProblem(p);
-    if (!quiet) $('replay-status').textContent = `再現しました（#${p.id}）`;
+    showNotice(p.notice);
+    if (!quiet) $('replay-status').textContent = p.notice ? `再現しました（#${p.id}）。上の注意を確認してください` : `再現しました（#${p.id}）`;
   } catch (error) {
     if (quiet) showError(`リンクの問題を再現できませんでした：${error.message}`);
     else $('replay-status').textContent = `再現できませんでした：${error.message}`;

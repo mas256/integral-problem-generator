@@ -184,6 +184,7 @@ mjx-container[display=true] { margin:14px 0 !important; max-width:100%; }
 .footer a { text-decoration:none; }
 .muted { color:var(--muted); }
 .error-message,.math-warning { padding:15px; margin:15px 0; background:var(--danger-bg); color:var(--danger); border:1px solid var(--danger-line); font-size:12px; line-height:1.8; }
+.notice-message { padding:15px; margin:15px 0; background:var(--panel); color:var(--text); border:1px solid var(--line-strong); border-left:3px solid var(--accent); font-size:12px; line-height:1.8; }
 .math-warning button { margin-left:8px; border:0; background:transparent; color:inherit; text-decoration:underline; font-size:11px; }
 .noscript { padding:20px; text-align:center; color:var(--danger); }
 

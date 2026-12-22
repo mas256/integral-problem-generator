@@ -129,6 +129,10 @@ pub struct Recipe {
     pub variant: String,
     pub seed: String,
     pub parameters: BTreeMap<String, String>,
+    /// The id of the problem this recipe built. Recipes written before it
+    /// was added have none; replay() then compares the versions only.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub problem_id: String,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -166,6 +170,10 @@ pub struct Generated {
     pub hint: String,
     pub routes: Vec<RouteOut>,
     pub checks: Vec<CheckRecord>,
+    /// Set by replay() when the recipe was written by other rules or another
+    /// engine: what may have changed since.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub notice: Option<String>,
 }
 
 fn numeric_for(tax: &Taxonomy, d: usize, built: &Built, base: u32) -> u32 {
@@ -279,8 +287,10 @@ pub fn assemble(d: usize, p: &Params, seed: u64) -> Result<Generated, String> {
         variant: def.id.into(),
         seed: seed.to_string(),
         parameters: p.iter().map(|(k, v)| (k.clone(), q_text(v))).collect(),
+        problem_id: problem_id(&key),
     };
     Ok(Generated {
+        notice: None,
         id: problem_id(&key),
         recipe,
         family: family.id.clone(),
@@ -316,11 +326,40 @@ pub fn replay(recipe: &Recipe) -> Result<Generated, String> {
         return Err("係数が登録した範囲にありません".into());
     }
     let seed: u64 = recipe.seed.parse().map_err(|_| "seed を読めません")?;
-    let g = assemble(d, &p, seed)?;
+    let mut g = assemble(d, &p, seed)?;
     if g.checks.iter().any(|c| !c.passed) {
         return Err("有限の検査に通りません".into());
     }
+    g.notice = replay_notice(recipe, &g);
     Ok(g)
+}
+
+/// What the person who opens an old link should know: the problem itself
+/// changed, or only the rules and the engine that write the solution.
+fn replay_notice(recipe: &Recipe, g: &Generated) -> Option<String> {
+    let mut changed: Vec<String> = Vec::new();
+    if recipe.rules_version != g.recipe.rules_version {
+        changed.push(format!("生成規則 {} → {}", recipe.rules_version, g.recipe.rules_version));
+    }
+    if recipe.engine_version != g.recipe.engine_version {
+        changed.push(format!("エンジン {} → {}", recipe.engine_version, g.recipe.engine_version));
+    }
+    if recipe.rng_version != g.recipe.rng_version {
+        changed.push(format!("乱数 {} → {}", recipe.rng_version, g.recipe.rng_version));
+    }
+    let versions = if changed.is_empty() { String::new() } else { format!("（{}）", changed.join("、")) };
+    if !recipe.problem_id.is_empty() && recipe.problem_id != g.id {
+        let why = if changed.is_empty() { "リンクを作った後に、生成の内容が変わりました。".to_string() } else { format!("リンクを作った後に、生成規則が更新されました{versions}。") };
+        return Some(format!("このリンクを作ったときの問題（#{}）とは別の問題になっています。{why}", recipe.problem_id));
+    }
+    if changed.is_empty() {
+        return None;
+    }
+    if recipe.problem_id.is_empty() {
+        Some(format!("このリンクは以前の生成規則で作られました{versions}。同じ係数で作り直しましたが、問題・解説・難易度が当時と違うことがあります。"))
+    } else {
+        Some(format!("このリンクは以前の生成規則で作られました{versions}。問題は同じですが、解説や難易度が当時と違うことがあります。"))
+    }
 }
 
 /// The level of each construction at its example parameters.
@@ -476,4 +515,63 @@ pub fn generate(level: u8, family: Option<&str>, seed: u64, history: &[HistoryIt
         candidates.retain(|&c| c != d);
     }
     fallback.ok_or_else(|| format!("Lv{level} の問題を探索の上限内で作れませんでした"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn fresh() -> Generated {
+        generate(3, None, 11, &[]).expect("generate")
+    }
+
+    #[test]
+    fn replay_of_a_fresh_recipe_has_no_notice() {
+        let g = fresh();
+        let r = replay(&g.recipe).expect("replay");
+        assert_eq!(r.id, g.id);
+        assert_eq!(r.notice, None);
+    }
+
+    #[test]
+    fn replay_says_when_only_the_versions_changed() {
+        let g = fresh();
+        let mut recipe = g.recipe.clone();
+        recipe.rules_version = "old-rules".into();
+        let notice = replay(&recipe).expect("replay").notice.expect("notice");
+        assert!(notice.contains("問題は同じ"), "{notice}");
+        assert!(notice.contains("old-rules"), "{notice}");
+    }
+
+    #[test]
+    fn replay_says_when_the_problem_changed() {
+        let g = fresh();
+        let mut recipe = g.recipe.clone();
+        recipe.problem_id = "0000000000000000".into();
+        let notice = replay(&recipe).expect("replay").notice.expect("notice");
+        assert!(notice.contains("別の問題"), "{notice}");
+    }
+
+    #[test]
+    fn recipes_without_a_problem_id_still_replay() {
+        let g = fresh();
+        let mut json = serde_json::to_value(&g.recipe).unwrap();
+        json.as_object_mut().unwrap().remove("problem_id");
+        let mut recipe: Recipe = serde_json::from_value(json.clone()).expect("old recipe parses");
+        assert_eq!(replay(&recipe).expect("replay").notice, None);
+        recipe.engine_version = "0.0.1".into();
+        let notice = replay(&recipe).expect("replay").notice.expect("notice");
+        assert!(notice.contains("当時と違うことがあります") && !notice.contains("問題は同じ"), "{notice}");
+    }
+
+    #[test]
+    fn every_problem_is_reachable_from_its_expected_level() {
+        // generate() picks candidates by problem_levels(); a level outside 1..=5
+        // would leave the problem out of every pool
+        for row in problem_levels() {
+            for l in row.iter().flatten() {
+                assert!((1..=5).contains(l));
+            }
+        }
+    }
 }
