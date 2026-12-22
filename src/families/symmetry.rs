@@ -103,8 +103,8 @@ fn many_periods(p: &Params) -> Result<Built, String> {
     let period = if k == 1 { "\\pi".to_string() } else { format!("\\frac{{\\pi}}{{{k}}}") };
     let steps = vec![
         say(format!("$|{}|$ は周期 ${period}$ の関数で、区間 $[0,{}]$ には ${}$ 周期分が入る。", if use_cos { "\\cos" } else { "\\sin" }, tex(&hi), n * k)),
-        show("1 周期分の積分は", format!("\\int_0^{{{period}}} {}\\,dx = \\frac{{2}}{{{k}}}", tex(&f)).replace("\\frac{2}{1}", "2")),
-        show("よって", format!("{} = {}\\cdot{} = {}", integral_tex(&f, &zero(), &hi, "x"), n * k, if k == 1 { "2".into() } else { format!("\\frac{{2}}{{{k}}}") }, 2 * n)),
+        show("1 周期分の積分は", format!("\\int_0^{{{period}}} {}\\,dx = {}", tex(&f), tex(&rat(2, k)))),
+        show("よって", format!("{} = {}\\cdot{} = {}", integral_tex(&f, &zero(), &hi, "x"), n * k, tex(&rat(2, k)), 2 * n)),
     ];
     Ok(definite(f, zero(), hi, value, steps))
 }
@@ -155,10 +155,26 @@ fn x_times_trig_power(p: &Params) -> Result<Built, String> {
         1 => ("\\sin^3 x=\\frac{3\\sin x-\\sin 3x}{4}", "\\int_0^{\\pi} x\\sin kx\\,dx = \\left[-\\frac{x\\cos kx}{k}\\right]_0^{\\pi}+\\int_0^{\\pi}\\frac{\\cos kx}{k}\\,dx = \\frac{\\pi}{k}\\ (k=1,3)"),
         _ => ("\\cos^2 x=\\frac{1+\\cos 2x}{2}", "\\int_0^{\\pi} x\\cos 2x\\,dx = \\left[\\frac{x\\sin 2x}{2}\\right]_0^{\\pi}-\\int_0^{\\pi}\\frac{\\sin 2x}{2}\\,dx = 0"),
     };
+    // the reduced integrand, and how the pieces add up
+    let (rewritten, combine) = match kind {
+        1 => (
+            format!("{}x\\sin x - {}x\\sin 3x", coef(&rat(3 * c, 4)), coef(&rat(c, 4))),
+            format!("{}\\cdot\\pi - {}\\cdot\\frac{{\\pi}}{{3}}", tex(&rat(3 * c, 4)), tex(&rat(c, 4))),
+        ),
+        _ => {
+            let (h, op) = (rat(c, 2), if kind == 0 { "-" } else { "+" });
+            let combine = if c == 2 {
+                format!("\\int_0^{{\\pi}} x\\,dx {op} 0")
+            } else {
+                format!("{}\\int_0^{{\\pi}} x\\,dx {op} {}\\cdot 0 = {}\\cdot\\frac{{\\pi^2}}{{2}}", coef(&h), tex(&h), tex(&h))
+            };
+            (format!("{}x {op} {}x\\cos 2x", coef(&h), coef(&h)), combine)
+        }
+    };
     let steps = vec![
-        show(format!("${reduce}$ で次数を下げる"), format!("{} = {}", tex(&f), tex(&expand(&(num(c) * x() * powi(trig.clone(), n)))))),
+        show(format!("${reduce}$ で次数を下げる"), format!("{} = {}", tex(&f), rewritten)),
         show("$x$ を微分する側にして部分積分する", parts.to_string()),
-        show("合わせると", format!("{} = {}", integral_tex(&f, &zero(), &pi(), "x"), tex(&value))),
+        show("合わせると", format!("{} = {} = {}", integral_tex(&f, &zero(), &pi(), "x"), combine, tex(&value))),
     ];
     let name = if kind == 2 { "\\cos" } else { "\\sin" };
     let alt = vec![

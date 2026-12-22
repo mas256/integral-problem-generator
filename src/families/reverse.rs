@@ -31,10 +31,14 @@ fn log_poly(p: &Params) -> Result<Built, String> {
     let raw = num(c) * ln_abs(g.clone());
     let positive = pp * pp - 4 * r < 0;
     let fin = if positive { num(c) * ln(g.clone()) } else { raw.clone() };
-    let mut steps = vec![show(
-        format!("分子は分母 ${}$ の導関数の{}", tex(&g), if c == 1 { "そのもの".to_string() } else { format!("{c}倍") }),
-        format!("{} = {}", tex(&f), tex(&(num(c) * g.deriv('x') / g.clone()))),
-    )];
+    let scaled = tex(&(num(c) * g.deriv('x') / g.clone()));
+    let mut steps = vec![if c == 1 {
+        say(format!("分子は分母 ${}$ の導関数そのもの。", tex(&g)))
+    } else if scaled == tex(&f) {
+        say(format!("分子は分母 ${}$ の導関数 ${}$ の{c}倍。", tex(&g), tex(&g.deriv('x'))))
+    } else {
+        show(format!("分子は分母 ${}$ の導関数の{c}倍", tex(&g)), format!("{} = {}", tex(&f), scaled))
+    }];
     steps.push(show("$\\int\\frac{g'(x)}{g(x)}\\,dx=\\log|g(x)|+C$ より", format!("{} + C", tex(&raw))));
     if positive {
         steps.push(say(format!("${}>0$ がつねに成り立つので絶対値を外せる。", tex(&g))));
@@ -227,10 +231,25 @@ fn tex_factor_lin(c: i128) -> String {
 fn cyclic(a: i128, b: i128, use_cos: bool) -> (Expr, Expr) {
     let (ax, bx) = (num(a) * x(), num(b) * x());
     let d = a * a + b * b;
-    if use_cos {
-        (exp(ax.clone()) * cos(bx.clone()), nq(q(1, d)) * exp(ax) * add(vec![num(a) * cos(bx.clone()), num(b) * sin(bx)]))
+    // e^{ax}(k1·T1 + k2·T2)/d with the common factor (and the sign of k1) taken outside
+    let (f, k1, t1, k2, t2) = if use_cos {
+        (exp(ax.clone()) * cos(bx.clone()), a, cos(bx.clone()), b, sin(bx))
     } else {
-        (exp(ax.clone()) * sin(bx.clone()), nq(q(1, d)) * exp(ax) * add(vec![num(a) * sin(bx.clone()), num(-b) * cos(bx)]))
+        (exp(ax.clone()) * sin(bx.clone()), a, sin(bx.clone()), -b, cos(bx))
+    };
+    let mut g = gcd_int(k1, k2);
+    if k1 < 0 {
+        g = -g;
+    }
+    (f, nq(q(g, d)) * exp(ax) * add(vec![num(k1 / g) * t1, num(k2 / g) * t2]))
+}
+
+/// " + c" or " - |c|" with c written as a coefficient.
+fn signed(c: Q) -> String {
+    if c < qi(0) {
+        format!(" - {}", coef(&nq(-c)))
+    } else {
+        format!(" + {}", coef(&nq(c)))
     }
 }
 
@@ -243,14 +262,24 @@ fn cyclic_steps(a: i128, b: i128, use_cos: bool, f: &Expr, big: &Expr) -> (Vec<S
     let steps = vec![
         show(format!("同型出現の公式 {rule} で $a={a},\\ b={b}$"), format!("{} = {} + C", indef_tex(f, "x"), tex(big))),
     ];
-    let (s1, s2) = if use_cos { ("\\cos", "\\sin") } else { ("\\sin", "\\cos") };
+    let (ax, bx) = (num(a) * x(), num(b) * x());
+    let e = exp(ax.clone());
+    let (t1, t2) = if use_cos { (cos(bx.clone()), sin(bx.clone())) } else { (sin(bx.clone()), cos(bx.clone())) };
+    // I = (1/a)e T1 ∓ (b/a)∫e T2,  ∫e T2 = (1/a)e T2 ± (b/a) I
+    let s = if use_cos { 1 } else { -1 };
+    let first = nq(q(1, a)) * e.clone() * t1.clone();
+    let rhs = add(vec![first.clone(), nq(q(s * b, a * a)) * e.clone() * t2.clone()]);
+    let i_name = format!("I={}", indef_tex(&(e.clone() * t1.clone()), "x"));
     let alt = vec![
         show(
-            format!("$I=\\int e^{{{a}x}}{s1} {b}x\\,dx$ とおき、$e^{{{a}x}}$ を積分する側にして部分積分を2回する"),
-            format!("I = \\frac{{1}}{{{a}}}e^{{{a}x}}{s1} {b}x {} \\frac{{{b}}}{{{a}}}\\int e^{{{a}x}}{s2} {b}x\\,dx", if use_cos { "+" } else { "-" }),
+            format!("${i_name}$ とおき、$e^{{{}}}$ を積分する側にして部分積分する", tex(&ax)),
+            format!("I = {}{}{}", tex(&first), signed(q(s * b, a)), indef_tex(&(e.clone() * t2.clone()), "x")),
         ),
-        show("2回目の部分積分で同じ積分 $I$ が現れるので、$I$ についての方程式を解く", format!("\\left(1+\\frac{{{}}}{{{}}}\\right)I = \\cdots", b * b, a * a)),
-        show("よって", format!("I = {} + C", tex(big))),
+        show(
+            "もう一度部分積分すると同じ積分 $I$ が現れるので、$I$ についての方程式にする",
+            format!("I = {}{}I", tex(&rhs), signed(q(-b * b, a * a))),
+        ),
+        show("移項して解くと", format!("{}I = {} \\quad\\text{{より}}\\quad I = {} + C", tex(&nq(q(a * a + b * b, a * a))), tex(&rhs), tex(big))),
     ];
     (steps, alt)
 }

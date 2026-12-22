@@ -146,10 +146,10 @@ fn odd_power(p: &Params) -> Result<Built, String> {
     let (other, other_name) = if use_cos { ("\\sin", "\\cos") } else { ("\\cos", "\\sin") };
     let steps = vec![
         show(
-            format!("${other_name}^{{{n}}}x$ を ${other_name}x$ 1つと残りに分け、残りを $1-{other}^2 x$ で書く"),
-            format!("{} = {} \\cdot {}x", tex(&f), tex(&tpoly.subs('t', &back)), other_name),
+            format!("${other_name}^{{{n}}}x$ を ${other_name} x$ 1つと残りに分け、残りを $1-{other}^2 x$ で書く"),
+            format!("{} = \\left({}\\right){} x", tex(&f), tex(&tpoly.subs('t', &back)), other_name),
         ),
-        show(format!("$t={other} x$ とおくと $dt={}{} x\\,dx$", if use_cos { "" } else { "-" }, other_name), format!("{} = \\int \\left({}\\right) dt", indef_tex(&f, "x"), tex(&(num(sign) * tpoly)))),
+        show(format!("$t={other} x$ とおくと $dt={}{} x\\,dx$", if use_cos { "" } else { "-" }, other_name), format!("{} = \\int \\left({}\\right) dt", indef_tex(&f, "x"), tex(&expand(&(num(sign) * tpoly))))),
         show("$t$ の多項式を積分して戻すと", format!("{} + C", tex(&big))),
     ];
     Ok(indefinite(f, steps, big.clone(), big, &points(ALL)))
@@ -179,7 +179,7 @@ fn reciprocal_sin(p: &Params) -> Result<Built, String> {
     let fin = nq(q(c, 2)) * ln(add(vec![one(), -cos(x())]) / add(vec![one(), cos(x())]));
     let steps = vec![
         show("分母・分子に $\\sin x$ を掛ける", format!("{} = {}", tex(&f), tex(&(num(c) * sin(x()) / add(vec![one(), -powi(cos(x()), 2)]))))),
-        show("$t=\\cos x$ とおくと $dt=-\\sin x\\,dx$ で、部分分数に分ける", format!("{} = \\int \\frac{{{c}}}{{t^2-1}}\\,dt = \\frac{{{c}}}{{2}}\\int\\left(\\frac{{1}}{{t-1}}-\\frac{{1}}{{t+1}}\\right)dt", indef_tex(&f, "x"))),
+        show("$t=\\cos x$ とおくと $dt=-\\sin x\\,dx$ で、部分分数に分ける", format!("{} = \\int \\frac{{{c}}}{{t^2-1}}\\,dt = {}\\int\\left(\\frac{{1}}{{t-1}}-\\frac{{1}}{{t+1}}\\right)dt", indef_tex(&f, "x"), coef(&rat(c, 2)))),
         show("積分して $t=\\cos x$ に戻す", format!("{} + C", tex(&raw))),
         say("$1-\\cos x\\ge 0$、$1+\\cos x\\ge 0$ なので、log をまとめて絶対値を外せる。"),
     ];
@@ -199,7 +199,7 @@ fn reciprocal_cos(p: &Params) -> Result<Built, String> {
     let f = num(c) / cos(x());
     let steps = vec![
         show("分母・分子に $\\cos x$ を掛け、$t=\\sin x$ とおく", format!("{} = \\int_0^{{{}}} \\frac{{{c}}}{{1-t^2}}\\,dt", integral_tex(&f, &zero(), &hi, "x"), tex(&s))),
-        show("部分分数に分けて積分する", format!("= \\frac{{{c}}}{{2}}\\left[\\log\\frac{{1+t}}{{1-t}}\\right]_0^{{{}}}", tex(&s))),
+        show("部分分数に分けて積分する", format!("= {}\\left[\\log\\frac{{1+t}}{{1-t}}\\right]_0^{{{}}}", coef(&rat(c, 2)), tex(&s))),
         show("整理すると", tex(&value)),
     ];
     Ok(definite(f, zero(), hi, value, steps))
@@ -255,7 +255,7 @@ fn tan_x_even(p: &Params) -> Result<Built, String> {
     let value = pik(phi) / sqrt(num(a * b));
     let steps = vec![
         show("分母・分子を $\\cos^2 x$ で割り、$t=\\tan x$ とおく（$dt=\\frac{dx}{\\cos^2 x}$）", format!("{} = \\int_0^{{{}}} \\frac{{dt}}{{{a} + {b}t^2}}", integral_tex(&f, &zero(), &hi, "x"), tex(&tan(hi.clone())))),
-        show(format!("$t=\\sqrt{{\\frac{{{a}}}{{{b}}}}}\\tan\\theta$ とおくと、$\\theta$ は $0$ から ${}$ まで", tex(&pik(phi))), format!("= \\frac{{1}}{{\\sqrt{{{}}}}}\\int_0^{{{}}} d\\theta = {}", a * b, tex(&pik(phi)), tex(&value))),
+        show(format!("$t={}\\tan\\theta$ とおくと、$\\theta$ は $0$ から ${}$ まで", tex(&sqrt(nq(q(a, b)))), tex(&pik(phi))), format!("= {}\\int_0^{{{}}} d\\theta = {}", tex(&recip(sqrt(num(a * b)))), tex(&pik(phi)), tex(&value))),
     ];
     Ok(definite(f, zero(), hi, value, steps))
 }
@@ -313,7 +313,7 @@ fn half_tan(p: &Params) -> Result<Built, String> {
             "$t=\\tan\\frac{x}{2}$ とおくと $\\cos x=\\frac{1-t^2}{1+t^2}$、$dx=\\frac{2}{1+t^2}dt$",
             format!("{} = \\int_0^{{{}}} \\frac{{2\\,dt}}{{{} + {}t^2}}", integral_tex(&f, &zero(), &hi, "x"), tex(&big_t), a + b, a - b),
         ),
-        show(format!("$t=\\sqrt{{\\frac{{{}}}{{{}}}}}\\tan\\theta$ とおくと、$\\theta$ は $0$ から ${}$ まで", a + b, a - b, tex(&pik(phi))), format!("= {}", tex(&value))),
+        show(format!("$t={}\\tan\\theta$ とおくと、$\\theta$ は $0$ から ${}$ まで", tex(&sqrt(nq(q(a + b, a - b)))), tex(&pik(phi))), format!("= {}", tex(&value))),
     ];
     Ok(definite(f, zero(), hi, value, steps).statement("$t=\\tan\\frac{x}{2}$ とおいて、次の定積分を求めよ。"))
 }

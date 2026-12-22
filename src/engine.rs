@@ -36,19 +36,72 @@ fn spaces() -> &'static Vec<Vec<Params>> {
     CELL.get_or_init(|| defs().iter().map(|d| (d.space)()).collect())
 }
 
+/// For each (construction, parameters): the displayed key and the lowest
+/// score of its own routes (main and alternatives), without the finite check.
+fn built_info() -> &'static Vec<Vec<Option<(String, u32)>>> {
+    static CELL: OnceLock<Vec<Vec<Option<(String, u32)>>>> = OnceLock::new();
+    CELL.get_or_init(|| {
+        let tax = taxonomy::get();
+        spaces()
+            .iter()
+            .enumerate()
+            .map(|(d, space)| {
+                let def = &defs()[d];
+                let v = tax.variant(def.family, def.id).map(|(_, v)| v);
+                space
+                    .iter()
+                    .map(|p| {
+                        let b = (def.build)(p).ok()?;
+                        let v = v?;
+                        let numeric = numeric_for(tax, d, &b, v.numeric);
+                        let mut best = tax.route_score(&v.operations, numeric);
+                        for alt in &v.alternatives {
+                            let n = (alt.numeric as i64 + numeric as i64 - v.numeric as i64).clamp(0, 6) as u32;
+                            best = best.min(tax.route_score(&alt.operations, n));
+                        }
+                        Some((b.key(), best))
+                    })
+                    .collect()
+            })
+            .collect()
+    })
+}
+
 /// Displayed problem → every (construction, parameters) that shows it.
 fn index() -> &'static HashMap<String, Vec<(usize, usize)>> {
     static CELL: OnceLock<HashMap<String, Vec<(usize, usize)>>> = OnceLock::new();
     CELL.get_or_init(|| {
         let mut map: HashMap<String, Vec<(usize, usize)>> = HashMap::new();
-        for (d, space) in spaces().iter().enumerate() {
-            for (i, p) in space.iter().enumerate() {
-                if let Ok(b) = (defs()[d].build)(p) {
-                    map.entry(b.key()).or_default().push((d, i));
+        for (d, row) in built_info().iter().enumerate() {
+            for (i, info) in row.iter().enumerate() {
+                if let Some((key, _)) = info {
+                    map.entry(key.clone()).or_default().push((d, i));
                 }
             }
         }
         map
+    })
+}
+
+/// The expected level of every problem: the lowest score over every
+/// construction that shows the same problem. generate() picks candidates
+/// from it, and assemble() confirms the level with the finite checks.
+pub fn problem_levels() -> &'static Vec<Vec<Option<u8>>> {
+    static CELL: OnceLock<Vec<Vec<Option<u8>>>> = OnceLock::new();
+    CELL.get_or_init(|| {
+        let tax = taxonomy::get();
+        built_info()
+            .iter()
+            .map(|row| {
+                row.iter()
+                    .map(|info| {
+                        let (key, _) = info.as_ref()?;
+                        let best = index()[key].iter().filter_map(|&(d, i)| built_info()[d][i].as_ref().map(|x| x.1)).min()?;
+                        tax.level(best)
+                    })
+                    .collect()
+            })
+            .collect()
     })
 }
 
@@ -306,6 +359,8 @@ pub struct CatalogVariant {
     pub label: String,
     pub level: Option<u8>,
     pub problems: usize,
+    /// Problems of each level ("1".."5"), by each problem's own level.
+    pub by_level: BTreeMap<u8, usize>,
 }
 
 pub fn catalog() -> Vec<CatalogFamily> {
@@ -318,15 +373,22 @@ pub fn catalog() -> Vec<CatalogFamily> {
                 .iter()
                 .map(|v| {
                     let d = find_def(&f.id, &v.id);
+                    let mut by_level: BTreeMap<u8, usize> = BTreeMap::new();
+                    if let Some(d) = d {
+                        for l in problem_levels()[d].iter().flatten() {
+                            *by_level.entry(*l).or_default() += 1;
+                        }
+                    }
                     CatalogVariant {
                         id: v.id.clone(),
                         label: v.label.clone(),
                         level: d.and_then(|d| variant_levels()[d]),
                         problems: d.map(|d| spaces()[d].len()).unwrap_or(0),
+                        by_level,
                     }
                 })
                 .collect();
-            let mut levels: Vec<u8> = variants.iter().filter_map(|v| v.level).collect();
+            let mut levels: Vec<u8> = variants.iter().flat_map(|v| v.by_level.keys().copied()).collect();
             levels.sort();
             levels.dedup();
             CatalogFamily {
@@ -349,8 +411,10 @@ pub fn generate(level: u8, family: Option<&str>, seed: u64, history: &[HistoryIt
     let recent: Vec<&str> = history.iter().take(RECENT_EXCLUDED).map(|h| h.id.as_str()).collect();
     let seen: std::collections::HashSet<&str> = history.iter().map(|h| h.id.as_str()).collect();
     let mut rng = ChaCha8Rng::seed_from_u64(seed);
+    // every construction with at least one problem of this level, whatever
+    // the level of its example
     let mut candidates: Vec<usize> = (0..defs().len())
-        .filter(|&d| variant_levels()[d] == Some(level))
+        .filter(|&d| problem_levels()[d].contains(&Some(level)))
         .filter(|&d| family.is_none_or(|f| defs()[d].family == f))
         .collect();
     if candidates.is_empty() {
@@ -390,7 +454,7 @@ pub fn generate(level: u8, family: Option<&str>, seed: u64, history: &[HistoryIt
         let pool: Vec<usize> = pool.into_iter().filter(|&d| count(d) == min_variant).collect();
         let d = pool[rng.gen_range(0..pool.len())];
         let space = &spaces()[d];
-        let mut order: Vec<usize> = (0..space.len()).collect();
+        let mut order: Vec<usize> = (0..space.len()).filter(|&i| problem_levels()[d][i] == Some(level)).collect();
         for i in (1..order.len()).rev() {
             let j = rng.gen_range(0..=i);
             order.swap(i, j);

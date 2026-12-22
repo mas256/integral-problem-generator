@@ -97,10 +97,19 @@ fn main() {
                 }
                 let mut levels: BTreeMap<String, usize> = BTreeMap::new();
                 let mut fails = 0;
-                for p in &space {
+                for (pi, p) in space.iter().enumerate() {
                     total += 1;
                     match engine::assemble(di, p, 0) {
                         Ok(g) => {
+                            // generate() picks by the expected level, so a problem whose
+                            // confirmed level differs could never be served
+                            let expected = engine::problem_levels()[di][pi];
+                            if expected != Some(g.level) {
+                                fails += 1;
+                                if fails <= 3 {
+                                    println!("UNREACHABLE {}/{} {:?}: expected {:?}, confirmed Lv{}", d.family, d.id, p, expected, g.level);
+                                }
+                            }
                             let bad: Vec<_> = g.checks.iter().filter(|c| !c.passed).collect();
                             if !bad.is_empty() {
                                 fails += 1;

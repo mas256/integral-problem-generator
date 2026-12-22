@@ -125,7 +125,10 @@ function updateCount() {
   const fams = state.family ? state.catalog.filter((f) => f.id === state.family) : state.catalog;
   let variants = 0;
   let problems = 0;
-  for (const f of fams) for (const v of f.variants) if (v.level === state.level) { variants++; problems += v.problems; }
+  for (const f of fams) for (const v of f.variants) {
+    const n = (v.by_level ?? {})[state.level] ?? 0;
+    if (n > 0) { variants++; problems += n; }
+  }
   $('selection-count').textContent = `Lv${state.level}：${variants}細分類・係数の組 ${problems}通り`;
   $('level-help').textContent = LEVEL_HELP[state.level];
 }

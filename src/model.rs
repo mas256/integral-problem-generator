@@ -74,12 +74,13 @@ pub struct Step {
 pub fn unit(s: String) -> String {
     let mut out = s;
     for lead in ["=", "(", " ", "{", "$", "+", "-"] {
-        for f in ["\\sin", "\\cos", "\\tan", "\\int", "\\log", "\\pi", "\\cdot\\frac{e^u", "\\left[", "t^", "t)", "u", "v"] {
+        for f in ["\\sin", "\\cos", "\\tan", "\\int", "\\log", "\\pi", "\\left[", "\\left(", "t^", "t)", "u", "v"] {
             out = out.replace(&format!("{lead}1{f}"), &format!("{lead}{f}"));
         }
     }
     for lead in ["=", "(", " ", "{", "$"] {
         out = out.replace(&format!("{lead}1e^"), &format!("{lead}e^"));
+        out = out.replace(&format!("{lead}1\\cdot\\frac"), &format!("{lead}\\frac"));
     }
     for (a, b) in [
         ("\\frac{1}{1}", ""),
@@ -101,6 +102,14 @@ pub fn unit(s: String) -> String {
         out = out.replace(&format!("{c}^{{1}}"), &c.to_string());
     }
     out
+}
+/// A coefficient written before a bracket: nothing for 1, "-" for -1.
+pub fn coef(e: &Expr) -> String {
+    match tex(e).as_str() {
+        "1" => String::new(),
+        "-1" => "-".into(),
+        other => other.to_string(),
+    }
 }
 pub fn say(text: impl Into<String>) -> Step {
     Step { text: unit(text.into()), math: None }

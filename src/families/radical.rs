@@ -260,8 +260,8 @@ fn root_square_exponential(p: &Params) -> Result<Built, String> {
     let value = root_square_value(&a, &b);
     let u = simp(ln(simp((b.clone() + sqrt(add(vec![sq(&b), sq(&a)]))) / a.clone())));
     let steps = vec![
-        show(format!("$x={}\\cdot\\frac{{e^u-e^{{-u}}}}{{2}}$ とおくと $\\sqrt{{x^2+{}}}={}\\cdot\\frac{{e^u+e^{{-u}}}}{{2}}$、$u$ は $0$ から ${}$ まで", tex(&a), tex(&a2), tex(&a), tex(&u)), format!("{} = {}\\int_0^{{{}}} \\left(\\frac{{e^u+e^{{-u}}}}{{2}}\\right)^2 du", integral_tex(&f, &zero(), &b, "x"), tex(&a2), tex(&u))),
-        show("展開して積分すると", format!("{}\\left[\\frac{{e^{{2u}}-e^{{-2u}}}}{{8}}+\\frac{{u}}{{2}}\\right]_0^{{{}}} = {}", tex(&a2), tex(&u), tex(&value))),
+        show(format!("$x={}\\cdot\\frac{{e^u-e^{{-u}}}}{{2}}$ とおくと $\\sqrt{{x^2+{}}}={}\\cdot\\frac{{e^u+e^{{-u}}}}{{2}}$、$u$ は $0$ から ${}$ まで", tex(&a), tex(&a2), tex(&a), tex(&u)), format!("{} = {}\\int_0^{{{}}} \\left(\\frac{{e^u+e^{{-u}}}}{{2}}\\right)^2 du", integral_tex(&f, &zero(), &b, "x"), coef(&a2), tex(&u))),
+        show("展開して積分すると", format!("{}\\left[\\frac{{e^{{2u}}-e^{{-2u}}}}{{8}}+\\frac{{u}}{{2}}\\right]_0^{{{}}} = {}", coef(&a2), tex(&u), tex(&value))),
     ];
     Ok(definite(f, zero(), b, value, steps))
 }

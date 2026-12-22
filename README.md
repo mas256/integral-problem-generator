@@ -28,6 +28,7 @@
 | [`src/`](src) | 生成エンジン（Rust）。`families/` に系統ごとの生成規則、`engine.rs` に選択・難易度・Recipe、`check.rs` に有限の検査 |
 | [`src/bin/integral-cli.rs`](src/bin/integral-cli.rs) | 全構成の検査（`audit`）、作例・主張の書き出し、問題の生成 |
 | [`scripts/engine_audit.py`](scripts/engine_audit.py) | 全問の主張を sympy・mpmath で検査し直し、登録表の作例と照合する |
+| [`scripts/lint_display.py`](scripts/lint_display.py) | 全問の問題文・途中式・答えの書き方を検査する（未定義の TeX 命令、約分していない分数、係数の 1、両辺が同じ式など） |
 | [`site/`](site) | 独立したブラウザー版の画面。`scripts/build_site.py` でエンジンを WebAssembly にして `site/engine/` に置く |
 
 ## 確認
@@ -40,6 +41,7 @@ python3 scripts/taxonomy.py --check  # 検査し、一覧が古ければ失敗�
 cargo build --release --bin integral-cli
 ./target/release/integral-cli audit            # 全構成・全係数の組を生成して検査する
 ./target/release/integral-cli generate --level 3 --seed 1
+python3 scripts/lint_display.py                # 途中式を含む表示の検査
 python3 scripts/engine_audit.py                # sympy・mpmath による独立の検査（数分かかる）
 
 rustup target add wasm32-unknown-unknown

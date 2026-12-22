@@ -94,7 +94,8 @@ fn sin_cos(p: &Params) -> Result<Built, String> {
 fn exp_base(p: &Params) -> Result<Built, String> {
     let (a, base) = (p.e("a"), p.i("base"));
     let f = add(vec![a.clone() * exp(x()), apow(base, x())]);
-    let big = add(vec![a * exp(x()), apow(base, x()) / ln(num(base))]);
+    // log of the base itself (log 10, not log 2 + log 5)
+    let big = add(vec![a * exp(x()), apow(base, x()) / Expr::F(Fun::Log, Box::new(num(base)))]);
     let steps = vec![show(
         "$\\int e^x\\,dx=e^x+C$、$\\int a^x\\,dx=\\frac{a^x}{\\log a}+C$ を使うと",
         format!("{} + C", tex(&big)),

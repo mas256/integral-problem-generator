@@ -276,10 +276,14 @@ fn monic_definite(p: &Params) -> Result<Built, String> {
     let (lo, hi) = if sp == 0 { (num(-pp - qq), num(-pp)) } else { (lo, hi) };
     let f = num(c) / poly(&[(qi(1), 2), (qi(2 * pp), 1), (qi(pp * pp + qq * qq), 0)]);
     let value = nq(q(c, qq)) * pik(tu - tl);
-    let steps = vec![
-        show("分母を平方完成する", format!("{} = {}", tex(&f), tex(&(num(c) / add(vec![powi(lin(1, pp), 2), num(qq * qq)]))))),
-        show(format!("$x+{pp}={qq}\\tan\\theta$ とおくと $\\theta$ は ${}$ から ${}$ まで", tex(&pik(tl)), tex(&pik(tu))).replace("+-", "-"), format!("{} = {}\\int d\\theta = {}", integral_tex(&f, &lo, &hi, "x"), tex(&nq(q(c, qq))), tex(&value))),
-    ];
+    let mut steps = Vec::new();
+    if pp != 0 {
+        steps.push(show("分母を平方完成する", format!("{} = {}", tex(&f), tex(&(num(c) / add(vec![powi(lin(1, pp), 2), num(qq * qq)]))))));
+    }
+    steps.push(show(
+        format!("${}={}\\tan\\theta$ とおくと $\\theta$ は ${}$ から ${}$ まで", tex(&lin(1, pp)), coef(&num(qq)), tex(&pik(tl)), tex(&pik(tu))),
+        format!("{} = {}\\int d\\theta = {}", integral_tex(&f, &lo, &hi, "x"), coef(&nq(q(c, qq))), tex(&value)),
+    ));
     Ok(definite(f, lo, hi, value, steps))
 }
 

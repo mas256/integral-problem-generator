@@ -77,7 +77,7 @@ fn linear_product(p: &Params) -> Result<Built, String> {
     let big = nq(q(1, a * a)) * tt.subs('t', &u);
     let steps = vec![
         show(format!("$t={}$ とおくと $x={}$、$dx={}$", tex(&u), x_of_t(a, b), if a == 1 { "dt".to_string() } else { format!("\\frac{{dt}}{{{a}}}") }), format!("{} = {}\\int (t {} {})t^{{{n}}}\\,dt", indef_tex(&f, "x"), tex(&nq(q(1, a * a))), if b < 0 { "+" } else { "-" }, b.abs())),
-        show("展開して積分する", format!("= {}\\left({}\\right) + C", tex(&nq(q(1, a * a))), tex(&tt))),
+        show("展開して積分する", format!("= {}\\left({}\\right) + C", coef(&nq(q(1, a * a))), tex(&tt))),
         show("$t$ を戻すと", format!("{} + C", tex(&big))),
     ];
     Ok(indefinite(f, steps, big.clone(), big, &points(ALL)))

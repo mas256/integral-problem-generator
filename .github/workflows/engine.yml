@@ -26,5 +26,7 @@ jobs:
       - run: cargo build --release --bin integral-cli
       - name: Build and check every problem (Rust, f64)
         run: ./target/release/integral-cli audit
+      - name: Check how every problem and step is written (TeX commands, reduced fractions, coefficients)
+        run: python3 scripts/lint_display.py
       - name: Check every claim again (sympy and mpmath, 30 digits) and compare with the registry examples
         run: python3 scripts/engine_audit.py
