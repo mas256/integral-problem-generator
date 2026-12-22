@@ -101,7 +101,7 @@ fn pf_built(f: Expr, roots: &[i128], coefs: &[Q], extra_poly: Option<Expr>, lead
         Some(p) => format!("{} + {}", tex(p), tex(&decomposition)),
         None => tex(&decomposition),
     };
-    steps.push(show("部分分数に分ける", format!("{} = {}", if extra_poly.is_some() { "\\cdots".to_string() } else { tex(&f) }, shown)));
+    steps.push(show("部分分数に分ける", format!("{} = {}", tex(&f), shown)));
     steps.push(show("項ごとに積分すると", format!("{} + C", tex(&raw))));
     steps.push(say("log をまとめる。"));
     indefinite(f, steps, raw, fin, &points(away(roots)))
@@ -226,18 +226,42 @@ fn cubic_sum(p: &Params) -> Result<Built, String> {
     let (k, u, c) = (p.i("k"), p.i("u"), p.i("c"));
     let hi = num(k * u);
     let f = num(c) / add(vec![powi(x(), 3), num(k * k * k)]);
-    let base = if u == 1 {
-        add(vec![rat(1, 3) * ln(num(2)), pik(4) / sqrt(num(3))])
-    } else {
-        add(vec![rat(1, 6) * ln(num(3)), pik(6) / sqrt(num(3))])
-    };
-    let value = expand(&(nq(q(c, k * k)) * base));
+    // 1/(x³+k³) = 1/(3k²)·{1/(x+k) − ½(2x−k)/(x²−kx+k²) + (3k/2)/(x²−kx+k²)}
+    let quad = poly(&[(qi(1), 2), (qi(-k), 1), (qi(k * k), 0)]);
+    let (log_part, theta_hi) = if u == 1 { (ln(num(2)), 2) } else { (rat(1, 2) * ln(num(3)), 4) };
+    // ∫_0^{ku} dx/(x²−kx+k²) = 2/(√3 k)·(θ_hi + π/6)
+    let tan_part = expand(&(nq(q(2, k)) / sqrt(num(3)) * pik(theta_hi + 2)));
+    let value = expand(&(nq(q(c, 3 * k * k)) * add(vec![log_part.clone(), nq(q(3 * k, 2)) * tan_part.clone()])));
+    let quad_t = tex(&quad);
+    let half_k = tex(&rat(k, 2));
     let steps = vec![
-        show(format!("$x^3+{}=(x+{k})(x^2-{k}x+{})$ と因数分解して部分分数に分ける", k * k * k, k * k), format!("\\frac{{1}}{{x^3+{}}} = \\frac{{1}}{{{}}}\\left(\\frac{{1}}{{x+{k}}} - \\frac{{x-{}}}{{x^2-{k}x+{}}}\\right)", k * k * k, 3 * k * k, 2 * k, k * k)),
-        say(format!("後ろの項を、分母の導関数 $2x-{k}$ の定数倍と定数に分け、定数の項は平方完成して tan で置換する。")),
-        show("まとめると", format!("{} = {}", integral_tex(&f, &zero(), &hi, "x"), tex(&tidy(&value)))),
+        show(
+            format!("$x^3+{}=(x+{k})({quad_t})$ と因数分解して部分分数に分ける", k * k * k),
+            format!("\\frac{{1}}{{x^3+{}}} = \\frac{{1}}{{{}}}\\left(\\frac{{1}}{{x+{k}}} - \\frac{{x-{}}}{{{quad_t}}}\\right)", k * k * k, 3 * k * k, 2 * k),
+        ),
+        show(
+            format!("後ろの項の分子を、分母の導関数 ${}$ の定数倍と定数に分ける", tex(&lin(2, -k))),
+            format!("\\frac{{x-{}}}{{{quad_t}}} = \\frac{{1}}{{2}}\\cdot\\frac{{{}}}{{{quad_t}}} - \\frac{{{}}}{{{quad_t}}}", 2 * k, tex(&lin(2, -k)), tex(&rat(3 * k, 2))),
+        ),
+        show(
+            "log になる項を積分する",
+            format!("\\left[\\log(x+{k}) - \\frac{{1}}{{2}}\\log\\left({quad_t}\\right)\\right]_0^{{{}}} = {}", tex(&hi), tex(&tidy(&log_part))),
+        ),
+        show(
+            format!("${quad_t}=\\left(x-{half_k}\\right)^2+{}$ と平方完成し、$x-{half_k}={}\\tan\\theta$ とおくと、$\\theta$ は $-\\frac{{\\pi}}{{6}}$ から ${}$ まで", tex(&rat(3 * k * k, 4)), tex(&(nq(q(k, 2)) * sqrt(num(3)))), tex(&pik(theta_hi))),
+            format!("\\int_0^{{{}}} \\frac{{dx}}{{{quad_t}}} = {}\\int_{{-\\frac{{\\pi}}{{6}}}}^{{{}}} d\\theta = {}", tex(&hi), tex(&(nq(q(2, k)) / sqrt(num(3)))), tex(&pik(theta_hi)), tex(&tan_part)),
+        ),
+        show(
+            "まとめると",
+            {
+                let inner = format!("{} + {}\\cdot {}", tex(&tidy(&log_part)), tex(&rat(3 * k, 2)), tex(&tan_part));
+                let m = q(c, 3 * k * k);
+                let scaled = if m == qi(1) { inner } else { format!("{}\\left({inner}\\right)", tex(&nq(m))) };
+                format!("{} = {scaled} = {}", integral_tex(&f, &zero(), &hi, "x"), tex(&tidy(&value)))
+            },
+        ),
     ];
-    Ok(definite(f, zero(), hi, value, steps))
+    Ok(definite(f, zero(), hi.clone(), value, steps).claim(Claim::Def { f: one() / quad, v: 'x', a: zero(), b: hi, value: tan_part }))
 }
 
 fn quartic(p: &Params) -> Result<Built, String> {
@@ -245,18 +269,34 @@ fn quartic(p: &Params) -> Result<Built, String> {
     let s = if kind == 0 { 1 } else { -1 };
     let f = if kind == 0 { num(c) / add(vec![powi(x(), 4), one()]) } else { num(c) * powi(x(), 2) / add(vec![powi(x(), 4), one()]) };
     let value = expand(&(nq(q(c, 4)) / sqrt(num(2)) * add(vec![pi(), num(2 * s) * ln(add(vec![one(), sqrt(num(2))]))])));
+    let x4 = add(vec![powi(x(), 4), one()]);
+    // S = ∫(1+x²)/(x⁴+1), D = ∫(1−x²)/(x⁴+1) on [0, 1]
+    let big_s = expand(&(rat(1, 4) * sqrt(num(2)) * pi()));
+    let big_d = expand(&(rat(1, 2) * sqrt(num(2)) * ln(add(vec![one(), sqrt(num(2))]))));
+    let (name, combine) = if kind == 0 { ("\\frac{1}{x^4+1}", "\\frac{S+D}{2}") } else { ("\\frac{x^2}{x^4+1}", "\\frac{S-D}{2}") };
+    let cc = if c == 1 { String::new() } else { format!("{c}\\cdot") };
     let steps = vec![
-        show("$x^4+1=(x^2+1)^2-2x^2=(x^2+\\sqrt{2}x+1)(x^2-\\sqrt{2}x+1)$ と因数分解する", String::new()),
+        say("$x^4+1=(x^2+1)^2-2x^2=(x^2+\\sqrt{2}x+1)(x^2-\\sqrt{2}x+1)$ と因数分解する。"),
         show(
-            "$\\frac{1}{x^4+1}$ と $\\frac{x^2}{x^4+1}$ の和と差を考える",
-            "\\frac{1 \\pm x^2}{x^4+1} = \\frac{1}{2}\\left(\\frac{1}{x^2-\\sqrt{2}x+1}+\\frac{1}{x^2+\\sqrt{2}x+1}\\right) \\pm \\cdots".to_string(),
+            "$S=\\int_0^1\\frac{1+x^2}{x^4+1}\\,dx$、$D=\\int_0^1\\frac{1-x^2}{x^4+1}\\,dx$ とおくと、通分して確かめられるように",
+            "\\frac{1+x^2}{x^4+1} = \\frac{1}{2}\\left(\\frac{1}{x^2+\\sqrt{2}x+1}+\\frac{1}{x^2-\\sqrt{2}x+1}\\right),\\quad \\frac{1-x^2}{x^4+1} = \\frac{1}{2\\sqrt{2}}\\left(\\frac{2x+\\sqrt{2}}{x^2+\\sqrt{2}x+1}-\\frac{2x-\\sqrt{2}}{x^2-\\sqrt{2}x+1}\\right)".to_string(),
         ),
-        say("和 $\\frac{x^2+1}{x^4+1}$ は $t=x-\\frac{1}{x}$ の形から $\\frac{\\pi}{2\\sqrt{2}}$、差 $\\frac{1-x^2}{x^4+1}$ は log の形から $\\frac{1}{\\sqrt{2}}\\log(1+\\sqrt{2})$ になる。"),
-        show("和と差から求めると", format!("{} = {}", integral_tex(&f, &zero(), &one(), "x"), tex(&tidy(&value)))),
+        show(
+            "$D$ は分子が分母の導関数なので log になる",
+            format!("D = \\frac{{1}}{{2\\sqrt{{2}}}}\\left[\\log\\frac{{x^2+\\sqrt{{2}}x+1}}{{x^2-\\sqrt{{2}}x+1}}\\right]_0^1 = \\frac{{1}}{{2\\sqrt{{2}}}}\\log\\frac{{2+\\sqrt{{2}}}}{{2-\\sqrt{{2}}}} = \\frac{{1}}{{2\\sqrt{{2}}}}\\log\\left(1+\\sqrt{{2}}\\right)^2 = {}", tex(&big_d)),
+        ),
+        show(
+            "$S$ は $x^2\\pm\\sqrt{2}x+1=\\left(x\\pm\\frac{\\sqrt{2}}{2}\\right)^2+\\frac{1}{2}$ と平方完成し、$x\\pm\\frac{\\sqrt{2}}{2}=\\frac{\\sqrt{2}}{2}\\tan\\theta$ とおく。$\\tan\\frac{\\pi}{8}=\\sqrt{2}-1$、$\\tan\\frac{3\\pi}{8}=\\sqrt{2}+1$（半角の公式）から、$\\theta$ はそれぞれ $\\frac{\\pi}{4}$ から $\\frac{3\\pi}{8}$、$-\\frac{\\pi}{4}$ から $\\frac{\\pi}{8}$ まで",
+            format!("S = \\frac{{1}}{{2}}\\cdot\\sqrt{{2}}\\left\\{{\\left(\\frac{{3\\pi}}{{8}}-\\frac{{\\pi}}{{4}}\\right)+\\left(\\frac{{\\pi}}{{8}}+\\frac{{\\pi}}{{4}}\\right)\\right\\}} = {}", tex(&big_s)),
+        ),
+        show(
+            format!("${name}$ は ${combine}$ の被積分関数なので"),
+            format!("{} = {cc}{combine} = {}", integral_tex(&f, &zero(), &one(), "x"), tex(&tidy(&value))),
+        ),
     ];
-    let mut steps = steps;
-    steps[0].math = None;
-    Ok(definite(f, zero(), one(), value, steps))
+    Ok(definite(f, zero(), one(), value, steps)
+        .claim(Claim::Def { f: add(vec![one(), powi(x(), 2)]) / x4.clone(), v: 'x', a: zero(), b: one(), value: big_s })
+        .claim(Claim::Def { f: add(vec![one(), -powi(x(), 2)]) / x4, v: 'x', a: zero(), b: one(), value: big_d }))
 }
 
 /// (L, U) for the tan substitution: θ from atan L to atan U

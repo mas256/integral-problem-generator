@@ -310,10 +310,13 @@ fn half_tan(p: &Params) -> Result<Built, String> {
     let value = num(2) * pik(phi) / sqrt(num((a + b) * (a - b)));
     let steps = vec![
         show(
-            "$t=\\tan\\frac{x}{2}$ とおくと $\\cos x=\\frac{1-t^2}{1+t^2}$、$dx=\\frac{2}{1+t^2}dt$",
+            format!("$t=\\tan\\frac{{x}}{{2}}$ とおくと $\\cos x=\\frac{{1-t^2}}{{1+t^2}}$、$dx=\\frac{{2}}{{1+t^2}}dt$、$t$ は $0$ から ${}$ まで", tex(&big_t)),
             format!("{} = \\int_0^{{{}}} \\frac{{2\\,dt}}{{{} + {}t^2}}", integral_tex(&f, &zero(), &hi, "x"), tex(&big_t), a + b, a - b),
         ),
-        show(format!("$t={}\\tan\\theta$ とおくと、$\\theta$ は $0$ から ${}$ まで", tex(&sqrt(nq(q(a + b, a - b)))), tex(&pik(phi))), format!("= {}", tex(&value))),
+        show(
+            format!("$t={}\\tan\\theta$ とおくと ${} + {}t^2=\\frac{{{}}}{{\\cos^2\\theta}}$、$dt=\\frac{{{}}}{{\\cos^2\\theta}}d\\theta$、$\\theta$ は $0$ から ${}$ まで", tex(&sqrt(nq(q(a + b, a - b)))), a + b, a - b, a + b, tex(&sqrt(nq(q(a + b, a - b)))), tex(&pik(phi))).replace("+ 1t^2", "+ t^2"),
+            format!("= {}\\int_0^{{{}}} d\\theta = {}", tex(&(num(2) / sqrt(num((a + b) * (a - b))))), tex(&pik(phi)), tex(&value)),
+        ),
     ];
     Ok(definite(f, zero(), hi, value, steps).statement("$t=\\tan\\frac{x}{2}$ とおいて、次の定積分を求めよ。"))
 }

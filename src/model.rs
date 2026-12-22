@@ -111,6 +111,39 @@ pub fn coef(e: &Expr) -> String {
         other => other.to_string(),
     }
 }
+/// The steps for ∫_0^b √(v²+a²) dv: integrate by parts, solve for I, and
+/// substitute t = v + √(v²+a²) in ∫dv/√(v²+a²). Returns the steps and the
+/// claim ∫_0^b dv/√(v²+a²) = log((b+√(b²+a²))/a).
+pub fn root_square_steps(a: &Expr, b: &Expr, v: char) -> (Vec<Step>, Claim) {
+    let simp = |e: Expr| tidy(&expand(&e));
+    let a2 = simp(a.clone() * a.clone());
+    let s = simp(sqrt(add(vec![b.clone() * b.clone(), a2.clone()])));
+    let bs = simp(b.clone() * s.clone());
+    let top = simp(b.clone() + s.clone());
+    let j = simp(ln(simp(top.clone() / a.clone())));
+    let value = simp(rat(1, 2) * add(vec![bs.clone(), a2.clone() * j.clone()]));
+    let (at, bt, a2t) = (tex(a), tex(b), tex(&a2));
+    let root = format!("\\sqrt{{{v}^2+{a2t}}}");
+    let int = |body: &str| format!("\\int_0^{{{bt}}} {body}\\,d{v}");
+    let ca2 = coef(&a2);
+    let steps = vec![
+        show(
+            format!("求める積分を $I={}$ とおき、$1=({v})'$ とみて部分積分する", int(&root)),
+            format!("I = \\left[{v}{root}\\right]_0^{{{bt}}} - {} = {} - {}", int(&format!("\\frac{{{v}^2}}{{{root}}}")), tex(&bs), int(&format!("\\frac{{{v}^2}}{{{root}}}"))),
+        ),
+        show(
+            format!("$\\frac{{{v}^2}}{{{root}}}={root}-\\frac{{{a2t}}}{{{root}}}$ を使うと、右辺に $I$ が現れる"),
+            format!("I = {} - I + {ca2}{} \\quad\\text{{より}}\\quad 2I = {} + {ca2}{}", tex(&bs), int(&format!("\\frac{{1}}{{{root}}}")), tex(&bs), int(&format!("\\frac{{1}}{{{root}}}"))),
+        ),
+        show(
+            format!("$t={v}+{root}$ とおくと $\\frac{{dt}}{{d{v}}}=1+\\frac{{{v}}}{{{root}}}=\\frac{{t}}{{{root}}}$ なので $\\frac{{d{v}}}{{{root}}}=\\frac{{dt}}{{t}}$。$t$ は ${at}$ から ${}$ まで", tex(&top)),
+            format!("{} = \\int_{{{at}}}^{{{}}} \\frac{{dt}}{{t}} = {}", int(&format!("\\frac{{1}}{{{root}}}")), tex(&top), tex(&j)),
+        ),
+        show("よって", format!("I = \\frac{{1}}{{2}}\\left({} + {ca2}{}\\right) = {}", tex(&bs), tex(&j), tex(&value))),
+    ];
+    let claim = Claim::Def { f: one() / sqrt(add(vec![powi(x(), 2), a2])), v: 'x', a: zero(), b: b.clone(), value: j };
+    (steps, claim)
+}
 pub fn say(text: impl Into<String>) -> Step {
     Step { text: unit(text.into()), math: None }
 }

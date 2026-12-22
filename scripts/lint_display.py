@@ -10,6 +10,7 @@ claims. The steps are written text, so this script catches what they do not:
 - an empty coefficient ("(1+)I", "\\left(\\right)");
 - a step whose two sides are the same text ("A = A");
 - doubled signs ("+ -", "- -");
+- a derivation left out ("2I = \\cdots", "\\pm \\cdots");
 - the names this project never uses (arc..., the reciprocal and hyperbolic
   trig functions);
 - unbalanced $ in text and unbalanced braces in math.
@@ -27,7 +28,7 @@ import sys
 KNOWN = {
     "frac", "left", "right", "int", "log", "pi", "cos", "sin", "tan", "sqrt", "theta",
     "alpha", "beta", "le", "ge", "cdot", "cdots", "ldots", "quad", "to", "lim", "sum",
-    "infty", "text", "begin", "end", "times", "iff", "pm",
+    "infty", "text", "begin", "end", "times", "iff", "pm", "prod",
 }
 BANNED = re.compile(r"\\(sec|csc|cot|sinh|cosh|tanh)\b|arc(sin|cos|tan)")
 PATTERNS = {
@@ -35,6 +36,8 @@ PATTERNS = {
     "lone \\cdot": re.compile(r"(^|[=({$])\s*\\cdot(?![a-z])"),
     "empty coefficient": re.compile(r"\(1\+\)|\\left\(1\+\\right\)|\\left\(\\right\)|\{\}\\"),
     "doubled sign": re.compile(r"\+\s*-|-\s+-|\+\s*\+"),
+    # "= \cdots", "\cdots =", "\pm \cdots", "\left(\cdots\right)": a derivation left out
+    "derivation left out (\\cdots)": re.compile(r"=\s*\\cdots(?![a-z])\s*(?:$|[-+=]|\\quad)|\\cdots\s*=|\\pm\s*\\cdots|\\left\(\s*\\cdots\s*\\right\)"),
 }
 
 

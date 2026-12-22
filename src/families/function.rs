@@ -302,7 +302,17 @@ fn abs_minimum(p: &Params) -> Result<Built, String> {
     let steps = vec![
         say(format!("$x=a$ を境に区間 $[0,a]$ と $[a,{b}]$ に分けて積分する。")),
         show("$a$ の関数として", format!("F(a) = {}", tex(&formula))),
-        show(format!("$F'(a)=0$ となる $a={}$ で最小", tex(&nq(q(b, 2)))), format!("F\\left({}\\right) = {}", tex(&nq(q(b, 2))), tex(&value))),
+        if kind == 0 {
+            show(
+                format!("$F(a)=\\left(a-{}\\right)^2+{}$ は下に凸の 2 次関数で、軸 $a={}$ は $0\\le a\\le {b}$ の中にあるので、軸で最小", tex(&nq(q(b, 2))), tex(&value), tex(&nq(q(b, 2)))),
+                format!("F\\left({}\\right) = {}", tex(&nq(q(b, 2))), tex(&value)),
+            )
+        } else {
+            show(
+                format!("$F'(a)=4a^2-{}a=2a(2a-{b})$ より、$0<a<{}$ で $F'(a)<0$、${}<a<{b}$ で $F'(a)>0$。$F(a)$ は $a={}$ で減少から増加に変わるので、そこで最小", 2 * b, tex(&nq(q(b, 2))), tex(&nq(q(b, 2))), tex(&nq(q(b, 2)))).replace("-2a", "-2a").replace("4a^2-2a", "4a^2-2a"),
+                format!("F\\left({}\\right) = {}", tex(&nq(q(b, 2))), tex(&value)),
+            )
+        },
     ];
     let expr = integral(integrand.subs('a', &nq(q(b, 2))), 't', zero(), num(b));
     Ok(valued(statement, value.clone(), steps).claim(Claim::Val { expr, value }))

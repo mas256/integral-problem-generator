@@ -310,21 +310,57 @@ fn exp_sin_x(p: &Params) -> Result<Built, String> {
     let (s, c) = (p.i("s"), p.i("cos") == 1);
     let f = exp(num(s) * x()) * if c { cos(x()) } else { sin(x()) };
     let big_e = add(vec![exp(num(2 * s) * pi()), num(-1)]);
-    let value = simp(nq(q(s * if c { 3 } else { 1 }, 8)) * pi() * big_e);
+    let value = simp(nq(q(s * if c { 3 } else { 1 }, 8)) * pi() * big_e.clone());
     let statement = format!("曲線 $y={}\\ (0\\le x\\le\\pi)$ と $x$ 軸で囲まれた部分を、$x$ 軸の周りに 1 回転してできる立体の体積を求めよ。", tex(&f));
     let sq = if c { "\\cos^2 x=\\frac{1+\\cos 2x}{2}" } else { "\\sin^2 x=\\frac{1-\\cos 2x}{2}" };
     let ex = if s == 1 { "2x" } else { "-2x" };
+    let e2 = exp(num(2 * s) * x());
+    let e_t = tex(&exp(num(2 * s) * pi()));
+    let plain = simp(nq(q(s, 2)) * big_e.clone()); // ∫_0^π e^{2sx} dx
+    let j = simp(nq(q(s, 4)) * big_e.clone()); // ∫_0^π e^{2sx} cos 2x dx
+    let (op, j_name) = (if c { "+" } else { "-" }, format!("J=\\int_0^{{\\pi}} e^{{{ex}}}\\cos 2x\\,dx"));
+    let reduce = show(
+        format!("${sq}$ で次数を下げ、${j_name}$ とおく"),
+        format!("V = \\pi\\int_0^{{\\pi}} {}\\,dx = \\frac{{\\pi}}{{2}}\\left(\\int_0^{{\\pi}} e^{{{ex}}}\\,dx {op} J\\right)", tex(&powi(f.clone(), 2))),
+    );
+    let first = show("前の積分は", format!("\\int_0^{{\\pi}} e^{{{ex}}}\\,dx = \\left[{}\\right]_0^{{\\pi}} = {}", tex(&(nq(q(s, 2)) * e2.clone())), tex(&plain)));
+    let last = show("合わせると", format!("V = \\frac{{\\pi}}{{2}}\\left\\{{{} {op} {}\\right\\}} = {}", tex(&plain), if s == 1 { tex(&j) } else { format!("\\left({}\\right)", tex(&j)) }, tex(&value)));
+    let (a_c, b_c) = (nq(q(s, 4)), rat(1, 4));
     let steps = vec![
-        show(format!("${sq}$ で次数を下げる"), format!("\\pi\\int_0^{{\\pi}} {}\\,dx = \\frac{{\\pi}}{{2}}\\int_0^{{\\pi}} e^{{{ex}}}\\left(1 {} \\cos 2x\\right)dx", tex(&powi(f.clone(), 2)), if c { "+" } else { "-" })),
-        show(format!("$\\int e^{{{ex}}}\\cos 2x\\,dx$ は $(e^{{{ex}}}(a\\cos 2x+b\\sin 2x))'$ と係数を比べて求める"), format!("\\int_0^{{\\pi}} e^{{{ex}}}\\cos 2x\\,dx = {}", tex(&simp(nq(q(s, 4)) * add(vec![exp(num(2 * s) * pi()), num(-1)]))))),
-        show("合わせると", tex(&value)),
+        reduce.clone(),
+        first.clone(),
+        show(
+            format!("$J$ は、$\\left\\{{e^{{{ex}}}(a\\cos 2x+b\\sin 2x)\\right\\}}'=e^{{{ex}}}\\left\\{{({}a+2b)\\cos 2x+({}b-2a)\\sin 2x\\right\\}}$ の係数を ${}a+2b=1$、${}b-2a=0$ と決める", 2 * s, 2 * s, 2 * s, 2 * s).replace("{1", "{").replace("(1a", "(a"),
+            format!("a = {},\\quad b = {}", tex(&a_c), tex(&b_c)),
+        ),
+        show(
+            "よって",
+            format!("J = \\left[e^{{{ex}}}\\left({}\\cos 2x + \\frac{{1}}{{4}}\\sin 2x\\right)\\right]_0^{{\\pi}} = {}", tex(&a_c), tex(&j)),
+        ),
+        last.clone(),
     ];
+    // J by parts twice: J = −s K, K = ∫ e^{2sx} sin 2x = −(e^{2sπ}−1)/2 + s J
+    let ks = if s == 1 { "-" } else { "+" };
     let alt = vec![
-        show(format!("${sq}$ で次数を下げたあと、$J=\\int_0^{{\\pi}} e^{{{ex}}}\\cos 2x\\,dx$ に部分積分を 2 回使う"), "J = \\cdots - J".to_string()),
-        show("同じ積分 $J$ についての方程式を解くと", format!("J = {}", tex(&simp(nq(q(s, 4)) * add(vec![exp(num(2 * s) * pi()), num(-1)]))))),
-        show("合わせると", tex(&value)),
+        reduce,
+        first,
+        show(
+            format!("$e^{{{ex}}}$ を微分する側にして $J$ を部分積分する（$K=\\int_0^{{\\pi}} e^{{{ex}}}\\sin 2x\\,dx$）"),
+            format!("J = \\left[\\frac{{e^{{{ex}}}\\sin 2x}}{{2}}\\right]_0^{{\\pi}} {ks} \\int_0^{{\\pi}} e^{{{ex}}}\\sin 2x\\,dx = {}K", if s == 1 { "-" } else { "" }),
+        ),
+        show(
+            "$K$ も同じように部分積分すると、$J$ が現れる",
+            format!("K = \\left[-\\frac{{e^{{{ex}}}\\cos 2x}}{{2}}\\right]_0^{{\\pi}} {} J = -\\frac{{{e_t} - 1}}{{2}} {} J", if s == 1 { "+" } else { "-" }, if s == 1 { "+" } else { "-" }),
+        ),
+        show(
+            "代入して $J$ について解くと",
+            format!("J = {} - J \\quad\\text{{より}}\\quad J = {}", tex(&simp(nq(q(s, 2)) * big_e.clone())), tex(&j)),
+        ),
+        last,
     ];
-    Ok(app(statement, value, steps, pi() * integral(powi(f, 2), 'x', zero(), pi())).alt(alt))
+    Ok(app(statement, value, steps, pi() * integral(powi(f, 2), 'x', zero(), pi()))
+        .alt(alt)
+        .claim(Claim::Def { f: e2 * cos(num(2) * x()), v: 'x', a: zero(), b: pi(), value: j }))
 }
 
 fn overlap(p: &Params) -> Result<Built, String> {
@@ -507,12 +543,20 @@ fn parabola(p: &Params) -> Result<Built, String> {
     let base = simp(rat(1, 2) * add(vec![b.clone() * s.clone(), ln(simp(b.clone() + s))]));
     let (f, hi, value) = if c == 0 { (rat(1, 2) * powi(x(), 2), b.clone(), base) } else { (powi(x(), 2), simp(b.clone() / num(2)), simp(rat(1, 2) * base)) };
     let statement = format!("曲線 $y={}\\ (0\\le x\\le {})$ の長さを求めよ。", tex(&f), tv(&hi));
-    let steps = vec![
-        show("長さの式に代入する", format!("\\int_0^{{{}}} \\sqrt{{1+{}}}\\,dx", tv(&hi), tex(&powi(f.deriv('x'), 2)))),
-        show(if c == 0 { "$\\int\\sqrt{x^2+1}\\,dx$ は部分積分と $t=x+\\sqrt{x^2+1}$ の置換で求める".to_string() } else { "$u=2x$ と置換し、$\\int\\sqrt{u^2+1}\\,du$ を部分積分と $t=u+\\sqrt{u^2+1}$ の置換で求める".to_string() }, tex(&value)),
-    ];
+    let mut steps = vec![show(
+        format!("$y'={}$ を長さの式 $\\int\\sqrt{{1+(y')^2}}\\,dx$ に代入する", tex(&f.deriv('x'))),
+        format!("L = \\int_0^{{{}}} \\sqrt{{1+{}}}\\,dx", tv(&hi), tex(&powi(f.deriv('x'), 2))),
+    )];
+    let (inner, claim) = root_square_steps(&one(), &b, if c == 0 { 'x' } else { 'u' });
+    if c == 1 {
+        steps.push(show(format!("$u=2x$ とおくと $du=2\\,dx$、$u$ は $0$ から ${}$ まで", tv(&b)), format!("L = \\frac{{1}}{{2}}\\int_0^{{{}}} \\sqrt{{u^2+1}}\\,du", tv(&b))));
+    }
+    steps.extend(inner);
+    if c == 1 {
+        steps.push(show("したがって", format!("L = \\frac{{1}}{{2}}I = {}", tex(&value))));
+    }
     let expr = integral(sqrt(add(vec![one(), powi(f.deriv('x'), 2)])), 'x', zero(), hi);
-    Ok(app(statement, value, steps, expr))
+    Ok(app(statement, value, steps, expr).claim(claim))
 }
 
 fn surface_sphere(p: &Params) -> Result<Built, String> {

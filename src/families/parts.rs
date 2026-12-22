@@ -284,12 +284,28 @@ fn log_quadratic_definite(p: &Params) -> Result<Built, String> {
     let f = ln(g.clone());
     let first = expand(&(hi.clone() * ln(expand(&(powi(hi.clone(), 2) + num(a * a))))));
     let value = tidy(&expand(&add(vec![first.clone(), num(-2) * hi.clone(), num(2 * a) * pik(phi)])));
+    let (h, gt, a2) = (tex(&hi), tex(&g), a * a);
+    let tan_int = tidy(&expand(&(nq(q(1, a)) * pik(phi))));
+    let rest = tidy(&expand(&add(vec![num(2) * hi.clone(), num(-2 * a) * pik(phi)])));
     let steps = vec![
-        show("$1=(x)'$ とみて部分積分する", format!("{} = \\left[x{}\\right]_0^{{{}}} - \\int_0^{{{}}} \\frac{{2x^2}}{{{}}}\\,dx", integral_tex(&f, &zero(), &hi, "x"), tex(&f), tex(&hi), tex(&hi), tex(&g))),
-        show("$\\frac{2x^2}{x^2+a^2}=2-\\frac{2a^2}{x^2+a^2}$ と分け、後ろの項は $x=" .to_string() + &a.to_string() + "\\tan\\theta$ と置く", format!("\\int_0^{{{}}} \\frac{{2\\cdot {}}}{{{}}}\\,dx = {}", tex(&hi), a * a, tex(&g), tex(&(num(2 * a) * pik(phi))))),
-        show("まとめると", tex(&value)),
+        show(
+            "$1=(x)'$ とみて部分積分する",
+            format!("{} = \\left[x{}\\right]_0^{{{h}}} - \\int_0^{{{h}}} \\frac{{2x^2}}{{{gt}}}\\,dx = {} - \\int_0^{{{h}}} \\frac{{2x^2}}{{{gt}}}\\,dx", integral_tex(&f, &zero(), &hi, "x"), tex(&f), tex(&first)),
+        ),
+        show(
+            format!("$\\frac{{2x^2}}{{{gt}}}=2-\\frac{{{}}}{{{gt}}}$ と分ける", 2 * a2),
+            format!("\\int_0^{{{h}}} \\frac{{2x^2}}{{{gt}}}\\,dx = {} - {}\\int_0^{{{h}}} \\frac{{dx}}{{{gt}}}", tex(&expand(&(num(2) * hi.clone()))), 2 * a2),
+        ),
+        show(
+            format!("$x={}\\tan\\theta$ とおくと $dx=\\frac{{{}}}{{\\cos^2\\theta}}d\\theta$、${gt}=\\frac{{{}}}{{\\cos^2\\theta}}$、$\\theta$ は $0$ から ${}$ まで", coef(&num(a)), a, a2, tex(&pik(phi))),
+            format!("\\int_0^{{{h}}} \\frac{{dx}}{{{gt}}} = {}\\int_0^{{{}}} d\\theta = {}", tex(&nq(q(1, a))), tex(&pik(phi)), tex(&tan_int)).replace("= 1\\int", "= \\int"),
+        ),
+        show(
+            "まとめると",
+            format!("{} = {} - \\left({}\\right) = {}", integral_tex(&f, &zero(), &hi, "x"), tex(&first), tex(&rest), tex(&value)),
+        ),
     ];
-    Ok(definite(f, zero(), hi, value, steps))
+    Ok(definite(f, zero(), hi.clone(), value, steps).claim(Claim::Def { f: one() / g, v: 'x', a: zero(), b: hi, value: tan_int }))
 }
 
 fn log_over_linear_square(p: &Params) -> Result<Built, String> {

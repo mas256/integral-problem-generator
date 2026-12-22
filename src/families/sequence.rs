@@ -231,9 +231,16 @@ fn riemann_product(p: &Params) -> Result<Built, String> {
     let log_value = simp(add(vec![num(b + 1) * ln(num(b + 1)), num(-b) * ln(num(b)), num(-1)]));
     let value = simp(nq(q((b + 1).pow((b + 1) as u32), b.pow(b as u32))) / e());
     let steps = vec![
-        show("対数をとると、積が和になる", format!("\\log\\left(\\cdots\\right) = \\frac{{1}}{{n}}\\sum_{{k=1}}^{{n}}\\log\\left({b}+\\frac{{k}}{{n}}\\right)").replace("\\left(1+", "\\left(1+")),
-        show("区分求積法と部分積分から", format!("\\int_0^1 \\log({b}+x)\\,dx = {}", tex(&log_value))),
-        show("指数に戻すと", tex(&value)),
+        show(
+            format!("分子の階乗を ${}$ までで割ると $n$ 個の積が残る", if b == 1 { "n!".to_string() } else { format!("({b}n)!") }),
+            format!("\\frac{{({}n)!}}{{({b}n)!\\,n^n}} = \\frac{{({b}n+1)({b}n+2)\\cdots({b}n+n)}}{{n^n}} = \\prod_{{k=1}}^{{n}}\\left({b}+\\frac{{k}}{{n}}\\right)", b + 1).replace("(1n)", "n").replace("(2n)!}{n", "(2n)!}{n").replace("1n", "n"),
+        ),
+        show("対数をとると、積が和になる。区分求積法から", format!("\\log\\left(\\prod_{{k=1}}^{{n}}\\left({b}+\\frac{{k}}{{n}}\\right)\\right)^{{\\frac{{1}}{{n}}}} = \\frac{{1}}{{n}}\\sum_{{k=1}}^{{n}}\\log\\left({b}+\\frac{{k}}{{n}}\\right) \\to \\int_0^1 \\log({b}+x)\\,dx")),
+        show(
+            "$1=(x)'$ とみて部分積分すると",
+            format!("\\int_0^1 \\log({b}+x)\\,dx = \\left[({b}+x)\\log({b}+x) - x\\right]_0^1 = {}", tex(&log_value)),
+        ),
+        show("指数に戻すと", format!("e^{{{}}} = {}", tex(&log_value), tex(&value))),
     ];
     Ok(riemann(limit, summand, value, true, steps))
 }

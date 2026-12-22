@@ -106,8 +106,14 @@ fn x_squared_root(p: &Params) -> Result<Built, String> {
     let f = num(c) * powi(x(), 2) * sqrt(add(vec![num(a * a), -powi(x(), 2)]));
     let value = simp(nq(q(c * a.pow(4), 16)) * pi());
     let steps = vec![
-        show(format!("$x={a}\\sin\\theta$ とおくと $\\theta$ は $0$ から $\\frac{{\\pi}}{{2}}$ まで"), format!("{} = {}\\int_0^{{\\frac{{\\pi}}{{2}}}} \\sin^2\\theta\\cos^2\\theta\\,d\\theta", integral_tex(&f, &zero(), &num(a), "x"), tex(&num(c * a.pow(4))))),
-        show("$\\sin^2\\theta\\cos^2\\theta=\\frac{1}{4}\\sin^2 2\\theta=\\frac{1-\\cos 4\\theta}{8}$ を使うと", format!("{}\\cdot\\frac{{1}}{{8}}\\cdot\\frac{{\\pi}}{{2}} = {}", c * a.pow(4), tex(&value))),
+        show(
+            format!("$x={}\\sin\\theta$ とおくと $dx={}\\cos\\theta\\,d\\theta$、$\\sqrt{{{}-x^2}}={}\\cos\\theta$（$\\cos\\theta\\ge 0$）、$\\theta$ は $0$ から $\\frac{{\\pi}}{{2}}$ まで", coef(&num(a)), coef(&num(a)), a * a, coef(&num(a))),
+            format!("{} = {}\\int_0^{{\\frac{{\\pi}}{{2}}}} \\sin^2\\theta\\cos^2\\theta\\,d\\theta", integral_tex(&f, &zero(), &num(a), "x"), coef(&num(c * a.pow(4)))),
+        ),
+        show(
+            "$\\sin^2\\theta\\cos^2\\theta=\\frac{1}{4}\\sin^2 2\\theta=\\frac{1-\\cos 4\\theta}{8}$ を使うと",
+            format!("{}\\int_0^{{\\frac{{\\pi}}{{2}}}} \\frac{{1-\\cos 4\\theta}}{{8}}\\,d\\theta = {}\\left[\\frac{{\\theta}}{{8}}-\\frac{{\\sin 4\\theta}}{{32}}\\right]_0^{{\\frac{{\\pi}}{{2}}}} = {}\\cdot\\frac{{\\pi}}{{16}} = {}", coef(&num(c * a.pow(4))), coef(&num(c * a.pow(4))), c * a.pow(4), tex(&value)).replace("= 1\\cdot\\frac{\\pi}{16} = \\frac{\\pi}{16}", "= \\frac{\\pi}{16}"),
+        ),
     ];
     Ok(definite(f, zero(), num(a), value, steps))
 }
@@ -204,7 +210,15 @@ fn exp_root(p: &Params) -> Result<Built, String> {
     let value = simp(num(2 * c) * add(vec![tv.clone(), -pik(th)]));
     let steps = vec![
         show(format!("$t=\\sqrt{{e^x-1}}$ とおくと $x=\\log(1+t^2)$、$dx=\\frac{{2t}}{{1+t^2}}dt$、$t$ は $0$ から ${}$ まで", tex(&tv)), format!("{} = {}\\int_0^{{{}}} \\frac{{2t^2}}{{1+t^2}}\\,dt", integral_tex(&f, &zero(), &hi, "x"), if c == 1 { String::new() } else { c.to_string() }, tex(&tv))),
-        show("$\\frac{t^2}{1+t^2}=1-\\frac{1}{1+t^2}$ と分け、後ろは $t=\\tan\\theta$ で置換すると", tex(&value)),
+        show(
+            "$\\frac{t^2}{1+t^2}=1-\\frac{1}{1+t^2}$ と分ける",
+            format!("{}\\int_0^{{{}}} \\left(1-\\frac{{1}}{{1+t^2}}\\right)dt = {}\\left({} - \\int_0^{{{}}} \\frac{{dt}}{{1+t^2}}\\right)", coef(&num(2 * c)), tex(&tv), coef(&num(2 * c)), tex(&tv), tex(&tv)),
+        ),
+        show(
+            format!("$t=\\tan\\theta$ とおくと $\\frac{{dt}}{{1+t^2}}=d\\theta$、$\\theta$ は $0$ から ${}$ まで", tex(&pik(th))),
+            format!("\\int_0^{{{}}} \\frac{{dt}}{{1+t^2}} = {}", tex(&tv), tex(&pik(th))),
+        ),
+        show("よって", format!("{} = {}", integral_tex(&f, &zero(), &hi, "x"), tex(&value))),
     ];
     Ok(definite(f, zero(), hi, value, steps))
 }
@@ -245,12 +259,9 @@ fn root_square_definite(p: &Params) -> Result<Built, String> {
     let a2 = simp(sq(&a));
     let f = sqrt(add(vec![powi(x(), 2), a2.clone()]));
     let value = root_square_value(&a, &b);
-    let steps = vec![
-        show("部分積分で $x$ を微分の側に回す", format!("{} = \\left[x\\sqrt{{x^2+{}}}\\right]_0^{{{}}} - \\int_0^{{{}}} \\frac{{x^2}}{{\\sqrt{{x^2+{}}}}}\\,dx", integral_tex(&f, &zero(), &b, "x"), tex(&a2), tex(&b), tex(&b), tex(&a2))),
-        show(format!("$\\frac{{x^2}}{{\\sqrt{{x^2+{a}}}}}=\\sqrt{{x^2+{a}}}-\\frac{{{a}}}{{\\sqrt{{x^2+{a}}}}}$ より、求める積分を $I$ とおいて方程式を作る", a = tex(&a2)), "2I = \\cdots".to_string()),
-        show(format!("$\\frac{{1}}{{\\sqrt{{x^2+{}}}}}$ の積分は $t=x+\\sqrt{{x^2+{}}}$ で置換する", tex(&a2), tex(&a2)), format!("I = {}", tex(&value))),
-    ];
-    Ok(definite(f, zero(), b, value, steps))
+    let (steps, claim) = root_square_steps(&a, &b, 'x');
+    let _ = a2;
+    Ok(definite(f, zero(), b, value, steps).claim(claim))
 }
 
 fn root_square_exponential(p: &Params) -> Result<Built, String> {
@@ -261,7 +272,16 @@ fn root_square_exponential(p: &Params) -> Result<Built, String> {
     let u = simp(ln(simp((b.clone() + sqrt(add(vec![sq(&b), sq(&a)]))) / a.clone())));
     let steps = vec![
         show(format!("$x={}\\cdot\\frac{{e^u-e^{{-u}}}}{{2}}$ とおくと $\\sqrt{{x^2+{}}}={}\\cdot\\frac{{e^u+e^{{-u}}}}{{2}}$、$u$ は $0$ から ${}$ まで", tex(&a), tex(&a2), tex(&a), tex(&u)), format!("{} = {}\\int_0^{{{}}} \\left(\\frac{{e^u+e^{{-u}}}}{{2}}\\right)^2 du", integral_tex(&f, &zero(), &b, "x"), coef(&a2), tex(&u))),
-        show("展開して積分すると", format!("{}\\left[\\frac{{e^{{2u}}-e^{{-2u}}}}{{8}}+\\frac{{u}}{{2}}\\right]_0^{{{}}} = {}", coef(&a2), tex(&u), tex(&value))),
+        show("展開すると", format!("\\left(\\frac{{e^u+e^{{-u}}}}{{2}}\\right)^2 = \\frac{{e^{{2u}}+2+e^{{-2u}}}}{{4}}")),
+        {
+            let r = simp((b.clone() + sqrt(add(vec![sq(&b), sq(&a)]))) / a.clone());
+            let inner = format!("\\frac{{{}-{}}}{{8}}+\\frac{{{}}}{{2}}", tex(&simp(r.clone() * r.clone())), tex(&simp(one() / (r.clone() * r.clone()))), tex(&u));
+            let at_end = if a2 == one() { inner } else { format!("{}\\left({inner}\\right)", coef(&a2)) };
+            show(
+                format!("$e^{{{}}}={}$ を使って積分すると", tex(&u), tex(&r)),
+                format!("{}\\left[\\frac{{e^{{2u}}-e^{{-2u}}}}{{8}}+\\frac{{u}}{{2}}\\right]_0^{{{}}} = {at_end} = {}", coef(&a2), tex(&u), tex(&value)),
+            )
+        },
     ];
     Ok(definite(f, zero(), b, value, steps))
 }

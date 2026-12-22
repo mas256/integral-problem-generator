@@ -192,7 +192,10 @@ fn king_log(p: &Params) -> Result<Built, String> {
     let steps = vec![
         show("$x=\\frac{\\pi}{4}-t$ とおくと、加法定理から", "1+\\tan\\left(\\frac{\\pi}{4}-t\\right) = \\frac{2}{1+\\tan t}".to_string()),
         show("したがって求める積分 $I$ について", format!("I = {}\\int_0^{{\\frac{{\\pi}}{{4}}}} \\left(\\log 2-\\log(1+\\tan t)\\right)dt", if c == 1 { String::new() } else { c.to_string() })),
-        show("$2I$ を計算すると", format!("I = {}", tex(&value))),
+        show(
+            "右辺の積分は $I$ そのものなので",
+            format!("I = {}\\cdot\\frac{{\\pi}}{{4}}\\log 2 - I \\quad\\text{{より}}\\quad I = {}", if c == 1 { "1".to_string() } else { c.to_string() }, tex(&value)).replace("= 1\\cdot", "= "),
+        ),
     ];
     Ok(definite(f, zero(), pik(3), value, steps))
 }
@@ -204,10 +207,17 @@ fn x_weighted(p: &Params) -> Result<Built, String> {
     let inner = if k == 1 { pik(6) } else { simp(pik(4) / sqrt(num(3))) };
     let value = simp(nq(q(c, 2)) * pi() * inner.clone());
     let steps = vec![
-        show("$x=\\pi-t$ とおき、もとの式と足すと $x$ が外れる", format!("2I = {}\\pi\\int_0^{{\\pi}} \\frac{{\\sin x}}{{{k}+\\cos^2 x}}\\,dx", if c == 1 { String::new() } else { c.to_string() }).replace("{1+", "{1+")),
-        show("$u=\\cos x$ とおくと", format!("\\int_0^{{\\pi}} \\frac{{\\sin x}}{{{k}+\\cos^2 x}}\\,dx = \\int_{{-1}}^{{1}} \\frac{{du}}{{{k}+u^2}}")),
-        show("$u=\\tan\\theta$ の形で置換すると", tex(&inner)),
-        show("よって", format!("I = {}", tex(&value))),
+        show(
+            "$x=\\pi-t$ とおくと $\\sin(\\pi-t)=\\sin t$、$\\cos^2(\\pi-t)=\\cos^2 t$ なので",
+            format!("I = {}\\int_0^{{\\pi}} \\frac{{(\\pi-t)\\sin t}}{{{k}+\\cos^2 t}}\\,dt = {}\\pi\\int_0^{{\\pi}} \\frac{{\\sin t}}{{{k}+\\cos^2 t}}\\,dt - I", coef(&num(c)), coef(&num(c))),
+        ),
+        show("移項すると $x$ が外れる", format!("2I = {}\\pi\\int_0^{{\\pi}} \\frac{{\\sin x}}{{{k}+\\cos^2 x}}\\,dx", coef(&num(c)))),
+        show("$u=\\cos x$ とおくと $du=-\\sin x\\,dx$、$u$ は $1$ から $-1$ まで", format!("\\int_0^{{\\pi}} \\frac{{\\sin x}}{{{k}+\\cos^2 x}}\\,dx = \\int_{{-1}}^{{1}} \\frac{{du}}{{{k}+u^2}}")),
+        show(
+            if k == 1 { "$u=\\tan\\theta$ とおくと $\\theta$ は $-\\frac{\\pi}{4}$ から $\\frac{\\pi}{4}$ まで".to_string() } else { format!("$u=\\sqrt{{{k}}}\\tan\\theta$ とおく") },
+            if k == 1 { format!("\\int_{{-1}}^{{1}} \\frac{{du}}{{1+u^2}} = \\int_{{-\\frac{{\\pi}}{{4}}}}^{{\\frac{{\\pi}}{{4}}}} d\\theta = {}", tex(&inner)) } else { tex(&inner) },
+        ),
+        show("よって", format!("2I = {}\\pi\\cdot{} \\quad\\text{{より}}\\quad I = {}", coef(&num(c)), tex(&inner), tex(&value))),
     ];
     Ok(definite(f, zero(), pi(), value, steps))
 }
@@ -217,9 +227,10 @@ fn king_log_rational(p: &Params) -> Result<Built, String> {
     let f = num(c) * ln(lin(1, 1)) / add(vec![powi(x(), 2), one()]);
     let value = simp(nq(q(c, 8)) * pi() * ln(num(2)));
     let steps = vec![
-        show("$x=\\tan\\theta$ とおくと $\\frac{dx}{1+x^2}=d\\theta$", format!("{} = {}\\int_0^{{\\frac{{\\pi}}{{4}}}} \\log(1+\\tan\\theta)\\,d\\theta", integral_tex(&f, &zero(), &one(), "x"), if c == 1 { String::new() } else { c.to_string() })),
-        say("$\\theta=\\frac{\\pi}{4}-t$ とおくと $1+\\tan\\left(\\frac{\\pi}{4}-t\\right)=\\frac{2}{1+\\tan t}$。もとの式と足して $\\log 2$ だけが残る。"),
-        show("よって", tex(&value)),
+        show("$x=\\tan\\theta$ とおくと $\\frac{dx}{1+x^2}=d\\theta$、$\\theta$ は $0$ から $\\frac{\\pi}{4}$ まで", format!("{} = {}J,\\quad J=\\int_0^{{\\frac{{\\pi}}{{4}}}} \\log(1+\\tan\\theta)\\,d\\theta", integral_tex(&f, &zero(), &one(), "x"), if c == 1 { String::new() } else { c.to_string() })),
+        show("$\\theta=\\frac{\\pi}{4}-t$ とおくと、加法定理から", "1+\\tan\\left(\\frac{\\pi}{4}-t\\right) = 1+\\frac{1-\\tan t}{1+\\tan t} = \\frac{2}{1+\\tan t}".to_string()),
+        show("したがって", "J = \\int_0^{\\frac{\\pi}{4}} \\left(\\log 2-\\log(1+\\tan t)\\right)dt = \\frac{\\pi}{4}\\log 2 - J \\quad\\text{より}\\quad J = \\frac{\\pi\\log 2}{8}".to_string()),
+        show("よって", format!("{} = {}", integral_tex(&f, &zero(), &one(), "x"), tex(&value))),
     ];
     Ok(definite(f, zero(), one(), value, steps))
 }
