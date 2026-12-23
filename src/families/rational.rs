@@ -11,11 +11,9 @@ pub fn defs() -> Vec<Def> {
         def("partial_fraction_linear", "cancel_exception", || grid(&[("r", range(-3, 3)), ("s", range(-3, 3)), ("k", vec![1, 2])]).into_iter().filter(|p| p.i("r") != p.i("s")).collect(), || params(&[("r", 1), ("s", -1), ("k", 1)]), cancel_exception),
         def("partial_fraction_linear", "two_factors", || grid(&[("r", range(-3, 3)), ("s", range(-3, 3)), ("c", vec![1, 2, 3])]).into_iter().filter(|p| p.i("r") > p.i("s")).collect(), || params(&[("r", 1), ("s", -2), ("c", 1)]), two_factors),
         def("partial_fraction_linear", "linear_numerator", || grid(&[("r", range(-2, 3)), ("s", range(-3, 2)), ("a", vec![1, 2]), ("b", range(-5, 5))]).into_iter().filter(|p| p.i("r") > p.i("s") && p.i("a") * p.i("r") + p.i("b") != 0 && p.i("a") * p.i("s") + p.i("b") != 0).collect(), || params(&[("r", 1), ("s", -2), ("a", 1), ("b", 5)]), linear_numerator),
-        def("partial_fraction_linear", "definite", || grid(&[("k", vec![1, 2]), ("dl", vec![1, 2]), ("w", vec![1, 2])]), || params(&[("k", 1), ("dl", 1), ("w", 1)]), pf_definite),
         def("partial_fraction_linear", "three_factors", || grid(&[("r", range(-2, 2)), ("s", range(-2, 2)), ("u", range(-2, 2)), ("c", vec![1, 2])]).into_iter().filter(|p| p.i("r") < p.i("s") && p.i("s") < p.i("u") && [p.i("r"), p.i("s"), p.i("u")].contains(&0)).collect(), || params(&[("r", -1), ("s", 0), ("u", 1), ("c", 1)]), three_factors),
         def("partial_fraction_linear", "division_then_fraction", || grid(&[("r", range(-1, 3)), ("s", range(-1, 3)), ("e", vec![0, 1, -1])]).into_iter().filter(|p| p.i("r") < p.i("s")).collect(), || params(&[("r", 1), ("s", 2), ("e", 0)]), division_then_fraction),
         def("partial_fraction_repeated", "squared_linear", || grid(&[("r", range(-2, 2)), ("s", range(-2, 2)), ("c", vec![1, 2])]).into_iter().filter(|p| p.i("r") != p.i("s")).collect(), || params(&[("r", 0), ("s", 1), ("c", 1)]), squared_linear),
-        def("partial_fraction_repeated", "definite_repeated", || grid(&[("k", vec![1, 2]), ("l", vec![1, 2]), ("w", vec![1, 2])]), || params(&[("k", 1), ("l", 1), ("w", 1)]), definite_repeated),
         def("rational_quadratic_factor", "linear_quadratic", || grid(&[("r", vec![1, 2, 3]), ("a", vec![1, 2]), ("k", vec![1, 2])]), || params(&[("r", 1), ("a", 1), ("k", 1)]), linear_quadratic),
         def("rational_quadratic_factor", "cubic_sum", || grid(&[("k", vec![1, 2]), ("u", vec![1, 2]), ("c", vec![1, 3])]), || params(&[("k", 1), ("u", 1), ("c", 1)]), cubic_sum),
         def("rational_quadratic_factor", "quartic", || grid(&[("kind", vec![0, 1]), ("c", vec![1, 2])]), || params(&[("kind", 0), ("c", 1)]), quartic),
@@ -135,19 +133,6 @@ fn linear_numerator(p: &Params) -> Result<Built, String> {
     Ok(pf_built(f, &[r, s], &coefs, None, lead))
 }
 
-fn pf_definite(p: &Params) -> Result<Built, String> {
-    let (k, dl, w) = (p.i("k"), p.i("dl"), p.i("w"));
-    let (lo, hi) = (k + dl, k + dl + w);
-    let f = recip(add(vec![powi(x(), 2), num(-k * k)]));
-    let big = nq(q(1, 2 * k)) * add(vec![ln(lin(1, -k)), -ln(lin(1, k))]);
-    let (bracket, value) = eval_bracket(&big, 'x', &num(lo), &num(hi));
-    let steps = vec![
-        show("部分分数に分ける", format!("{} = \\frac{{1}}{{{}}}\\left(\\frac{{1}}{{x-{k}}}-\\frac{{1}}{{x+{k}}}\\right)", tex(&f), 2 * k)),
-        show(format!("区間では $x>{k}$ なので絶対値は不要"), format!("{} = {} = {}", integral_tex(&f, &num(lo), &num(hi), "x"), bracket, tex(&tidy(&value)))),
-    ];
-    Ok(definite(f, num(lo), num(hi), value, steps))
-}
-
 fn three_factors(p: &Params) -> Result<Built, String> {
     let (r, s, u, c) = (p.i("r"), p.i("s"), p.i("u"), p.i("c"));
     let mut roots = vec![r, s, u];
@@ -185,21 +170,6 @@ fn squared_linear(p: &Params) -> Result<Built, String> {
         say("log をまとめる。"),
     ];
     Ok(indefinite(f, steps, raw, fin, &points(away(&[r, s]))))
-}
-
-fn definite_repeated(p: &Params) -> Result<Built, String> {
-    let (k, l, w) = (p.i("k"), p.i("l"), p.i("w"));
-    let (lo, hi) = (num(l), num(l + w));
-    let f = recip(powi(x(), 2) * lin(1, k));
-    let (a, c) = (q(1, k * k), q(1, k));
-    let decomposition = add(vec![nq(a) / lin(1, k), nq(-a) / x(), nq(c) / powi(x(), 2)]);
-    let big = add(vec![nq(a) * ln(lin(1, k)), nq(-a) * ln(x()), nq(-c) / x()]);
-    let (bracket, value) = eval_bracket(&big, 'x', &lo, &hi);
-    let steps = vec![
-        show("部分分数に分ける", format!("{} = {}", tex(&f), tex(&decomposition))),
-        show("区間では $x>0$ なので絶対値は不要", format!("{} = {} = {}", integral_tex(&f, &lo, &hi, "x"), bracket, tex(&tidy(&value)))),
-    ];
-    Ok(definite(f, lo, hi, value, steps))
 }
 
 fn linear_quadratic(p: &Params) -> Result<Built, String> {

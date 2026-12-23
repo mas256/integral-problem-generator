@@ -45,14 +45,13 @@ def distinct(claims):
 
 
 def write_proofs(entries, jobs):
-    """[(name, claim)], [(source, error)], {name: problem id} for the claims that have proofs"""
+    """[(name, claim)], [(source, error)], {name: problem id} for every claim of the problems"""
     work, owner = [], {}
     for e in entries:
         for c in distinct(e["claims"]):
-            if c["type"] in lp.COVERED:
-                name = f"p{len(work)}"
-                work.append((name, c))
-                owner[name] = e["problem"]["id"]
+            name = f"p{len(work)}"
+            work.append((name, c))
+            owner[name] = e["problem"]["id"]
     with multiprocessing.Pool(jobs) as pool: built = pool.map(lp.build, work, chunksize=1)
     return work, built, owner
 
@@ -72,10 +71,8 @@ def lean_records(entries, work, built, owner):
     out = {}
     for e in entries:
         i = e["problem"]["id"]
-        rest = sorted(c["type"] for c in distinct(e["claims"]) if c["type"] not in lp.COVERED)
-        # "partly": some claims are proved; the others have the finite check only
-        status = "proved" if not rest else "partly-proved" if theorems[i] else "not-covered"
-        out[i] = {"status": status, "theorems": theorems[i], "finite_check_only": rest}
+        assert all(c["type"] in lp.COVERED for c in e["claims"]), i
+        out[i] = {"status": "proved", "theorems": theorems[i]}
     return out
 
 

@@ -15,12 +15,6 @@ fn claim_json(c: &Claim) -> Value {
     match c {
         Claim::Anti { f, big_f, v, points } => json!({"type": "anti", "f": sympy(f), "F": sympy(big_f), "v": v.to_string(), "points": points}),
         Claim::Def { f, v, a, b, value } => json!({"type": "def", "f": sympy(f), "v": v.to_string(), "a": sympy(a), "b": sympy(b), "value": sympy(value)}),
-        Claim::Val { expr, value } => json!({"type": "val", "expr": sympy(expr), "value": sympy(value)}),
-        Claim::Same { lhs, rhs, v, points } => json!({"type": "same", "lhs": sympy(lhs), "rhs": sympy(rhs), "v": v.to_string(), "points": points}),
-        Claim::Riemann { summand, value, exp } => json!({"type": "riemann", "summand": sympy(summand), "value": sympy(value), "exp": exp}),
-        Claim::PointLimit { expr, v, at, value } => json!({"type": "point_limit", "expr": sympy(expr), "v": v.to_string(), "at": at, "value": sympy(value)}),
-        Claim::Quadrature { f, a, b, n, simpson, value, error } => json!({"type": "quadrature", "f": sympy(f), "a": a.to_string(), "b": b.to_string(), "n": n, "simpson": simpson, "value": sympy(value), "error": error}),
-        Claim::Ode { solution, equation, points, x0, y0 } => json!({"type": "ode", "solution": sympy(solution), "equation": sympy(equation), "points": points, "x0": sympy(x0), "y0": sympy(y0)}),
     }
 }
 

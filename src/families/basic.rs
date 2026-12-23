@@ -16,12 +16,6 @@ pub fn defs() -> Vec<Def> {
         def("linear_inner", "exp_linear", || grid(&[("a", vec![2, 3, 4, -1, -2]), ("b", range(-3, 3))]), || params(&[("a", 3), ("b", -1)]), exp_linear),
         def("linear_inner", "trig_linear", || grid(&[("cos", vec![0, 1]), ("a", range(1, 4)), ("k", vec![2, 3, 4, -2, -4])]), || params(&[("cos", 0), ("a", 2), ("k", 4)]), trig_linear),
         def("linear_inner", "log_linear", || grid(&[("a", vec![2, 3, 4, -1, -2]), ("b", vec![1, 3, 5, -1, -3])]), || params(&[("a", 2), ("b", 3)]), log_linear),
-        def("definite_basic", "polynomial", || grid(&[("a", vec![1, -1, 2, 3]), ("b", range(-3, 3)), ("c", range(-2, 2)), ("l", vec![-1, 0, 1]), ("u", vec![1, 2, 3])]).into_iter().filter(|p| p.i("u") > p.i("l")).collect(), || params(&[("a", 1), ("b", -1), ("c", 0), ("l", 0), ("u", 2)]), definite_polynomial),
-        def("definite_basic", "trig", || grid(&[("cos", vec![0, 1]), ("a", vec![1, 2, 3]), ("l", vec![0, 2, 3]), ("u", vec![4, 6, 8, 12])]), || params(&[("cos", 1), ("a", 1), ("l", 0), ("u", 6)]), definite_trig),
-        def("definite_basic", "reversed_bounds", || grid(&[("c", vec![1, 2, 3]), ("m", vec![1, 2, 3]), ("l", vec![1, 2, 3]), ("u", vec![0, -1])]), || params(&[("c", 1), ("m", 2), ("l", 2), ("u", 0)]), reversed_bounds),
-        def("definite_basic", "one_sixth", || grid(&[("k", vec![1, -1, 2, 3]), ("al", range(-3, 2)), ("w", range(1, 4))]), || params(&[("k", 1), ("al", -1), ("w", 3)]), one_sixth),
-        def("definite_basic", "one_twelfth", || grid(&[("al", range(-3, 2)), ("w", range(1, 3))]), || params(&[("al", -1), ("w", 3)]), one_twelfth),
-        def("definite_basic", "exp_log", || grid(&[("a", vec![1, 2, 3]), ("b", vec![0, 1, 2]), ("m", vec![1, 2])]), || params(&[("a", 1), ("b", 1), ("m", 1)]), exp_log),
         def("expand_divide", "root_expand", || grid(&[("c", vec![1, 2, 3, -1])]), || params(&[("c", 1)]), root_expand),
         def("expand_divide", "exp_split", || grid(&[("m", vec![2, 3]), ("c", vec![1, 2, -1, 3])]), || params(&[("m", 2), ("c", 1)]), exp_split),
         def("expand_divide", "tan_square", || grid(&[("a", vec![1, 2, 3]), ("b", vec![0, 1, 2])]), || params(&[("a", 1), ("b", 0)]), tan_square),
@@ -159,66 +153,6 @@ pub fn bracket_steps(f: &Expr, big: &Expr, a: &Expr, b: &Expr) -> (Vec<Step>, Ex
         vec![show("原始関数を求めて代入する", format!("{} = {} = {}", integral_tex(f, a, b, "x"), bracket, tex(&value)))],
         value,
     )
-}
-
-fn definite_polynomial(p: &Params) -> Result<Built, String> {
-    let (a, b, c) = (p.q("a"), p.q("b"), p.q("c"));
-    let f = poly(&[(a, 2), (b, 1), (c, 0)]);
-    let big = poly(&[(a / qi(3), 3), (b / qi(2), 2), (c, 1)]);
-    let (lo, hi) = (p.e("l"), p.e("u"));
-    let (steps, value) = bracket_steps(&f, &big, &lo, &hi);
-    Ok(definite(f, lo, hi, value, steps))
-}
-
-fn definite_trig(p: &Params) -> Result<Built, String> {
-    let (use_cos, a) = (p.i("cos") == 1, p.e("a"));
-    let (lo, hi) = (pik(p.i("l")), pik(p.i("u")));
-    let (f, big) = if use_cos { (a.clone() * cos(x()), a * sin(x())) } else { (a.clone() * sin(x()), -(a * cos(x()))) };
-    let (steps, value) = bracket_steps(&f, &big, &lo, &hi);
-    Ok(definite(f, lo, hi, value, steps))
-}
-
-fn reversed_bounds(p: &Params) -> Result<Built, String> {
-    let (c, m) = (p.q("c"), p.i("m"));
-    let f = nq(c) * powi(x(), m);
-    let big = nq(c / qi(m + 1)) * powi(x(), m + 1);
-    let (lo, hi) = (p.e("l"), p.e("u"));
-    let (mut steps, value) = bracket_steps(&f, &big, &lo, &hi);
-    steps.insert(0, say("上端が下端より小さくても、原始関数に上端・下端の順に代入する式はそのまま使える。"));
-    Ok(definite(f, lo, hi, value, steps))
-}
-
-fn one_sixth(p: &Params) -> Result<Built, String> {
-    let (k, al, w) = (p.i("k"), p.i("al"), p.i("w"));
-    let be = al + w;
-    let f = num(k) * lin(1, -al) * lin(1, -be);
-    let value = nq(q(-k * w * w * w, 6));
-    let steps = vec![
-        show("$\\int_\\alpha^\\beta (x-\\alpha)(x-\\beta)\\,dx=-\\frac{(\\beta-\\alpha)^3}{6}$ を使う", format!("\\alpha={al},\\ \\beta={be}")),
-        show("よって", format!("{} = {}", integral_tex(&f, &num(al), &num(be), "x"), tex(&value))),
-    ];
-    Ok(definite(f, num(al), num(be), value, steps))
-}
-
-fn one_twelfth(p: &Params) -> Result<Built, String> {
-    let (al, w) = (p.i("al"), p.i("w"));
-    let be = al + w;
-    let f = powi(lin(1, -al), 2) * lin(1, -be);
-    let value = nq(q(-w * w * w * w, 12));
-    let steps = vec![
-        show("$\\int_\\alpha^\\beta (x-\\alpha)^2(x-\\beta)\\,dx=-\\frac{(\\beta-\\alpha)^4}{12}$ を使う", format!("\\alpha={al},\\ \\beta={be}")),
-        show("よって", format!("{} = {}", integral_tex(&f, &num(al), &num(be), "x"), tex(&value))),
-    ];
-    Ok(definite(f, num(al), num(be), value, steps))
-}
-
-fn exp_log(p: &Params) -> Result<Built, String> {
-    let (a, b, m) = (p.e("a"), p.e("b"), p.i("m"));
-    let f = add(vec![a.clone() / x(), b.clone()]);
-    let big = add(vec![a * ln(x()), b * x()]);
-    let (lo, hi) = (one(), exp(num(m)));
-    let (steps, value) = bracket_steps(&f, &big, &lo, &hi);
-    Ok(definite(f, lo, hi, value, steps))
 }
 
 fn root_expand(p: &Params) -> Result<Built, String> {

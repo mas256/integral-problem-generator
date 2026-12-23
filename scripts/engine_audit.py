@@ -131,65 +131,6 @@ def check(c: dict) -> str | None:
         got, want = ev(integral, {}), ev(parse(c["value"]), {})
         if not close(got, want, mp.mpf("1e-8")):
             return f"integral {got} != {want}"
-    elif kind == "val":
-        got, want = ev(parse(c["expr"]), {}), ev(parse(c["value"]), {})
-        if not close(got, want, mp.mpf("1e-8")):
-            return f"value {got} != {want}"
-    elif kind == "same":
-        lhs, rhs = parse(c["lhs"]), parse(c["rhs"])
-        for pt in c["points"]:
-            env = {c["v"]: mp.mpf(pt)}
-            if not close(ev(lhs, env), ev(rhs, env), mp.mpf("1e-8")):
-                return f"sides differ at {pt}"
-    elif kind == "riemann":
-        s = parse(c["summand"])
-        fn = sp.lambdify((NAMES["k"], NAMES["n"]), s, "math")
-
-        def total(n: int) -> float:
-            return sum(fn(k, n) for k in range(1, n + 1))
-
-        n = 4000
-        est = 2 * total(2 * n) - total(n)  # Richardson: the error is c/n + O(1/n²)
-        if c["exp"]:
-            est = mp.exp(est)
-        want = ev(parse(c["value"]), {})
-        if not close(mp.mpf(est), want, mp.mpf("1e-5")):
-            return f"sum {est} != {want}"
-    elif kind == "point_limit":
-        e = parse(c["expr"])
-        at = mp.mpf(c["at"])
-        want = ev(parse(c["value"]), {})
-        for side in (-1, 1):
-            h = side * mp.mpf("1e-4")
-            g = lambda s: ev(e, {c["v"]: at + s})  # noqa: E731
-            est = 2 * g(h / 2) - g(h)
-            if not close(est, want, mp.mpf("1e-6")):
-                return f"limit {est} != {want}"
-    elif kind == "quadrature":
-        f = parse(c["f"])
-        x = NAMES["x"]
-        a, b, n = sp.Rational(c["a"]), sp.Rational(c["b"]), c["n"]
-        h = (b - a) / n
-        ys = [f.subs(x, a + i * h) for i in range(n + 1)]
-        if c["simpson"]:
-            w = [1 if i in (0, n) else (4 if i % 2 else 2) for i in range(n + 1)]
-            approx = h / 3 * sum(wi * yi for wi, yi in zip(w, ys))
-        else:
-            w = [1 if i in (0, n) else 2 for i in range(n + 1)]
-            approx = h / 2 * sum(wi * yi for wi, yi in zip(w, ys))
-        got = sp.integrate(f, (x, a, b)) - approx if c["error"] else approx
-        if sp.simplify(got - parse(c["value"])) != 0:
-            return f"rule gives {got}, answer {c['value']}"
-    elif kind == "ode":
-        y = parse(c["solution"])
-        x = NAMES["x"]
-        eq = parse(c["equation"]).subs({NAMES["f"]: y, NAMES["p"]: sp.diff(y, x)})
-        for pt in c["points"]:
-            r = ev(eq, {"x": mp.mpf(pt)})
-            if abs(r) > mp.mpf("1e-12") * max(1, abs(ev(y, {"x": mp.mpf(pt)}))):
-                return f"residual {r} at {pt}"
-        if not close(ev(y, {"x": ev(parse(c["x0"]), {})}), ev(parse(c["y0"]), {})):
-            return "initial value"
     else:
         return f"unknown claim {kind}"
     return None
@@ -207,17 +148,17 @@ def compare_example(engine: dict, ex: dict) -> str | None:
 
     def main_value():
         for c in claims:
-            if c["type"] in ("def", "val", "riemann", "point_limit", "quadrature"):
+            if c["type"] == "def":
                 return ev(parse(c["value"]), {})
         return None
 
-    if kind in ("definite", "value", "limit", "point_limit", "quadrature"):
+    if kind == "definite":
         got = main_value()
         want = ev(parse(ex["value"]), {})
         if got is None or not close(got, want, mp.mpf("1e-8")):
             return f"value {got} != registry {want}"
         c = next((c for c in claims if c["type"] == "def"), None)
-        if kind == "definite" and c is not None:
+        if c is not None:
             for pt in (0.37, 0.61, 0.83):
                 lo, hi = ev(parse(ex["lower"]), {}), ev(parse(ex["upper"]), {})
                 s = lo + (hi - lo) * mp.mpf(pt)
@@ -229,25 +170,6 @@ def compare_example(engine: dict, ex: dict) -> str | None:
             env = {"x": mp.mpf(pt)}
             if not close(ev(parse(c["f"]), env), ev(parse(ex["integrand"]), env)):
                 return f"integrand differs at {pt}"
-    elif kind in ("identity", "ode"):
-        target = parse(ex["lhs"] if kind == "identity" else ex["solution"])
-        mine = None
-        for c in claims:
-            if c["type"] == "anti":
-                mine = parse(c["f"])
-            elif c["type"] == "ode":
-                mine = parse(c["solution"])
-            elif c["type"] == "same" and mine is None:
-                lhs = parse(c["lhs"])
-                mine = lhs if not lhs.has(sp.Integral) else parse(c["rhs"])
-        if mine is None:
-            return "no comparable claim"
-        sym = list(target.free_symbols)
-        var = "x" if NAMES["x"] in target.free_symbols or not sym else sym[0].name
-        for pt in ex.get("samples", [0.3, 0.9, 1.4]):
-            env = {var: mp.mpf(pt), "x": mp.mpf(pt), "a": mp.mpf(pt)}
-            if not close(ev(mine, env), ev(target, env), mp.mpf("1e-8")):
-                return f"function differs at {pt}"
     return None
 
 

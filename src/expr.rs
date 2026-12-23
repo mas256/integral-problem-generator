@@ -961,7 +961,9 @@ fn tex_mul(xs: &[Expr]) -> String {
     }
     if bottom.is_empty() {
         // \frac{c x^2}{d} for one plain factor, else \frac{c}{d}(...)
-        let plain = (top.len() == 1 && !matches!(factors[0], Add(_))) || (!factors.iter().any(|f| matches!(f, Add(_))) && !factors.iter().any(|f| f.has_any_var()));
+        // (a fraction inside a log would become tiny on top of another fraction)
+        let tall = factors.iter().any(|f| matches!(f, F(Fun::Log, _)) && tex(f).contains("\\frac"));
+        let plain = !tall && ((top.len() == 1 && !matches!(factors[0], Add(_))) || (!factors.iter().any(|f| matches!(f, Add(_))) && !factors.iter().any(|f| f.has_any_var())));
         if plain {
             let numer = if cn == 1 { top.join(" ") } else { format!("{} {}", cn, top.join(" ")) };
             return format!("{}\\frac{{{}}}{{{}}}", sign, numer, cd);

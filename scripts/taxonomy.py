@@ -10,11 +10,10 @@ variants and levels. This script checks that:
   cost, and the combo bonus of any operation used with another operation of
   weight >= combination.partner_min_weight. The main route must score lowest;
   alternatives (別解) are shown but never lower the level;
-- inverse trig functions appear in an integrand only as f^{-1}(x) alone, and
-  never in an answer;
-- the word "arc" (arcsin, arctan, ...) appears nowhere in the rendered list,
-  the README or the docs; an inverse function in an integrand is introduced
-  in the statement as f^{-1}(x);
+- no integrand and no answer uses an inverse trig function, and the word "arc"
+  (arcsin, arctan, ...) appears nowhere in the rendered list, the README or
+  the docs;
+- a problem is only the integral: an example has no statement of its own;
 - trig functions are sin, cos and tan only: no example uses the names of their
   reciprocals or of the hyperbolic functions (those are written with e^x), and
   neither do the rendered list, the README or the docs;
@@ -26,9 +25,7 @@ variants and levels. This script checks that:
 - every example's stated answer is right: an antiderivative's derivative
   matches the integrand at sample points (so does the unsimplified
   raw_antiderivative, which may differ only by a constant), and definite integrals and
-  values match by high-precision numerical integration; limits of integrals,
-  quadrature sums (trapezoid, Simpson) and solutions of differential
-  equations are checked the same way.
+  values match by high-precision numerical integration.
 
 Usage:
   python3 scripts/taxonomy.py            # check, then write docs/taxonomy.md
@@ -51,10 +48,6 @@ FORBIDDEN_WORDS = [
     (re.compile(r"(?<![a-z])(sec|csc|cosec|cot|sinh|cosh|tanh)(?![a-z])|セカント|コセカント|コタンジェント", re.IGNORECASE),
      "use sin, cos and tan only, and write the hyperbolic functions with e^x"),
 ]
-POINT_LIMIT_STEP = "1/10**8"
-POINT_LIMIT_TOLERANCE = 1e-6
-LIMIT_TERMS = 4000
-LIMIT_TOLERANCE = 1e-3
 TOLERANCE = 1e-18
 
 
@@ -162,24 +155,9 @@ def example_errors(data):
     inverse_trig = (sp.atan, sp.asin, sp.acos)
     forbidden_functions = (sp.sec, sp.csc, sp.cot, sp.acot, sp.asec, sp.acsc,
                            sp.sinh, sp.cosh, sp.tanh, sp.coth, sp.asinh, sp.acosh, sp.atanh)
-    f_, fp_ = sp.symbols("f fp")
-    expression_keys = ("integrand", "antiderivative", "raw_antiderivative", "value", "expression", "lhs", "rhs", "summand", "solution", "equation")
-
-    def integrals(ex):
-        """(integrand, lower, upper) of every integral in an example; bounds are None if indefinite."""
-        if ex["type"] == "indefinite":
-            yield parse(ex["integrand"]), None, None
-        elif ex["type"] in ("definite", "quadrature"):
-            yield parse(ex["integrand"]), parse(ex["lower"]), parse(ex["upper"])
-        for key in ("expression", "lhs", "rhs"):
-            if key in ex:
-                for node in parse(ex[key]).atoms(sp.Integral):
-                    (var, lower, upper), = node.limits
-                    yield node.function.subs(var, x), lower, upper
+    expression_keys = ("integrand", "antiderivative", "raw_antiderivative", "value")
 
     def improper(integrand, lower, upper):
-        if lower is None or (lower.free_symbols | upper.free_symbols):
-            return False
         if not (lower.is_finite and upper.is_finite):
             return True
         f = sp.lambdify(x, integrand, "mpmath")
@@ -192,10 +170,6 @@ def example_errors(data):
                 return True
         return False
 
-    def inverse_trig_alone(expr):
-        """f^{-1}(x) alone, its argument at most linear in x."""
-        return isinstance(expr, inverse_trig) and sp.Poly(expr.args[0], x).degree() <= 1
-
     errors = []
     for family in data["families"]:
         for variant in family["variants"]:
@@ -203,18 +177,14 @@ def example_errors(data):
             ex = variant["example"]
             try:
                 for key in expression_keys:
-                    if key in ex and sp.sympify(ex[key], locals={**names, "f": f_, "fp": fp_}).has(*forbidden_functions):
+                    if key in ex and parse(ex[key]).has(*forbidden_functions):
                         errors.append(f"{name}: {key} uses a function other than sin, cos, tan (write 1/cos x, or e^x for the hyperbolic ones): {ex[key]}")
-                for integrand, lower, upper in integrals(ex):
-                    if integrand.has(*inverse_trig) and not inverse_trig_alone(integrand):
-                        errors.append(f"{name}: an inverse trig function in the integrand must stand alone, got {integrand}")
-                    if improper(integrand, lower, upper):
-                        errors.append(f"{name}: improper integral of {integrand} on [{lower}, {upper}]")
-                if any(i.has(*inverse_trig) for i, _, _ in integrals(ex)) and "の逆関数を $f^{-1}(x)$ とする" not in ex.get("statement", ""):
-                    errors.append(f"{name}: introduce the inverse function as f^{{-1}}(x) in the statement")
-                for key in ("antiderivative", "raw_antiderivative", "value", "rhs"):
-                    if key in ex and key != "rhs" and parse(ex[key]).has(*inverse_trig):
-                        errors.append(f"{name}: the answer {ex[key]} contains an inverse trig function")
+                    if key in ex and parse(ex[key]).has(*inverse_trig):
+                        errors.append(f"{name}: {key} contains an inverse trig function: {ex[key]}")
+                if "statement" in ex:
+                    errors.append(f"{name}: the problem is only the integral; put guidance in the hint")
+                if ex["type"] == "definite" and improper(parse(ex["integrand"]), parse(ex["lower"]), parse(ex["upper"])):
+                    errors.append(f"{name}: improper integral of {ex['integrand']} on [{ex['lower']}, {ex['upper']}]")
                 if ex["type"] == "indefinite":
                     f = sp.lambdify(x, parse(ex["integrand"]), "mpmath")
                     for key in ("raw_antiderivative", "antiderivative"):
@@ -244,65 +214,6 @@ def example_errors(data):
                     numeric = mpmath.quad(f, points)
                     if not close(numeric, evaluate(value)):
                         errors.append(f"{name}: integral {mpmath.nstr(numeric, 20)} differs from {ex['value']}")
-                elif ex["type"] == "limit":
-                    n_, k_ = sp.symbols("n k", positive=True, integer=True)
-                    term = sp.lambdify((k_, n_), sp.sympify(ex["summand"], locals={**names, "n": n_, "k": k_}), "mpmath")
-                    total = mpmath.fsum(term(mpmath.mpf(k), mpmath.mpf(LIMIT_TERMS)) for k in range(1, LIMIT_TERMS + 1))
-                    if ex.get("outer") == "exp":
-                        total = mpmath.exp(total)
-                    target = evaluate(parse(ex["value"]))
-                    if abs(total - target) > LIMIT_TOLERANCE * max(1, abs(target)):
-                        errors.append(f"{name}: the sum at n={LIMIT_TERMS} is {mpmath.nstr(total, 10)}, far from {ex['value']}")
-                elif ex["type"] == "value":
-                    expression = parse(ex["expression"])
-                    if expression.has(sp.Abs):
-                        expression = expression.doit()  # quadrature loses digits at |.| kinks
-                    numeric = evaluate(expression)
-                    if not close(numeric, evaluate(parse(ex["value"]))):
-                        errors.append(f"{name}: {ex['expression']} = {numeric} differs from {ex['value']}")
-                elif ex["type"] == "identity":
-                    lhs, rhs = parse(ex["lhs"]), parse(ex["rhs"])
-                    for point in ex["samples"]:
-                        exact = sp.Rational(str(point))
-                        left = evaluate(lhs.subs(x, exact).doit())
-                        right = evaluate(rhs.subs(x, exact).doit())
-                        if not close(left, right):
-                            errors.append(f"{name}: at x={point}, {left} differs from {right}")
-                elif ex["type"] == "point_limit":
-                    expression, at = parse(ex["expression"]), parse(ex["at"])
-                    target = evaluate(parse(ex["value"]))
-                    for side in (1, -1):
-                        near = evaluate(expression.subs(x, at + side * sp.sympify(POINT_LIMIT_STEP)).doit())
-                        if abs(complex(near) - complex(target)) > POINT_LIMIT_TOLERANCE * max(1, abs(complex(target))):
-                            errors.append(f"{name}: near x={ex['at']} the expression is {near}, far from {ex['value']}")
-                elif ex["type"] == "quadrature":
-                    integrand = parse(ex["integrand"])
-                    lower, upper, n = parse(ex["lower"]), parse(ex["upper"]), ex["n"]
-                    h = (upper - lower) / n
-                    ys = [integrand.subs(x, lower + i * h) for i in range(n + 1)]
-                    if ex["rule"] == "trapezoid":
-                        approx = h / 2 * (ys[0] + 2 * sum(ys[1:-1]) + ys[-1])
-                    elif ex["rule"] == "simpson" and n % 2 == 0:
-                        approx = h / 3 * (ys[0] + ys[-1] + sum((4 if i % 2 else 2) * ys[i] for i in range(1, n)))
-                    else:
-                        raise ValueError(f"unknown rule {ex['rule']} with n={n}")
-                    exact = mpmath.quad(sp.lambdify(x, integrand, "mpmath"), [evaluate(lower), evaluate(upper)])
-                    stated = evaluate(parse(ex["value"]))
-                    if not close(exact - evaluate(approx) if ex.get("error") else evaluate(approx), stated):
-                        errors.append(f"{name}: the {ex['rule']} sum is {sp.nsimplify(approx)}, which does not give {ex['value']}")
-                    if ex.get("exact") and not close(exact, evaluate(approx)):
-                        errors.append(f"{name}: the {ex['rule']} sum {approx} is not exact (integral {mpmath.nstr(exact, 20)})")
-                elif ex["type"] == "ode":
-                    solution = parse(ex["solution"])
-                    equation = sp.sympify(ex["equation"], locals={**names, "f": f_, "fp": fp_})
-                    residual = equation.subs({fp_: sp.diff(solution, x), f_: solution})
-                    for point in ex["samples"]:
-                        value = evaluate(residual.subs(x, sp.Rational(str(point))))
-                        if not close(value, 0):
-                            errors.append(f"{name}: the equation is off by {value} at x={point}")
-                    x0, y0 = (parse(v) for v in ex["initial"])
-                    if not close(evaluate(solution.subs(x, x0)), evaluate(y0)):
-                        errors.append(f"{name}: f({ex['initial'][0]}) is not {ex['initial'][1]}")
                 else:
                     errors.append(f"{name}: unknown example type {ex['type']}")
             except Exception as exc:  # report and keep checking the rest
@@ -318,8 +229,7 @@ def example_tex(variant):
     names = {"x": x, "E": sp.E, "pi": sp.pi, "oo": sp.oo}
 
     def tex(text):
-        return (sp.latex(sp.sympify(text, locals=names), ln_notation=False)
-                .replace(r"\operatorname{atan}", r"\arctan").replace(r"\operatorname{asin}", r"\arcsin"))
+        return sp.latex(sp.sympify(text, locals=names), ln_notation=False)
 
     def integrand(text):
         expr = sp.sympify(text, locals=names)
@@ -330,17 +240,11 @@ def example_tex(variant):
         if "raw_antiderivative" in ex:
             final += f"（途中式のまま ${tex(ex['raw_antiderivative'])}$ を最後に整理）"
         return final
-    hint = f"（誘導：{variant['statement_hint']}）" if "statement_hint" in variant else ""
+    hint = f"（ヒント：{variant['hint']}）" if "hint" in variant else ""
     if ex["type"] == "definite":
         formula = f"$\\int_{{{tex(ex['lower'])}}}^{{{tex(ex['upper'])}}} {integrand(ex['integrand'])}\\,dx={tex(ex['value'])}$"
-        return (f"{ex['statement']}（{formula}）" if "statement" in ex else formula) + hint
-    if ex["type"] == "limit":
-        return f"{ex['statement'][:-1]}={tex(ex['value'])}$" + hint
-    if ex["type"] == "ode":
-        return f"{ex['statement']}（答え $f(x)={tex(ex['solution'])}$）" + hint
-    if ex["type"] in ("value", "point_limit", "quadrature"):
-        return f"{ex['statement']}（答え ${tex(ex['value'])}$）" + hint
-    return ex["statement"] + hint
+        return formula + hint
+    raise ValueError(ex["type"])
 
 
 def render(data):
@@ -363,10 +267,11 @@ def render(data):
         f"規則版 `{data['rules_version']}`。{len(data['families'])}系統・{total}細分類（Lv1〜5）と、Lv6の固定問題で扱う{len(data['authored_level6'])}分野。",
         "スコアは主解法に登録した操作の重みの和に、数値コストと組み合わせの加点を足した値です。難易度の区間は漸化式の問題生成（規則版 education-2.0）と同じです。決め方は [difficulty.md](difficulty.md) にあります。",
         "",
+        f"- 範囲：{data['scope_rule']}",
         f"- 組み合わせ：{data['combination']['note']}",
         f"- 逆三角関数：{data['inverse_trig_rule']}",
         f"- 広義積分：{data['improper_rule']}",
-        f"- 誘導：{data['hint_rule']}",
+        f"- 誘導とヒント：{data['hint_rule']}",
         f"- 三角関数：{data['trig_rule']}",
         f"- 書き方：{data['description_rule']}",
         "",
@@ -383,7 +288,7 @@ def render(data):
             levels = sorted(family_levels[family["id"]])
             span = f"{levels[0]}" if len(levels) == 1 else f"{levels[0]}〜{levels[-1]}"
             tiers = sorted({v.get("lean", family["lean"]) for v in family["variants"]})
-            lean = "・".join(tiers) + ("（立式は対象外）" if family.get("setup_outside_lean") else "")
+            lean = "・".join(tiers)
             out.append(f"| {pattern} | `{family['id']}` {family['label']} | {len(family['variants'])} | {span} | {lean} | {family['chapter']} |")
     for band in bands:
         level = band["level"]

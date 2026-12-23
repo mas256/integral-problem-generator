@@ -1,5 +1,4 @@
 //! 部分積分：parts_single, parts_repeated, parts_with_substitution.
-use super::basic::bracket_steps;
 use super::{def, points, Def, ALL, POSITIVE};
 use crate::expr::*;
 use crate::model::*;
@@ -12,13 +11,10 @@ pub fn defs() -> Vec<Def> {
         def("parts_single", "poly_log", || grid(&[("m", vec![1, 2, 3]), ("c", vec![1, 2, 3])]), || params(&[("m", 1), ("c", 1)]), poly_log),
         def("parts_single", "log_over_square", || grid(&[("m", vec![2, 3]), ("c", vec![1, 2])]), || params(&[("m", 2), ("c", 1)]), log_over_square),
         def("parts_single", "x_over_cos_squared", || grid(&[("c", vec![1, 2, 3])]), || params(&[("c", 1)]), x_over_cos_squared),
-        def("parts_single", "definite", || grid(&[("kind", range(0, 6))]), || params(&[("kind", 0)]), parts_definite),
         def("parts_repeated", "quadratic_exp", || grid(&[("c", vec![1, -1, 2]), ("b", vec![0, 1, -2]), ("d", vec![0, 1])]), || params(&[("c", 1), ("b", 0), ("d", 0)]), quadratic_exp),
         def("parts_repeated", "quadratic_trig", || grid(&[("cos", vec![0, 1]), ("c", vec![1, 2]), ("b", vec![0, 1])]), || params(&[("cos", 0), ("c", 1), ("b", 0)]), quadratic_trig),
         def("parts_repeated", "log_square", || grid(&[("n", vec![2, 3]), ("c", vec![1, 2])]), || params(&[("n", 2), ("c", 1)]), log_square),
         def("parts_repeated", "cubic_exp", || grid(&[("c", vec![1, -1]), ("b", vec![0, 1, -3])]), || params(&[("c", -1), ("b", 0)]), cubic_exp),
-        def("parts_with_substitution", "log_linear_definite", || grid(&[("k", vec![1, 2]), ("u", vec![1, 2])]), || params(&[("k", 1), ("u", 1)]), log_linear_definite),
-        def("parts_with_substitution", "log_over_linear_square", || grid(&[("a", vec![1, 2, 3]), ("k", vec![1, 2])]), || params(&[("a", 1), ("k", 1)]), log_over_linear_square),
         def("parts_with_substitution", "odd_power_exp", || grid(&[("a", vec![1, -1, 2])]), || params(&[("a", 1)]), odd_power_exp),
         def("parts_with_substitution", "exp_root", || grid(&[("g", vec![0, 1, 2]), ("a", vec![1, 2])]), || params(&[("g", 0), ("a", 1)]), exp_root),
         def("parts_with_substitution", "log_quadratic_definite", || grid(&[("a", vec![1, 2, 3]), ("k", vec![1, 2])]), || params(&[("a", 1), ("k", 1)]), log_quadratic_definite),
@@ -201,30 +197,6 @@ fn x_over_cos_squared(p: &Params) -> Result<Built, String> {
     Ok(indefinite(f, steps, raw, fin, &points(|v| v.abs() < 1.4)).statement("次の不定積分を求めよ。ただし $-\\frac{\\pi}{2}<x<\\frac{\\pi}{2}$ とする。"))
 }
 
-fn parts_definite(p: &Params) -> Result<Built, String> {
-    let (kind, c, hi) = match p.i("kind") {
-        0 => (1, 1, pi()),
-        1 => (1, 1, pik(6)),
-        2 => (2, 1, pik(6)),
-        3 => (2, 1, pi()),
-        4 => (0, 1, one()),
-        5 => (0, 1, num(2)),
-        _ => (0, -1, one()),
-    };
-    let v = match kind {
-        0 => exp(num(c) * x()),
-        1 => sin(x()),
-        _ => cos(x()),
-    };
-    let f = x() * v;
-    let big = if kind == 0 { exp_form(&x(), c) } else { tabular(&x(), kind, c) };
-    let mut steps = parts_steps(&x(), kind, c, &f, &big);
-    steps.truncate(1);
-    let (bs, value) = bracket_steps(&f, &big, &zero(), &hi);
-    steps.extend(bs);
-    Ok(definite(f, zero(), hi, value, steps))
-}
-
 fn quadratic_exp(p: &Params) -> Result<Built, String> {
     let (c, b, d) = (p.i("c"), p.i("b"), p.i("d"));
     let pol = poly(&[(qi(1), 2), (qi(b), 1), (qi(d), 0)]);
@@ -273,21 +245,6 @@ fn cubic_exp(p: &Params) -> Result<Built, String> {
     let big = exp_form(&pol, c);
     let steps = parts_steps(&pol, 0, c, &f, &big);
     Ok(indefinite(f, steps, big.clone(), big, &points(ALL)))
-}
-
-fn log_linear_definite(p: &Params) -> Result<Built, String> {
-    let (k, u) = (p.i("k"), p.i("u"));
-    let g = lin(1, k);
-    let f = x() * ln(g.clone());
-    let v = rat(1, 2) * add(vec![powi(x(), 2), num(-k * k)]);
-    let big = add(vec![v.clone() * ln(g.clone()), rat(-1, 4) * powi(x(), 2), nq(q(k, 2)) * x()]);
-    let mut steps = vec![show(
-        format!("積分する側を $x$ の原始関数のうち ${}$ と選ぶと、$\\frac{{1}}{{{}}}$ と約分できる", tex(&v), tex(&g)),
-        format!("{} = \\left[{}\\right]_0^{{{u}}} - \\int_0^{{{u}}} \\frac{{x-{k}}}{{2}}\\,dx", integral_tex(&f, &zero(), &num(u), "x"), tex(&(v * ln(g)))),
-    )];
-    let (bs, value) = bracket_steps(&f, &big, &zero(), &num(u));
-    steps.extend(bs);
-    Ok(definite(f, zero(), num(u), value, steps))
 }
 
 fn odd_power_exp(p: &Params) -> Result<Built, String> {
@@ -352,43 +309,3 @@ fn log_quadratic_definite(p: &Params) -> Result<Built, String> {
     Ok(definite(f, zero(), hi.clone(), value, steps).claim(Claim::Def { f: one() / g, v: 'x', a: zero(), b: hi, value: tan_int }))
 }
 
-fn log_over_linear_square(p: &Params) -> Result<Built, String> {
-    // ∫_1^{e^k} log x/(x+a)² dx: (-1/(x+a))' = 1/(x+a)², then 1/(x(x+a)) by partial fractions
-    let (a, k) = (p.i("a"), p.i("k"));
-    let big_e = exp(num(k));
-    let g = add(vec![x(), num(a)]);
-    let f = ln(x()) / powi(g.clone(), 2);
-    let ea = add(vec![big_e.clone(), num(a)]);
-    let first = num(-k) / ea.clone();
-    let second = nq(q(1, a)) * add(vec![num(k), -ln(ea.clone()), ln(num(1 + a))]);
-    let value = add(vec![
-        nq(q(k, a)) * big_e.clone() / ea.clone(),
-        nq(q(1, a)) * ln(num(1 + a) / ea.clone()),
-    ]);
-    let hi = big_e.clone();
-    let ca = if a == 1 {
-        String::new()
-    } else {
-        tex(&rat(1, a))
-    };
-    let steps = vec![
-        show(
-            format!("$\\left(-\\frac{{1}}{{{}}}\\right)'=\\frac{{1}}{{({})^2}}$ を積分する側、$\\log x$ を微分する側にして部分積分する", tex(&g), tex(&g)),
-            format!("{} = \\left[-\\frac{{\\log x}}{{{}}}\\right]_1^{{{}}} + \\int_1^{{{}}} \\frac{{1}}{{x({})}}\\,dx", integral_tex(&f, &one(), &hi, "x"), tex(&g), tex(&hi), tex(&hi), tex(&g)),
-        ),
-        show("第1項は $\\log 1=0$ に注意して", tex(&first)),
-        show(
-            "第2項は部分分数に分ける",
-            format!("\\frac{{1}}{{x({})}} = {}", tex(&g), {
-                let body = format!("\\frac{{1}}{{x}}-\\frac{{1}}{{{}}}", tex(&g));
-                if a == 1 { body } else { format!("{ca}\\left({body}\\right)") }
-            }),
-        ),
-        show(
-            "積分して端点を代入する",
-            format!("{ca}\\left[\\log x-\\log({})\\right]_1^{{{}}} = {}", tex(&g), tex(&hi), tex(&second)),
-        ),
-        show("2つを合わせて整理すると", tex(&value)),
-    ];
-    Ok(definite(f, one(), hi, value, steps))
-}

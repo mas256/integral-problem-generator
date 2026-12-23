@@ -18,7 +18,7 @@ jobs:
       matrix:
         include:
           - name: one claim of every variant
-            command: python3 scripts/lean_proofs.py --types anti,def,val,ode,quadrature --per-variant 1 --chunk 4 --timeout 900
+            command: python3 scripts/lean_proofs.py --types anti,def --per-variant 1 --chunk 4 --timeout 900
           - name: every problem of the bank
             command: python3 scripts/bank.py check --lean --timeout 900
     name: Prove ${{ matrix.name }}

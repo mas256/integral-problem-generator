@@ -4,15 +4,8 @@
 P1: for every antiderivative claim, `HasDerivAt F (f x) x` at every x of the domain.
 P2, P3: for every definite integral, `∫ x in a..b, f x = value`, by an
     antiderivative (found by sympy, checked by Lean), by splitting the interval
-    at the zeros of an absolute value, by a substitution that swaps the end
-    points (King property), or by x = f(t) for the integral of an inverse
-    function.
-P4: for every initial value problem, the solution satisfies the equation at
-    every x, and the initial condition.
-P6: for every trapezoid / Simpson claim, the rational value of the finite sum.
-
-Not covered: identities with a parameter (`same`), limits (`riemann`,
-`point_limit`) and the uniqueness of the solutions.
+    at the zeros of an absolute value, or by a substitution that swaps the end
+    points (King property).
 
 The proof terms follow the structure of F.  The last equality (derivative as
 computed = integrand) is a polynomial identity in atoms (x, sin x, eˣ, √u,
@@ -41,7 +34,7 @@ import sympy as sp
 
 ROOT = Path(__file__).resolve().parent.parent
 LEAN = Path(os.environ.get("INTEGRAL_LEAN_DIR", ROOT / "lean"))
-COVERED = ("anti", "def", "val", "ode", "quadrature")      # the types of claims that have proofs
+COVERED = ("anti", "def")      # the types of claims that have proofs
 ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
 
 
@@ -82,13 +75,13 @@ class _Fun:
 
 
 def _unsupported(*_):
-    raise Unsupported("integral or inverse function")
+    raise Unsupported("integral")
 
 
 NAMES = {
     "Integer": num, "Rational": lambda a, b: num(Fr(a, b)), "pi": E("pi"),
     **{n: _Fun(n) for n in ("sin", "cos", "tan", "exp", "log", "Abs")},
-    "Integral": _unsupported, "InverseOf": _unsupported,
+    "Integral": _unsupported,
 }
 
 
@@ -1483,7 +1476,6 @@ def parse_any(text, var="x"):
 
 
 def lean_int(e):
-    if e.kind == "int" and e.args[0].kind == "inverse": return f"(∫ x in ({lean(e.args[1])})..({lean(e.args[2])}), g x)"
     if e.kind == "int": return f"(∫ x in ({lean(e.args[1])})..({lean(e.args[2])}), {lean(e.args[0])})"
     if e.kind in ("add", "mul"): return f"({lean_int(e.args[0])} {'+' if e.kind == 'add' else '*'} {lean_int(e.args[1])})"
     if e.kind == "pow" and any(isinstance(a, E) and has_int(a) for a in e.args):
@@ -1724,7 +1716,6 @@ def king_block(f, lo, hi, con, name):
 
 def integral_block(node, con, name):
     f, lo, hi = node.args
-    if f.kind == "inverse": return inverse_block(node, con, name)
     if has_int(f) or has_var(lo) or has_var(hi): raise Unsupported("nested integral")
     a, b = numeric(lo), numeric(hi)
     if abs(a - b) < 1e-12: raise Unsupported("empty interval")
@@ -1752,62 +1743,6 @@ def integral_block(node, con, name):
                     f"  {con.certificate(total + p, new)}"]
             total, have = new, last
     return out, total
-
-
-def exact_point(f, value, lo, hi):
-    """t in [lo, hi] with f(t) = value (f increasing)"""
-    a, b = lo, hi
-    for _ in range(200):
-        m = (a + b) / 2
-        if numeric(f, m) < value: a = m
-        else: b = m
-    r = (a + b) / 2
-    for t in [Fr(r).limit_denominator(60)]:
-        if abs(float(t) - r) < 1e-11: return num(t)
-    q = Fr(r / math.pi).limit_denominator(12)
-    if abs(float(q) - r / math.pi) < 1e-11: return num(q) * E("pi")
-    n = round(math.exp(2 * r))
-    if abs(math.log(max(n, 1)) / 2 - r) < 1e-11:
-        q = math.isqrt(n)
-        return E("fun", "log", num(q)) if q * q == n else num(Fr(1, 2)) * E("fun", "log", num(n))
-    raise Unsupported("end point of the inverse function")
-
-
-def inverse_block(node, con, name):
-    """∫ f⁻¹(x) dx by the substitution x = f(t); f⁻¹ is a function g with g(f t) = t"""
-    f, dlo, dhi = node.args[0].args
-    al, be = node.args[1:]
-    p, q = (exact_point(f, numeric(t), numeric(dlo), numeric(dhi)) for t in (al, be))
-    iv = interval(con, p, q)
-    iv.closed = True
-    d, term = iv.diff(f)
-    fp = from_sympy(sp.diff(to_sympy(f), X))
-    eq = equality(iv, d, fp)
-    block, v = smooth_block(E("var", "x") * fp, p, q, con, name + "t")
-    conds = iv.lines()
-    nn = interval(con, p, q)
-    nn.closed = True
-    try: pos, posl = f"{nn.pos(fp)}.le", nn.lines()
-    except Unsupported: pos, posl = None, []
-    if pos is None:
-        if lean(fp) == lean(E("fun", "cos", E("var", "x"))):
-            pos = "(Real.cos_nonneg_of_mem_Icc ⟨by linarith [hx.1, Real.pi_pos], by linarith [hx.2, Real.pi_pos]⟩)"
-        elif "Real.exp" in lean(fp) and numeric(p) == 0:
-            pos = "(by have := Real.exp_le_exp.2 (show (-1:ℝ) * x ≤ x by linarith [hx.1]); linarith)"
-        else: raise Unsupported("sign of the derivative")
-    ends = []
-    for t, u in ((p, al), (q, be)):
-        l, r_ = con.raw(subst(f, t)), con.raw(u)
-        ends.append(f"(by show {lean(subst(f, t))} = {lean(u)}; {con.certificate(l, r_)})")
-    out = [f"have {name} : (∫ x in ({lean(al)})..({lean(be)}), g x) = {con.show(v)} := by",
-           f"  have hab : ({lean(p)}) ≤ ({lean(q)}) := by {order_proof(con, p, q)}",
-           *("  " + t for t in conds), *("  " + t.replace("have H", "have P") for t in posl),
-           f"  refine integral_inverse (f := fun x : ℝ => {lean(f)}) (f' := fun x : ℝ => {lean(fp)}) hab (fun x hx => ?_) (fun x hx => {pos.replace('(H', '(P')}) (fun t ht => hg t ⟨?_, ?_⟩) {ends[0]} {ends[1]} {name}t",
-           f"  · have h : HasDerivAt (fun x : ℝ => {lean(f)}) ({lean2(d)}) x := {term}",
-           "    refine h.congr_deriv ?_", *("    " + t for t in eq),
-           f"  · have := ht.1; have o : ({lean(dlo)}) ≤ ({lean(p)}) := by {order_proof(con, dlo, p)}", "    linarith",
-           f"  · have := ht.2; have o : ({lean(q)}) ≤ ({lean(dhi)}) := by {order_proof(con, q, dhi)}", "    linarith"]
-    return block + out, v
 
 
 def exp_units(exprs):
@@ -1840,15 +1775,8 @@ def prove_value(name, expr, value):
     walk(expr)
     if not nodes: raise Unsupported("no integral")
     ends = [value]
-    given = ""
     for n in nodes:
-        if n.args[0].kind == "inverse":
-            f, a, b = n.args[0].args
-            hyp = f" (g : ℝ → ℝ) (hg : ∀ x ∈ Set.Icc ({lean(a)}) ({lean(b)}), g ({lean(f)}) = x)"
-            if given not in ("", hyp): raise Unsupported("two inverse functions")
-            given = hyp
-            ends += [f, n.args[1], n.args[2]]
-        else: ends += [subst(n.args[0], n.args[1]), subst(n.args[0], n.args[2])]
+        ends += [subst(n.args[0], n.args[1]), subst(n.args[0], n.args[2])]
     con.den = exp_units(ends)
     blocks = []
     for i, n in enumerate(nodes):
@@ -1859,7 +1787,7 @@ def prove_value(name, expr, value):
         con.integrals[n] = s
         blocks += block
     final = con.certificate(con.raw(expr), con.raw(value))
-    lines = [f"theorem {name}{given} :", f"    {lean_int(expr)} = {lean(value)} := by"]
+    lines = [f"theorem {name} :", f"    {lean_int(expr)} = {lean(value)} := by"]
     return "\n".join(lines + ["  " + t for t in con.lines_ + blocks + [final]])
 
 
@@ -1868,62 +1796,7 @@ def prove_def(name, c):
     return prove_value(name, node, parse_any(c["value"]))
 
 
-def prove_val(name, c):
-    return prove_value(name, parse_any(c["expr"]), parse_any(c["value"]))
-
-
-# ---------- trapezoid and Simpson sums (P6) ----------
-
-def prove_quadrature(name, c):
-    f, value, n = parse(c["f"], "x"), parse_any(c["value"]), c["n"]
-    a, b = Fr(c["a"]), Fr(c["b"])
-    h = (b - a) / n
-    if c["simpson"]: w = [1] + [4 if i % 2 else 2 for i in range(1, n)] + [1]; k = h / 3
-    else: w = [1] + [2] * (n - 1) + [1]; k = h / 2
-    if c.get("error"):
-        g, t = parse_any(c["f"]), num(0)
-        for i, wi in enumerate(w): t = t + num(wi * k) * subst(g, num(a + i * h))
-        whole = E("int", g, num(a), num(b))
-        d = E("add", whole, num(-1) * t)
-        return prove_value(name, d, value)
-    terms = " + ".join(f"{lean_num(wi)} * f ({lean_num(a + i * h)})" for i, wi in enumerate(w))
-    return "\n".join([f"theorem {name} (f : ℝ → ℝ) (hf : ∀ x, f x = {lean(f)}) :",
-                      f"    {lean_num(k)} * ({terms}) = {lean(value)} := by", "  simp only [hf]; norm_num"])
-
-
-# ---------- differential equations (P4) ----------
-
-def prove_ode(name, c):
-    """y' and y satisfy the equation (linear in y' with coefficient 1) for every x, and y(x0) = y0"""
-    y = parse(c["solution"], "x")
-    names = {**NAMES, "x": E("var", "x")}
-
-    def equation(p): return eval(c["equation"], {"__builtins__": {}}, {**names, "p": p, "f": y})  # noqa: S307
-    slope = num(-1) * equation(num(0))
-    pr = Proof()
-    pr.domain(y)
-    if pr.order: raise Unsupported("the solution has a restricted domain")
-    d, term = pr.diff(y)
-    shown = lean(equation(E("pi"))).replace("Real.pi", "p")     # p: the letter for y'
-    if "Real.pi" in lean(equation(num(0))): raise Unsupported("π in the equation")
-    x0, y0 = parse_any(c["x0"]), parse_any(c["y0"])
-    con = Const()
-    start = subst(y, x0)
-    con.den = exp_units([start])
-    cert = con.certificate(con.raw(start), con.raw(y0))
-    return "\n".join([
-        f"theorem {name} :",
-        f"    (∀ x : ℝ, ∃ p : ℝ, HasDerivAt (fun x : ℝ => {lean(y)}) p x ∧ {shown} = 0) ∧",
-        f"    {lean(start)} = {lean(y0)} := by",
-        "  constructor",
-        "  · intro x",
-        f"    refine ⟨{lean(slope)}, ?_, by ring⟩",
-        f"    have h : HasDerivAt (fun x : ℝ => {lean(y)}) ({lean2(d)}) x := {term}",
-        "    refine h.congr_deriv ?_", *("    " + t for t in equality(pr, d, slope)),
-        "  · skip", *("    " + t for t in con.lines_), "    " + cert])
-
-
-PROVERS = {"ode": prove_ode, "anti": prove_anti, "def": prove_def, "val": prove_val, "quadrature": prove_quadrature}
+PROVERS = {"anti": prove_anti, "def": prove_def}
 
 
 def build(job):

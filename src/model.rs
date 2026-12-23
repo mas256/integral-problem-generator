@@ -55,12 +55,6 @@ pub fn nonzero(a: i128, b: i128) -> Vec<i128> {
 pub enum Kind {
     Indefinite,
     Definite,
-    Value,
-    Identity,
-    RiemannLimit,
-    PointLimit,
-    Quadrature,
-    DifferentialEquation,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -157,16 +151,6 @@ pub enum Claim {
     Anti { f: Expr, big_f: Expr, v: char, points: Vec<f64> },
     /// ∫_a^b f dv = value; the integrand must be finite on [a, b].
     Def { f: Expr, v: char, a: Expr, b: Expr, value: Expr },
-    /// A constant expression (it may contain integrals) equals value.
-    Val { expr: Expr, value: Expr },
-    /// Two functions of v agree at the points.
-    Same { lhs: Expr, rhs: Expr, v: char, points: Vec<f64> },
-    /// lim (sum_{k=1}^{n} summand(k, n)), optionally exponentiated.
-    Riemann { summand: Expr, value: Expr, exp: bool },
-    PointLimit { expr: Expr, v: char, at: f64, value: Expr },
-    Quadrature { f: Expr, a: Q, b: Q, n: usize, simpson: bool, value: Expr, error: bool },
-    /// The solution satisfies equation(f, p=f', x) = 0 at the points, and f(x0)=y0.
-    Ode { solution: Expr, equation: Expr, points: Vec<f64>, x0: Expr, y0: Expr },
 }
 
 #[derive(Clone, Debug, Default)]
@@ -283,18 +267,6 @@ pub fn definite(f: Expr, a: Expr, b: Expr, value: Expr, steps: Vec<Step>) -> Bui
     out.bounds = Some((tex(&a), tex(&b)));
     out.claims.push(Claim::Def { f: f.clone(), v: 'x', a: a.clone(), b: b.clone(), value: value.clone() });
     out.count(&f).count(&a).count(&b).count(&value)
-}
-
-/// A problem stated in words whose answer is a constant.
-pub fn valued(statement: impl Into<String>, value: Expr, steps: Vec<Step>) -> Built {
-    let out = Built {
-        kind: Some(Kind::Value),
-        statement: statement.into(),
-        answer: tex(&tidy(&value)),
-        steps,
-        ..Default::default()
-    };
-    out.count(&value)
 }
 
 /// F(b) - F(a) written out, and its value.

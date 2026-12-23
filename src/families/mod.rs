@@ -5,10 +5,9 @@
 //! steps, the registered alternatives' steps and the claims to check.
 use crate::model::{Built, Params};
 
-pub mod applied;
+pub mod antiderivative;
 pub mod basic;
 pub mod combined;
-pub mod function;
 pub mod parts;
 pub mod radical;
 pub mod rational;
@@ -47,8 +46,7 @@ pub fn all() -> Vec<Def> {
         radical::defs(),
         symmetry::defs(),
         sequence::defs(),
-        function::defs(),
-        applied::defs(),
+        antiderivative::defs(),
         combined::defs(),
     ]
     .into_iter()

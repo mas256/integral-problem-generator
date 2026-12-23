@@ -8,10 +8,12 @@
 
 ## 現在の状態
 
-**生成エンジンの第1版と、独立したブラウザー版の画面があります。** Lean による証明は、不定積分・定積分・微分方程式・近似の和に対応していて、該当する5,171件をすべて証明しました（極限と、文字を含む等式の74件は未対応）。検査と証明を済ませた150問の問題バンクと、TeX の出力もあります。数学書の本棚への統合はまだありません。
+**技巧的な式変形を身につけるための、積分の計算問題を出題します。** 不定積分が中心で、定積分は、定積分でしか使えない技巧（x=a sinθ・x=a tanθ、対称性、区間の反転、積分の漸化式など）だけを扱います。面積・体積などの応用、近似、区分求積、積分方程式・微分方程式、誘導つきの問題は扱いません。置き方などの手がかりは、問題文ではなくヒントで示します。
 
-- 公開ページ：<https://mas256.github.io/integral-problem-generator/>（GitHub Pages の設定後）
-- 42系統・210細分類（Lv1〜5）の全てに生成規則を登録し、係数の組 4,596通りから出題します。Lv6の固定問題（13分野）は未作成です。
+生成エンジンと独立したブラウザー版の画面、検査と証明を済ませた150問の問題バンク、TeX の出力があります。エンジンが作れる全問題の答え（3,459件の主張）を Lean で証明しました。数学書の本棚への統合はまだありません。
+
+- 公開ページ：<https://mas256.github.io/integral-problem-generator/>
+- 29系統・133細分類（Lv1〜5）の全てに生成規則を登録し、係数の組 2,760通りから出題します。Lv6の固定問題（2分野）は未作成です。
 - 全問を Rust の有限の検査（倍精度）と、sympy・mpmath による独立の検査（30桁）で確かめています。設計との違いは [docs/engine-design.md の「実装の現状」](docs/engine-design.md#実装の現状) にあります。
 - 出題範囲は「[微積分の体系的解説](https://github.com/mas256/Integral)」の第4〜12章と「[教科書に乗っていない積分の話](https://github.com/mas256/textbook-not-in-textbook-integrals)」に対応させる予定です。教科書が未完成のため、各系統の章の対応は予定です。
 - 難易度は漸化式と同じスコアの区間で決めます。決め方は [docs/difficulty.md](docs/difficulty.md) にあります。
@@ -53,8 +55,8 @@ python3 scripts/engine_audit.py                # sympy・mpmath による独立�
 
 # Lean（初回だけ mathlib のキャッシュを取得する）
 (cd lean && lake exe cache get)
-python3 scripts/lean_proofs.py --types anti,def,val,ode,quadrature --per-variant 1   # 各細分類1件ずつ
-python3 scripts/lean_proofs.py --types anti,def,val,ode,quadrature --chunk 8 --timeout 400 --record lean/generated/proved.txt   # 全件（4並列で2〜3時間。止めても続きから再開できる）
+python3 scripts/lean_proofs.py --types anti,def --per-variant 1   # 各細分類1件ずつ
+python3 scripts/lean_proofs.py --types anti,def --chunk 8 --timeout 400 --record lean/generated/proved.txt   # 全件（4並列で2〜3時間。止めても続きから再開できる）
 
 # 問題バンク
 python3 scripts/bank.py check                                    # Recipe から作り直して一致を確かめる（Lean 不要）
@@ -75,14 +77,14 @@ python3 -m http.server -d site                 # http://localhost:8000/ で確�
 - 未登録の操作・大分類を使っていないこと
 - 各細分類のスコアがLv1〜5のどれかの区間に入ること
 - 主解法のスコアが、登録した別解のスコア以下であること
-- 逆三角関数の名前を書かず、答えにも使わないこと。逆関数は問題文で f⁻¹(x) として断ること
+- 逆三角関数の名前を書かず、被積分関数にも答えにも使わないこと
+- 問題が積分の式だけでできていること（文章による誘導や設定がない）
 - 三角関数は sin・cos・tan だけを使い、双曲線関数は指数関数で書くこと
 - よくある置換・部分積分・出題と、教科書の第4〜12章の全ての小節に、登録済みの細分類（または Lv6 の分野・扱わない範囲）が対応していること
 - 広義積分がないこと（区間が有限で、端点で被積分関数が有限）
 - Lv1〜5のそれぞれに細分類があること
 - 全ての作例の答えが正しいこと
   - 不定積分：答え（整理前の形を含む）の導関数と被積分関数が、定義域内の点で一致する
-  - 定積分・応用：40桁の数値積分の値と一致する
-  - 積分を含む極限・台形公式とシンプソン公式・微分方程式：極限の近くの値、近似の和、方程式への代入で照合する
+  - 定積分：40桁の数値積分の値と一致する
 
 細分類を加えるときは、`taxonomy.json` に主解法と別解の操作・数値コスト・作例を書き、`python3 scripts/taxonomy.py` で一覧を作り直してください。

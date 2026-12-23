@@ -10,8 +10,7 @@ const LEVEL_HELP = {
   5: '発想の転換や長い計算を要する問題。',
 };
 const KIND_LABEL = {
-  indefinite: '不定積分', definite: '定積分', value: '値', identity: '関数・式',
-  riemannlimit: '区分求積', pointlimit: '極限', quadrature: '数値積分', differentialequation: '微分方程式',
+  indefinite: '不定積分', definite: '定積分',
 };
 
 // ---------- engine worker ----------
@@ -241,12 +240,16 @@ async function generateOne() {
 }
 function showHint() {
   const p = state.problem;
+  // the operations one by one, then the concrete substitution where the problem has one
   const ops = completeRoutes(p)[0]?.operations ?? [];
-  if (state.hintsShown >= ops.length) return;
+  const extra = p.concrete_hint ? 1 : 0;
+  const total = ops.length + extra;
+  if (state.hintsShown >= total) return;
   state.hintsShown++;
   const hints = $('hints');
-  hints.replaceChildren(el('div', { class: 'hint' }, el('strong', {}, `ヒント ${state.hintsShown} / ${ops.length}`), ops.slice(0, state.hintsShown).join(' → ')));
-  $('hint-button').textContent = state.hintsShown < ops.length ? '次のヒント' : 'ヒント（すべて表示）';
+  hints.replaceChildren(el('div', { class: 'hint' }, el('strong', {}, `ヒント ${state.hintsShown} / ${total}`), ops.slice(0, state.hintsShown).join(' → '),
+    state.hintsShown > ops.length ? el('div', {}, `具体的には：${p.concrete_hint}`) : ''));
+  $('hint-button').textContent = state.hintsShown < total ? '次のヒント' : 'ヒント（すべて表示）';
 }
 async function toggleAnswer() {
   const open = $('answer').hidden;

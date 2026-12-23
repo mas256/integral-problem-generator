@@ -168,6 +168,8 @@ pub struct Generated {
     pub display: Option<String>,
     pub answer: String,
     pub hint: String,
+    /// the substitution itself, where the operation's name does not say it
+    pub concrete_hint: Option<String>,
     pub routes: Vec<RouteOut>,
     pub checks: Vec<CheckRecord>,
     /// Set by replay() when the recipe was written by other rules or another
@@ -301,13 +303,14 @@ pub fn assemble(d: usize, p: &Params, seed: u64) -> Result<Generated, String> {
         pattern_label: tax.patterns.get(&family.pattern).cloned().unwrap_or_default(),
         chapter: family.chapter.clone(),
         lean_tier: variant.lean.clone().unwrap_or_else(|| family.lean.clone()),
-        kind: built.kind.unwrap_or(Kind::Value),
+        kind: built.kind.ok_or("問題の種類がありません")?,
         level,
         score: best.score,
         statement: built.statement.clone(),
         display: built.display.clone(),
         answer: built.answer.clone(),
         hint: best.operations.join(" → "),
+        concrete_hint: tax.variant(&best.family, &best.variant).filter(|_| !best.alternative).and_then(|(_, v)| v.hint.clone()),
         routes,
         checks,
     })
@@ -317,7 +320,7 @@ pub fn replay(recipe: &Recipe) -> Result<Generated, String> {
     if recipe.schema_version != SCHEMA_VERSION {
         return Err(format!("Recipe の形式 {} には対応していません", recipe.schema_version));
     }
-    let d = find_def(&recipe.family, &recipe.variant).ok_or("登録されていない細分類です")?;
+    let d = find_def(&recipe.family, &recipe.variant).ok_or("この問題の細分類は、今の出題範囲にありません（出題範囲の見直しで外したか、作り直しました）")?;
     let mut p = Params::new();
     for (k, v) in &recipe.parameters {
         p.insert(k.clone(), parse_q(v)?);
@@ -336,7 +339,7 @@ pub fn replay(recipe: &Recipe) -> Result<Generated, String> {
 
 /// The claims of the problem that a recipe builds.
 pub fn claims(recipe: &Recipe) -> Result<Vec<Claim>, String> {
-    let d = find_def(&recipe.family, &recipe.variant).ok_or("登録されていない細分類です")?;
+    let d = find_def(&recipe.family, &recipe.variant).ok_or("この問題の細分類は、今の出題範囲にありません（出題範囲の見直しで外したか、作り直しました）")?;
     let mut p = Params::new();
     for (k, v) in &recipe.parameters {
         p.insert(k.clone(), parse_q(v)?);

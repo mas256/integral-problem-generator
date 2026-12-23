@@ -37,7 +37,7 @@ pub struct Variant {
     #[serde(default)]
     pub lean: Option<String>,
     #[serde(default)]
-    pub statement_hint: Option<String>,
+    pub hint: Option<String>,
     #[serde(default)]
     pub alternatives: Vec<Route>,
 }
