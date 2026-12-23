@@ -56,7 +56,7 @@ function saveHistory(list) {
 }
 function remember(problem) {
   const list = loadHistory();
-  list.push({ id: problem.id, family: problem.family, variant: problem.variant });
+  list.push({ id: problem.id, family: problem.family, variant: problem.variant, level: problem.level });
   saveHistory(list);
 }
 function updateHistoryCount() {

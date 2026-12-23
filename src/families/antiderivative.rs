@@ -35,25 +35,25 @@ pub fn defs() -> Vec<Def> {
 fn simp(e: Expr) -> Expr {
     tidy(&expand(&e))
 }
-fn cn(c: i128) -> String {
+pub fn cn(c: i128) -> String {
     coef(&num(c))
 }
 /// c·(body): no bracket when the coefficient is 1.
-fn scaled(c: &Expr, body: &str) -> String {
+pub fn scaled(c: &Expr, body: &str) -> String {
     let c = coef(c);
     if c.is_empty() { body.to_string() } else { format!("{c}\\left({body}\\right)") }
 }
-fn domain(cond: &str) -> String {
+pub fn domain(cond: &str) -> String {
     format!("次の不定積分を求めよ。ただし ${cond}$ とする。")
 }
 fn half_x() -> Expr {
     rat(1, 2) * x()
 }
 /// "+k" or "-k"
-fn plus(k: i128) -> String {
+pub fn plus(k: i128) -> String {
     if k < 0 { format!("{k}") } else { format!("+{k}") }
 }
-fn with_c(e: &Expr) -> String {
+pub fn with_c(e: &Expr) -> String {
     format!("{} + C", tex(e))
 }
 
@@ -146,7 +146,7 @@ fn conjugate(p: &Params) -> Result<Built, String> {
     Ok(indefinite(f, steps, big.clone(), big, &points(|v| v.cos().abs() > 0.1)))
 }
 
-const HALF: &str = "$t=\\tan\\frac{x}{2}$ とおくと $\\sin x=\\frac{2t}{1+t^2}$、$\\cos x=\\frac{1-t^2}{1+t^2}$、$dx=\\frac{2}{1+t^2}dt$";
+pub const HALF: &str = "$t=\\tan\\frac{x}{2}$ とおくと $\\sin x=\\frac{2t}{1+t^2}$、$\\cos x=\\frac{1-t^2}{1+t^2}$、$dx=\\frac{2}{1+t^2}dt$";
 
 fn half_log(p: &Params) -> Result<Built, String> {
     // c/(p + q sin x + p cos x) → c dt/(p + q t)

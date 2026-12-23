@@ -20,7 +20,9 @@ use std::sync::OnceLock;
 pub const SCHEMA_VERSION: &str = "integral-recipe-1";
 pub const ENGINE_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const RNG_VERSION: &str = "rand_chacha-0.3/ChaCha8Rng-v1";
-pub const SELECTION_VERSION: &str = "curriculum-balance-1";
+pub const SELECTION_VERSION: &str = "curriculum-balance-2";
+/// One problem in this many is a definite integral, at a level that has both kinds.
+const DEFINITE_EVERY: usize = 3;
 const CANDIDATES_PER_VARIANT: usize = 24;
 const CANDIDATE_LIMIT: usize = 200;
 const RECENT_EXCLUDED: usize = 40;
@@ -394,6 +396,15 @@ pub struct HistoryItem {
     pub family: String,
     #[serde(default)]
     pub variant: String,
+    /// 0 in histories written before the kinds were balanced
+    #[serde(default)]
+    pub level: u8,
+}
+
+/// Whether each construction asks a definite integral.
+fn is_definite(d: usize) -> bool {
+    static CELL: OnceLock<Vec<bool>> = OnceLock::new();
+    CELL.get_or_init(|| defs().iter().map(|def| matches!((def.build)(&(def.example)()), Ok(b) if b.kind == Some(Kind::Definite))).collect())[d]
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -455,7 +466,8 @@ pub fn catalog() -> Vec<CatalogFamily> {
         .collect()
 }
 
-/// Choose and build a problem of the requested level: the least used
+/// Choose and build a problem of the requested level: an indefinite integral
+/// two times out of three where the level has both kinds, then the least used
 /// pattern first, then the least used variant in it (seeded ties).
 pub fn generate(level: u8, family: Option<&str>, seed: u64, history: &[HistoryItem]) -> Result<Generated, String> {
     let tax = taxonomy::get();
@@ -476,6 +488,9 @@ pub fn generate(level: u8, family: Option<&str>, seed: u64, history: &[HistoryIt
         });
     }
     let pattern_of = |d: usize| tax.family(defs()[d].family).map(|f| f.pattern.clone()).unwrap_or_default();
+    // the kinds of the problems already given at this level
+    let given: Vec<bool> = history.iter().filter(|h| h.level == level).filter_map(|h| find_def(&h.family, &h.variant)).map(is_definite).collect();
+    let want_definite = (given.iter().filter(|&&k| k).count() + 1) * DEFINITE_EVERY <= given.len() + 1;
     let mut budget = CANDIDATE_LIMIT;
     let mut fallback: Option<Generated> = None;
     while !candidates.is_empty() && budget > 0 {
@@ -487,8 +502,11 @@ pub fn generate(level: u8, family: Option<&str>, seed: u64, history: &[HistoryIt
             }
             *variant_count.entry((h.family.clone(), h.variant.clone())).or_default() += 1;
         }
-        let min_pattern = candidates.iter().map(|&d| pattern_count.get(&pattern_of(d)).copied().unwrap_or(0)).min().unwrap();
-        let in_pattern: Vec<usize> = candidates
+        // the wanted kind while it has candidates, then the other one
+        let of_kind: Vec<usize> = candidates.iter().copied().filter(|&d| is_definite(d) == want_definite).collect();
+        let open = if of_kind.is_empty() { &candidates } else { &of_kind };
+        let min_pattern = open.iter().map(|&d| pattern_count.get(&pattern_of(d)).copied().unwrap_or(0)).min().unwrap();
+        let in_pattern: Vec<usize> = open
             .iter()
             .copied()
             .filter(|&d| pattern_count.get(&pattern_of(d)).copied().unwrap_or(0) == min_pattern)

@@ -605,6 +605,16 @@ class Algebra:
         t = self.text[s]
         return t if re.fullmatch(r"\w+", t) else f"({t})"
 
+    def elimination_order(self):
+        """the inverses, longest base first, and always before the inverses that
+        their own base contains (tan x = sin x · (cos x)⁻¹), which would come back"""
+        left, out = sorted(self.inv, key=lambda t: -len(t[3])), []
+        while left:
+            inside = [self.canon(t[0]).free_symbols for t in left]
+            k = next((k for k, t in enumerate(left) if not any(t[1] in s for j, s in enumerate(inside) if j != k)), 0)
+            out.append(left.pop(k))
+        return out
+
     def certificate(self, left, right):
         """linear_combination proving left = right (raw polynomials)"""
         p, eqs = self.split(left - right)
@@ -616,7 +626,7 @@ class Algebra:
             for q2, n in self.split(raw)[1]: parts.append((front, sp.expand(sign * q * q2), n))
 
         front = sp.Integer(1)
-        for u0, i, proof, _ in sorted(self.inv, key=lambda t: -len(t[3])):
+        for u0, i, proof, _ in self.elimination_order():
             if p == 0: break
             n = sp.degree(p, i) if p.has(i) else 0
             if n == 0: continue

@@ -2,7 +2,7 @@
 
 <!-- scripts/taxonomy.py が taxonomy/taxonomy.json から生成する。直接編集しない。 -->
 
-規則版 `education-integral-0.7`。29系統・133細分類（Lv1〜5）と、Lv6の固定問題で扱う2分野。
+規則版 `education-integral-0.8`。29系統・155細分類（Lv1〜5）と、Lv6の固定問題で扱う2分野。
 スコアは主解法に登録した操作の重みの和に、数値コストと組み合わせの加点を足した値です。難易度の区間は漸化式の問題生成（規則版 education-2.0）と同じです。決め方は [difficulty.md](difficulty.md) にあります。
 
 - 範囲：技巧的な式変形を身につけるための、積分の計算問題に絞る。不定積分を中心にし、定積分は、定積分でしか使えない技巧（x=a sinθ・x=a tanθ、対称性、区間の反転、積分の漸化式など）だけを扱う。積分の式だけで問題が完結しないもの（立式、極限、方程式、近似、証明）は扱わない。
@@ -20,8 +20,8 @@
 | 1 | 0〜3 | 公式を1つ当てはめる。指数−1など例外の確認を含む | 17 |
 | 2 | 4〜7 | 式変形を1つ行ってから公式に帰着する | 32 |
 | 3 | 8〜12 | 教科書の標準的な型。鍵となる手法を1つ使う | 47 |
-| 4 | 13〜18 | 2段階の帰着。正規化や置換のあとに別の型を解く | 24 |
-| 5 | 19〜25 | 3段階以上の複合。部分分数・置換・部分積分などを連ねる | 13 |
+| 4 | 13〜18 | 2段階の帰着。正規化や置換のあとに別の型を解く | 37 |
+| 5 | 19〜25 | 3段階以上の複合。部分分数・置換・部分積分などを連ねる | 22 |
 
 ## 系統の一覧
 
@@ -36,21 +36,21 @@
 | 基本：式変形 | `expand_divide` 展開・分割・割り算 | 4 | 2 | P1 | 第5章 積分の計算／03 展開と割り算 |
 | 基本：式変形 | `absolute_value` 絶対値を含む定積分 | 4 | 2〜3 | P2 | 第4章 積分／04 定積分と面積 |
 | 三角関数 | `trig_identity` 次数下げ・積和 | 3 | 2〜3 | P1 | 第5章 積分の計算／06 三角関数の積分 |
-| 三角関数 | `trig_odd_power` 奇数乗・逆数の三角関数 | 7 | 2〜4 | P1・P2 | 第6章 置換積分／06 置換後の計算・第11章 置換と図形／02 三角関数の逆数 |
-| 三角関数 | `half_angle` 半角置換 t=tan(x/2) | 4 | 4〜5 | P1・P2 | 第11章 置換と図形／03 半角置換 |
+| 三角関数 | `trig_odd_power` 奇数乗・逆数の三角関数 | 9 | 2〜5 | P1・P2 | 第6章 置換積分／06 置換後の計算・第11章 置換と図形／02 三角関数の逆数 |
+| 三角関数 | `half_angle` 半角置換 t=tan(x/2) | 6 | 4〜5 | P1・P2 | 第11章 置換と図形／03 半角置換 |
 | 置換積分 | `visible_composition` f(g(x))g'(x) の形 | 4 | 2 | P1 | 第6章 置換積分／01 置換積分の公式 |
-| 置換積分 | `substitution_rewrite` 置換して全体を書き直す | 6 | 2〜4 | P1・P2 | 第6章 置換積分／01 置換積分の公式・03 積分区間の変換・06 置換後の計算 |
+| 置換積分 | `substitution_rewrite` 置換して全体を書き直す | 8 | 2〜4 | P1・P2 | 第6章 置換積分／01 置換積分の公式・03 積分区間の変換・06 置換後の計算 |
 | 部分積分 | `parts_single` 1回の部分積分 | 6 | 2 | P1 | 第7章 部分積分／01 部分積分の公式・02 因子の選び方 |
 | 部分積分 | `parts_repeated` 部分積分の反復 | 4 | 3 | P1 | 第7章 部分積分／03 部分積分の反復 |
-| 部分積分 | `parts_with_substitution` 置換と部分積分の併用 | 8 | 3〜4 | P1・P2 | 第7章 部分積分／05 置換との併用 |
+| 部分積分 | `parts_with_substitution` 置換と部分積分の併用 | 15 | 3〜5 | P1・P2 | 第7章 部分積分／05 置換との併用 |
 | 有理関数 | `partial_fraction_linear` 部分分数（異なる一次因数） | 5 | 2〜3 | P1 | 第5章 積分の計算／04 部分分数 |
 | 有理関数 | `partial_fraction_repeated` 部分分数（重複因数） | 1 | 4 | P1 | 第5章 積分の計算／04 部分分数 |
-| 有理関数 | `rational_quadratic_factor` 部分分数（既約二次因数） | 6 | 4〜5 | P1・P2 | 第5章 積分の計算／04 部分分数・05 平方完成 |
+| 有理関数 | `rational_quadratic_factor` 部分分数（既約二次因数） | 7 | 4〜5 | P1・P2 | 第5章 積分の計算／04 部分分数・05 平方完成 |
 | 有理関数 | `complete_square_tangent` 平方完成とtan置換 | 3 | 3 | P2 | 第5章 積分の計算／05 平方完成 |
 | 根号・三角置換 | `sine_substitution` x=a sinθ（円の一部） | 5 | 3〜4 | P2 | 第6章 置換積分／05 三角置換 |
-| 根号・三角置換 | `tangent_substitution` x=a tanθ | 4 | 3 | P1・P2 | 第6章 置換積分／05 三角置換 |
-| 根号・三角置換 | `root_substitution` 根号を含む式の置換 | 9 | 3〜4 | P1・P2 | 第6章 置換積分／04 逆関数による置換・第11章 置換と図形／06 根号を含む積分の別解 |
-| 双曲線関数（指数関数で表す） | `exponential_hyperbolic` eˣ と e^{−x} の和・差 | 3 | 2〜3 | P1・P2 | 第11章 置換と図形／05 双曲線関数 |
+| 根号・三角置換 | `tangent_substitution` x=a tanθ | 5 | 3〜4 | P1・P2 | 第6章 置換積分／05 三角置換 |
+| 根号・三角置換 | `root_substitution` 根号を含む式の置換 | 15 | 3〜5 | P1・P2 | 第6章 置換積分／04 逆関数による置換・第11章 置換と図形／06 根号を含む積分の別解 |
+| 双曲線関数（指数関数で表す） | `exponential_hyperbolic` eˣ と e^{−x} の和・差 | 4 | 2〜5 | P1・P2 | 第11章 置換と図形／05 双曲線関数 |
 | 定積分の対称性 | `parity` 偶関数・奇関数 | 3 | 2 | P2 | 第8章 定積分の対称性／01 偶関数と奇関数 |
 | 定積分の対称性 | `periodicity` 周期性 | 2 | 3 | P2 | 第8章 定積分の対称性／04 周期性 |
 | 定積分の対称性 | `interval_reversal` 区間の反転（King property） | 11 | 3〜5 | P2・P3 | 第8章 定積分の対称性／02 区間の反転・06 和が一になる関数・07 対称性の使い方 |
@@ -175,21 +175,34 @@
 | 半角置換 t=tan(x/2) | `half_angle/log_value` 1/(1+sin x+cos x)（一次式の逆数になる） | 13 | t=tan(x/2) と置く、一次式の合成を戻す、基本公式を当てはめる（数値 +1） |  | $\int \frac{1}{\sin{\left(x \right)} + \cos{\left(x \right)} + 1}\,dx=\log{\left(\left|{\tan{\left(\frac{x}{2} \right)} + 1}\right| \right)}+C$ |
 | 半角置換 t=tan(x/2) | `half_angle/perfect_square` 分母が完全平方になる | 14 | t=tan(x/2) と置く、因数分解して約分する、一次式の合成を戻す（数値 +1） |  | $\int \frac{1}{4 \sin{\left(x \right)} + 3 \cos{\left(x \right)} + 5}\,dx=- \frac{1}{\tan{\left(\frac{x}{2} \right)} + 2}+C$ |
 | 奇数乗・逆数の三角関数 | `trig_odd_power/reciprocal_cube` 1/cos³x（t=sin x と重複因数の部分分数） | 15 | sin²x+cos²x=1 で書き換える、置換して被積分関数全体を書き直す、重複因数を含む部分分数に分解する、基本公式を当てはめる（数値 +1） |  | $\int \frac{1}{\cos^{3}{\left(x \right)}}\,dx=\frac{\log{\left(\frac{\sin{\left(x \right)} + 1}{1 - \sin{\left(x \right)}} \right)}}{4} + \frac{\sin{\left(x \right)}}{2 \cos^{2}{\left(x \right)}}+C$ |
+| 奇数乗・逆数の三角関数 | `trig_odd_power/reciprocal_shifted` 1/(cos x(2+sin x))（部分分数3項） | 15 | sin²x+cos²x=1 で書き換える、置換して被積分関数全体を書き直す、異なる一次因数の部分分数に分解する、一次式の合成を戻す、基本公式を当てはめる（数値 +2） |  | $\int \frac{1}{\left(\sin{\left(x \right)} + 2\right) \cos{\left(x \right)}}\,dx=\frac{\log{\left(\frac{\left(\sin{\left(x \right)} + 1\right)^{3}}{\left(1 - \sin{\left(x \right)}\right) \left(\sin{\left(x \right)} + 2\right)^{2}} \right)}}{6}+C$ |
+| 半角置換 t=tan(x/2) | `half_angle/two_factors` 1/(3sin x+4cos x)（部分分数に続く） | 18 | t=tan(x/2) と置く、異なる一次因数の部分分数に分解する、一次式の合成を戻す、基本公式を当てはめる（数値 +2） |  | $\int \frac{1}{3 \sin{\left(x \right)} + 4 \cos{\left(x \right)}}\,dx=\frac{\log{\left(\left|{\frac{2 \tan{\left(\frac{x}{2} \right)} + 1}{\tan{\left(\frac{x}{2} \right)} - 2}}\right| \right)}}{5}+C$ |
 | 置換して全体を書き直す | `substitution_rewrite/reciprocal_difference` (x²+1)/(x⁴+1)（t=x−1/x） | 13 | 展開・項の分割をする、置換して被積分関数全体を書き直す、x=a tanθ と置く、置換に合わせて積分区間を変える（数値 +2） |  | $\int_{1}^{\frac{\sqrt{2}}{2} + \frac{\sqrt{6}}{2}} \frac{x^{2} + 1}{x^{4} + 1}\,dx=\frac{\sqrt{2} \pi}{8}$（ヒント：t=x−1/x とおく） |
+| 置換して全体を書き直す | `substitution_rewrite/square_repeated` 1/(x(x²+a)²)（t=x² と重複因数の部分分数） | 13 | 置換して被積分関数全体を書き直す、重複因数を含む部分分数に分解する、一次式の合成を戻す、基本公式を当てはめる（数値 +1） |  | $\int \frac{1}{x \left(x^{2} + 1\right)^{2}}\,dx=\frac{\log{\left(\frac{x^{2}}{x^{2} + 1} \right)}}{2} + \frac{1}{2 x^{2} + 2}+C$ |
+| 置換して全体を書き直す | `substitution_rewrite/exp_repeated` 1/(eˣ+a)²（t=eˣ と重複因数の部分分数） | 13 | 置換して被積分関数全体を書き直す、重複因数を含む部分分数に分解する、一次式の合成を戻す、基本公式を当てはめる（数値 +1） |  | $\int \frac{1}{\left(e^{x} + 1\right)^{2}}\,dx=x - \log{\left(e^{x} + 1 \right)} + \frac{1}{e^{x} + 1}+C$ |
+| 置換と部分積分の併用 | `parts_with_substitution/log_over_linear_cube` log x/(x+a)³（部分積分の後に重複因数の部分分数） | 13 | 部分積分をする、重複因数を含む部分分数に分解する、一次式の合成を戻す、基本公式を当てはめる（数値 +1） |  | $\int \frac{\log{\left(x \right)}}{\left(x + 1\right)^{3}}\,dx=\frac{\log{\left(\frac{x}{x + 1} \right)}}{2} + \frac{1}{2 x + 2} - \frac{\log{\left(x \right)}}{2 \left(x + 1\right)^{2}}+C$ |
 | 置換と部分積分の併用 | `parts_with_substitution/log_quadratic_definite` log(1+x²)（tan置換に続く） | 14 | 部分積分をする、多項式の割り算をする、x=a tanθ と置く、置換に合わせて積分区間を変える、端点を代入して値を整理する（数値 +1） |  | $\int_{0}^{1} \log{\left(x^{2} + 1 \right)}\,dx=-2 + \log{\left(2 \right)} + \frac{\pi}{2}$ |
 | 置換と部分積分の併用 | `parts_with_substitution/exp_quotient_square` x eˣ/(eˣ+a)²（部分積分の後に置換と部分分数） | 14 | 部分積分をする、置換して被積分関数全体を書き直す、異なる一次因数の部分分数に分解する、基本公式を当てはめる（数値 +1） |  | $\int \frac{x e^{x}}{\left(e^{x} + 1\right)^{2}}\,dx=\frac{x e^{x}}{e^{x} + 1} - \log{\left(e^{x} + 1 \right)}+C$（途中式のまま $x - \frac{x}{e^{x} + 1} - \log{\left(e^{x} + 1 \right)}$ を最後に整理） |
 | 置換と部分積分の併用 | `parts_with_substitution/root_parts_twice` √x sin√x（置換の後に部分積分2回） | 14 | 根号全体を置き換えて有理化する、部分積分をする、部分積分を繰り返す（追加1回ごと）、基本公式を当てはめる（数値 +1） |  | $\int \sqrt{x} \sin{\left(\sqrt{x} \right)}\,dx=4 \sqrt{x} \sin{\left(\sqrt{x} \right)} + 2 \left(2 - x\right) \cos{\left(\sqrt{x} \right)}+C$ |
+| 置換と部分積分の併用 | `parts_with_substitution/log_over_exp` e^{−x}log(eˣ+a)（部分積分の後に置換と部分分数） | 14 | 部分積分をする、置換して被積分関数全体を書き直す、異なる一次因数の部分分数に分解する、基本公式を当てはめる（数値 +1） |  | $\int e^{- x} \log{\left(e^{x} + 1 \right)}\,dx=x - \left(1 + e^{- x}\right) \log{\left(e^{x} + 1 \right)}+C$ |
+| 置換と部分積分の併用 | `parts_with_substitution/log_over_quadratic_square` x log x/(x²+a)²（部分積分の後に x²+a を含む部分分数） | 17 | f(g(x))g'(x) の形を見つける、部分積分をする、既約二次因数を含む部分分数に分解する、f'/f の公式（log|f|）を使う、基本公式を当てはめる（数値 +1） |  | $\int \frac{x \log{\left(x \right)}}{\left(x^{2} + 1\right)^{2}}\,dx=\frac{x^{2} \log{\left(x \right)}}{2 x^{2} + 2} - \frac{\log{\left(x^{2} + 1 \right)}}{4}+C$ |
+| 置換と部分積分の併用 | `parts_with_substitution/log_sine_over_cos_squared` log(1+sin x)/cos²x（部分積分の後に共役を掛ける） | 17 | 部分積分をする、多項式の割り算をする、分母の共役を掛ける、sin²x+cos²x=1 で書き換える、f(g(x))g'(x) の形を見つける、基本公式を当てはめる（数値 +1） |  | $\int \frac{\log{\left(\sin{\left(x \right)} + 1 \right)}}{\cos^{2}{\left(x \right)}}\,dx=- x + \log{\left(\sin{\left(x \right)} + 1 \right)} \tan{\left(x \right)} + \tan{\left(x \right)} - \frac{1}{\cos{\left(x \right)}}+C$ |
 | 置換と部分積分の併用 | `parts_with_substitution/log_quadratic_composed` cos x log(1+sin²x)（置換・部分積分・tan置換） | 18 | f(g(x))g'(x) の形を見つける、置換に合わせて積分区間を変える、部分積分をする、多項式の割り算をする、x=a tanθ と置く、置換に合わせて積分区間を変える、端点を代入して値を整理する（数値 +1） |  | $\int_{0}^{\frac{\pi}{2}} \log{\left(\sin^{2}{\left(x \right)} + 1 \right)} \cos{\left(x \right)}\,dx=-2 + \log{\left(2 \right)} + \frac{\pi}{2}$ |
 | 部分分数（重複因数） | `partial_fraction_repeated/squared_linear` 一次因数の2乗 | 13 | 異なる一次因数の部分分数に分解する、重複因数を含む部分分数に分解する、一次式の合成を戻す、基本公式を当てはめる（数値 +1） |  | $\int \frac{1}{x \left(x - 1\right)^{2}}\,dx=\log{\left(\left|{\frac{x}{x - 1}}\right| \right)} - \frac{1}{x - 1}+C$（途中式のまま $\log{\left(\left|{x}\right| \right)} - \log{\left(\left|{x - 1}\right| \right)} - \frac{1}{x - 1}$ を最後に整理） |
 | 部分分数（既約二次因数） | `rational_quadratic_factor/even_power` 1/(x²(x²+a²))（x² の部分分数とtan置換） | 15 | 既約二次因数を含む部分分数に分解する、基本公式を当てはめる、x=a tanθ と置く、置換に合わせて積分区間を変える、端点を代入して値を整理する（数値 +1） |  | $\int_{1}^{\sqrt{3}} \frac{1}{x^{2} \left(x^{2} + 1\right)}\,dx=- \frac{\sqrt{3}}{3} - \frac{\pi}{12} + 1$ |
 | 部分分数（既約二次因数） | `rational_quadratic_factor/double_quadratic_log` 1/((x+1)²(x²+1))（部分分数と対数） | 16 | 重複因数を含む部分分数に分解する、既約二次因数を含む部分分数に分解する、一次式の合成を戻す、f'/f の公式（log|f|）を使う（数値 +1） |  | $\int \frac{1}{\left(x + 1\right)^{2} \left(x^{2} + 1\right)}\,dx=\frac{\log{\left(\frac{\left(x + 1\right)^{2}}{x^{2} + 1} \right)}}{4} - \frac{1}{2 x + 2}+C$（途中式のまま $- \frac{\log{\left(x^{2} + 1 \right)}}{4} + \frac{\log{\left(\left|{x + 1}\right| \right)}}{2} - \frac{1}{2 x + 2}$ を最後に整理） |
 | x=a sinθ（円の一部） | `sine_substitution/x_squared_root` x²√(a²−x²) | 13 | x=a sinθ と置く、置換に合わせて積分区間を変える、次数下げ・積和の公式を使う、次数下げ・積和の公式を使う（数値 +1） |  | $\int_{0}^{1} x^{2} \sqrt{1 - x^{2}}\,dx=\frac{\pi}{16}$ |
+| x=a tanθ | `tangent_substitution/square_times_root` 1/(x²√(x²+a²))（x に戻す） | 13 | x=a tanθ と置く、sin²x+cos²x=1 で書き換える、f(g(x))g'(x) の形を見つける、基本公式を当てはめる（数値 +1） |  | $\int \frac{1}{x^{2} \sqrt{x^{2} + 1}}\,dx=- \frac{\sqrt{x^{2} + 1}}{x}+C$ |
 | 根号を含む式の置換 | `root_substitution/euler` 1/√(x²+1) | 13 | t=x+√(x²+A) と置く、基本公式を当てはめる、例外や符号（指数−1・約分・絶対値）を確かめる（数値 +1） |  | $\int \frac{1}{\sqrt{x^{2} + 1}}\,dx=\log{\left(x + \sqrt{x^{2} + 1} \right)}+C$ |
 | 根号を含む式の置換 | `root_substitution/exp_root_split` √(eˣ+1)（t=√(eˣ+1) の後に割り算と部分分数） | 13 | 根号全体を置き換えて有理化する、多項式の割り算をする、異なる一次因数の部分分数に分解する、基本公式を当てはめる（数値 +1） |  | $\int \sqrt{e^{x} + 1}\,dx=2 \sqrt{e^{x} + 1} + \log{\left(\frac{\sqrt{e^{x} + 1} - 1}{\sqrt{e^{x} + 1} + 1} \right)}+C$ |
+| 根号を含む式の置換 | `root_substitution/root_over_x` √(x²+a²)/x（t=√(x²+a²) の後に割り算と部分分数） | 13 | 根号全体を置き換えて有理化する、多項式の割り算をする、異なる一次因数の部分分数に分解する、基本公式を当てはめる（数値 +1） |  | $\int \frac{\sqrt{x^{2} + 1}}{x}\,dx=\sqrt{x^{2} + 1} + \frac{\log{\left(\frac{\sqrt{x^{2} + 1} - 1}{\sqrt{x^{2} + 1} + 1} \right)}}{2}+C$ |
+| 根号を含む式の置換 | `root_substitution/nested_root` √(√x+1)/x（二重の根号） | 13 | 根号全体を置き換えて有理化する、多項式の割り算をする、異なる一次因数の部分分数に分解する、基本公式を当てはめる（数値 +1） |  | $\int \frac{\sqrt{\sqrt{x} + 1}}{x}\,dx=4 \sqrt{\sqrt{x} + 1} + 2 \log{\left(\frac{\sqrt{\sqrt{x} + 1} - 1}{\sqrt{\sqrt{x} + 1} + 1} \right)}+C$ |
 | 根号を含む式の置換 | `root_substitution/exp_root_definite` √(eˣ−1)（t=√(eˣ−1)） | 14 | 根号全体を置き換えて有理化する、多項式の割り算をする、x=a tanθ と置く、置換に合わせて積分区間を変える（数値 +1） |  | $\int_{0}^{\log{\left(2 \right)}} \sqrt{e^{x} - 1}\,dx=2 - \frac{\pi}{2}$ |
 | 根号を含む式の置換 | `root_substitution/x_root_difference` 1/(x√(x²−a²))（t=√(x²−a²) の後にtan置換） | 14 | 根号全体を置き換えて有理化する、置換に合わせて積分区間を変える、x=a tanθ と置く、置換に合わせて積分区間を変える、端点を代入して値を整理する（数値 +1） |  | $\int_{\frac{2 \sqrt{3}}{3}}^{\sqrt{2}} \frac{1}{x \sqrt{x^{2} - 1}}\,dx=\frac{\pi}{12}$ |
+| 根号を含む式の置換 | `root_substitution/root_of_quotient` √(x/(x+a))（分数の根号を置き換える） | 14 | 根号全体を置き換えて有理化する、重複因数を含む部分分数に分解する、一次式の合成を戻す、基本公式を当てはめる（数値 +1） |  | $\int \frac{\sqrt{x}}{\sqrt{x + 1}}\,dx=\sqrt{x} \sqrt{x + 1} - \log{\left(\sqrt{x} + \sqrt{x + 1} \right)}+C$ |
 | 根号を含む式の置換 | `root_substitution/root_to_tangent` √x/(x+1)（t=√x の後にtan置換） | 15 | 根号全体を置き換えて有理化する、置換に合わせて積分区間を変える、多項式の割り算をする、x=a tanθ と置く、置換に合わせて積分区間を変える、端点を代入して値を整理する |  | $\int_{0}^{1} \frac{\sqrt{x}}{x + 1}\,dx=2 - \frac{\pi}{2}$ |
 | 根号を含む式の置換 | `root_substitution/root_square` √(x²+1)（x=(eᵗ−e^{−t})/2） | 16 | x=(eᵗ−e^{−t})/2 と置く、(eˣ+e^{−x})²−(eˣ−e^{−x})²=4 を使う、展開・項の分割をする、一次式の合成を戻す、基本公式を当てはめる（数値 +1） | 部分積分で同じ積分を出し、t=x+√(x²+1) と置く（19） | $\int \sqrt{x^{2} + 1}\,dx=\frac{x \sqrt{x^{2} + 1}}{2} + \frac{\log{\left(x + \sqrt{x^{2} + 1} \right)}}{2}+C$ |
+| 根号を含む式の置換 | `root_substitution/root_over_square` √(x²+a)/x²（部分積分の後に t=x+√(x²+a)） | 16 | 部分積分をする、t=x+√(x²+A) と置く、基本公式を当てはめる（数値 +1） |  | $\int \frac{\sqrt{x^{2} + 1}}{x^{2}}\,dx=\log{\left(x + \sqrt{x^{2} + 1} \right)} - \frac{\sqrt{x^{2} + 1}}{x}+C$ |
 | 区間の反転（King property） | `interval_reversal/sum_to_one_trig` sin²x・cos²x と 1/(1+eˣ)（次数下げに続く） | 16 | f(x)+f(−x) が一定になる組を作る、次数下げ・積和の公式を使う、端点を代入して値を整理する（数値 +1）（組み合わせ +5） |  | $\int_{- \frac{\pi}{2}}^{\frac{\pi}{2}} \frac{\cos^{2}{\left(x \right)}}{e^{x} + 1}\,dx=\frac{\pi}{4}$ |
 | 区間の反転（King property） | `interval_reversal/sum_to_one_tangent` 1/((1+eˣ)(x²+a²))（tan置換に続く） | 18 | f(x)+f(−x) が一定になる組を作る、x=a tanθ と置く、置換に合わせて積分区間を変える、端点を代入して値を整理する（組み合わせ +5） |  | $\int_{-1}^{1} \frac{1}{\left(x^{2} + 1\right) \left(e^{x} + 1\right)}\,dx=\frac{\pi}{4}$ |
 | 積分の漸化式 | `integral_reduction/tan_power` tanⁿx（Tₙ+Tₙ₋₂） | 13 | 積分の漸化式を導く、積分の漸化式を具体的なnまで適用する、sin²x+cos²x=1 で書き換える、端点を代入して値を整理する（数値 +1） |  | $\int_{0}^{\frac{\pi}{4}} \tan^{6}{\left(x \right)}\,dx=\frac{13}{15} - \frac{\pi}{4}$ |
@@ -201,12 +214,21 @@
 
 | 系統 | 細分類 | スコア | 主解法の操作 | 別解（スコア） | 例 |
 | --- | --- | ---: | --- | --- | --- |
+| 奇数乗・逆数の三角関数 | `trig_odd_power/double_angle` 1/(sin 2x+cos x)（2倍角の後に置換と部分分数） | 19 | 加法定理で被積分関数を変形する、sin²x+cos²x=1 で書き換える、置換して被積分関数全体を書き直す、異なる一次因数の部分分数に分解する、一次式の合成を戻す、基本公式を当てはめる（数値 +3） |  | $\int \frac{1}{\sin{\left(2 x \right)} + \cos{\left(x \right)}}\,dx=- \frac{\log{\left(\frac{\left(1 - \sin{\left(x \right)}\right) \left(\sin{\left(x \right)} + 1\right)^{3}}{\left(2 \sin{\left(x \right)} + 1\right)^{4}} \right)}}{6}+C$ |
 | 半角置換 t=tan(x/2) | `half_angle/with_tangent` tan置換に続く | 19 | t=tan(x/2) と置く、置換に合わせて積分区間を変える、x=a tanθ と置く、置換に合わせて積分区間を変える（数値 +2） |  | $\int_{0}^{\frac{\pi}{2}} \frac{1}{\cos{\left(x \right)} + 2}\,dx=\frac{\sqrt{3} \pi}{9}$ |
+| 半角置換 t=tan(x/2) | `half_angle/reciprocal_product` 1/(sin x(1+sin x+cos x))（割り算と部分分数に続く） | 19 | t=tan(x/2) と置く、多項式の割り算をする、異なる一次因数の部分分数に分解する、一次式の合成を戻す、基本公式を当てはめる（数値 +1） |  | $\int \frac{1}{\left(\sin{\left(x \right)} + \cos{\left(x \right)} + 1\right) \sin{\left(x \right)}}\,dx=\frac{\log{\left(\frac{\left|{\tan{\left(\frac{x}{2} \right)}}\right|}{\left(\tan{\left(\frac{x}{2} \right)} + 1\right)^{2}} \right)}}{2} + \frac{\tan{\left(\frac{x}{2} \right)}}{2}+C$ |
 | 半角置換 t=tan(x/2) | `half_angle/sine_tangent` 1/(2+sin x)（平方完成とtan置換に続く） | 21 | t=tan(x/2) と置く、置換に合わせて積分区間を変える、平方完成する、x=a tanθ と置く、置換に合わせて積分区間を変える（数値 +2） |  | $\int_{0}^{\frac{\pi}{2}} \frac{1}{\sin{\left(x \right)} + 2}\,dx=\frac{\sqrt{3} \pi}{9}$ |
+| 置換と部分積分の併用 | `parts_with_substitution/x_sine_over_cos_squared` x sin x/cos²x（部分積分の後に 1/cos x の積分） | 19 | f(g(x))g'(x) の形を見つける、部分積分をする、sin²x+cos²x=1 で書き換える、置換して被積分関数全体を書き直す、異なる一次因数の部分分数に分解する（数値 +1） |  | $\int \frac{x \sin{\left(x \right)}}{\cos^{2}{\left(x \right)}}\,dx=\frac{x}{\cos{\left(x \right)}} + \frac{\log{\left(\frac{1 - \sin{\left(x \right)}}{\sin{\left(x \right)} + 1} \right)}}{2}+C$ |
+| 置換と部分積分の併用 | `parts_with_substitution/x_exp_over_root` x eˣ/√(eˣ+1)（部分積分の後に根号の置換と部分分数） | 20 | f(g(x))g'(x) の形を見つける、部分積分をする、根号全体を置き換えて有理化する、多項式の割り算をする、異なる一次因数の部分分数に分解する、基本公式を当てはめる（数値 +1） |  | $\int \frac{x e^{x}}{\sqrt{e^{x} + 1}}\,dx=2 \left(x - 2\right) \sqrt{e^{x} + 1} - 2 \log{\left(\frac{\sqrt{e^{x} + 1} - 1}{\sqrt{e^{x} + 1} + 1} \right)}+C$ |
+| 置換と部分積分の併用 | `parts_with_substitution/log_root_over_square` log(√(x+1)+1)/x²（根号の置換・部分積分・重複因数の部分分数） | 21 | 根号全体を置き換えて有理化する、f(g(x))g'(x) の形を見つける、部分積分をする、重複因数を含む部分分数に分解する、一次式の合成を戻す、基本公式を当てはめる（数値 +1） |  | $\int \frac{\log{\left(\sqrt{x + 1} + 1 \right)}}{x^{2}}\,dx=\frac{\log{\left(\frac{\sqrt{x + 1} - 1}{\sqrt{x + 1} + 1} \right)}}{4} + \frac{1}{2 \sqrt{x + 1} + 2} - \frac{\log{\left(\sqrt{x + 1} + 1 \right)}}{x}+C$ |
 | 部分分数（既約二次因数） | `rational_quadratic_factor/linear_quadratic` 一次因数と x²+1 | 19 | 既約二次因数を含む部分分数に分解する、異なる一次因数の部分分数に分解する、f'/f の公式（log|f|）を使う、x=a tanθ と置く、置換に合わせて積分区間を変える、端点を代入して値を整理する |  | $\int_{0}^{1} \frac{2}{\left(x + 1\right) \left(x^{2} + 1\right)}\,dx=\frac{\log{\left(2 \right)}}{2} + \frac{\pi}{4}$ |
+| 部分分数（既約二次因数） | `rational_quadratic_factor/divide_then_double` x⁴/((x+1)²(x²+1))（割り算の後に部分分数と対数） | 19 | 多項式の割り算をする、重複因数を含む部分分数に分解する、既約二次因数を含む部分分数に分解する、一次式の合成を戻す、f'/f の公式（log|f|）を使う、基本公式を当てはめる（数値 +1） |  | $\int \frac{x^{4}}{\left(x + 1\right)^{2} \left(x^{2} + 1\right)}\,dx=x - \frac{\log{\left(\left(x + 1\right)^{6} \left(x^{2} + 1\right) \right)}}{4} - \frac{1}{2 x + 2}+C$ |
 | 部分分数（既約二次因数） | `rational_quadratic_factor/double_quadratic` x/((x+1)²(x²+1))（部分分数とtan置換） | 21 | 重複因数を含む部分分数に分解する、既約二次因数を含む部分分数に分解する、一次式の合成を戻す、x=a tanθ と置く、置換に合わせて積分区間を変える、端点を代入して値を整理する（数値 +1） |  | $\int_{0}^{1} \frac{x}{\left(x + 1\right)^{2} \left(x^{2} + 1\right)}\,dx=- \frac{1}{4} + \frac{\pi}{8}$ |
 | 部分分数（既約二次因数） | `rational_quadratic_factor/cubic_sum` x³+1 の因数分解 | 22 | 既約二次因数を含む部分分数に分解する、異なる一次因数の部分分数に分解する、f'/f の公式（log|f|）を使う、平方完成する、x=a tanθ と置く、置換に合わせて積分区間を変える、端点を代入して値を整理する（数値 +1） |  | $\int_{0}^{1} \frac{1}{x^{3} + 1}\,dx=\frac{\log{\left(2 \right)}}{3} + \frac{\sqrt{3} \pi}{9}$ |
 | 部分分数（既約二次因数） | `rational_quadratic_factor/quartic` x⁴+1 を2つの二次式に分ける | 25 | 既約二次因数を含む部分分数に分解する、異なる一次因数の部分分数に分解する、f'/f の公式（log|f|）を使う、平方完成する、x=a tanθ と置く、置換に合わせて積分区間を変える、端点を代入して値を整理する（数値 +4） |  | $\int_{0}^{1} \frac{1}{x^{4} + 1}\,dx=\frac{\sqrt{2} \left(2 \log{\left(1 + \sqrt{2} \right)} + \pi\right)}{8}$ |
+| 根号を含む式の置換 | `root_substitution/root_conjugate` 1/(1+√(x²+1))（共役・部分積分・t=x+√(x²+1)） | 19 | 分母の共役を掛ける、部分積分をする、t=x+√(x²+A) と置く、基本公式を当てはめる（数値 +1） |  | $\int \frac{1}{\sqrt{x^{2} + 1} + 1}\,dx=- \frac{x}{\sqrt{x^{2} + 1} + 1} + \log{\left(x + \sqrt{x^{2} + 1} \right)}+C$ |
+| 根号を含む式の置換 | `root_substitution/square_root_product` x²√(x²+1)（x=(eᵗ−e^{−t})/2） | 19 | x=(eᵗ−e^{−t})/2 と置く、(eˣ+e^{−x})²−(eˣ−e^{−x})²=4 を使う、展開・項の分割をする、一次式の合成を戻す、基本公式を当てはめる、(eˣ+e^{−x})²−(eˣ−e^{−x})²=4 を使う（数値 +2） |  | $\int x^{2} \sqrt{x^{2} + 1}\,dx=\frac{x \sqrt{x^{2} + 1} \left(2 x^{2} + 1\right)}{8} - \frac{\log{\left(x + \sqrt{x^{2} + 1} \right)}}{8}+C$ |
+| eˣ と e^{−x} の和・差 | `exponential_hyperbolic/x_log_root` x log(x+√(x²+1))（部分積分2回と t=x+√(x²+1)） | 22 | 部分積分をする、部分積分を繰り返す（追加1回ごと）、もとの積分が再び現れる等式を解く、t=x+√(x²+A) と置く（数値 +1） |  | $\int x \log{\left(x + \sqrt{x^{2} + 1} \right)}\,dx=- \frac{x \sqrt{x^{2} + 1}}{4} + \frac{\left(2 x^{2} + 1\right) \log{\left(x + \sqrt{x^{2} + 1} \right)}}{4}+C$ |
 | 区間の反転（King property） | `interval_reversal/king_log` log(1+tan x) | 19 | x=a+b−t と置いて元の積分と比べる、加法定理で被積分関数を変形する、基本公式を当てはめる、端点を代入して値を整理する（組み合わせ +5） |  | $\int_{0}^{\frac{\pi}{4}} \log{\left(\tan{\left(x \right)} + 1 \right)}\,dx=\frac{\pi \log{\left(2 \right)}}{8}$ |
 | 区間の反転（King property） | `interval_reversal/x_over_sine` x/(1+sin x)（反転と半角の公式） | 19 | x=a+b−t と置いて元の積分と比べる、次数下げ・積和の公式を使う、一次式の合成を戻す、端点を代入して値を整理する（組み合わせ +5） |  | $\int_{0}^{\pi} \frac{x}{\sin{\left(x \right)} + 1}\,dx=\pi$ |
 | 区間の反転（King property） | `interval_reversal/complementary_cubic` sin³x/(sin x+cos x)（反転して約分） | 20 | x=a+b−t と置いて元の積分と比べる、因数分解して約分する、f(g(x))g'(x) の形を見つける、端点を代入して値を整理する（組み合わせ +5） |  | $\int_{0}^{\frac{\pi}{2}} \frac{\sin^{3}{\left(x \right)}}{\sin{\left(x \right)} + \cos{\left(x \right)}}\,dx=- \frac{1}{4} + \frac{\pi}{4}$ |
@@ -232,24 +254,26 @@
 | --- | --- |
 | t=ax+b（一次式） | `substitution_rewrite/linear_product` 置換して全体を書き直す：一次式のべきとxの積（3）<br>`substitution_rewrite/linear_quotient` 置換して全体を書き直す：一次式のべきで割った式（2） |
 | t=g(x)（f(g(x))g'(x) の形） | `visible_composition/power_chain` f(g(x))g'(x) の形：べきの合成（2）<br>`visible_composition/exp_chain` f(g(x))g'(x) の形：指数の合成（2）<br>`visible_composition/trig_chain` f(g(x))g'(x) の形：三角関数の合成（2）<br>`visible_composition/log_chain` f(g(x))g'(x) の形：対数の合成（2） |
-| t=x² | `parts_with_substitution/odd_power_exp` 置換と部分積分の併用：x³ e^{x²}（3） |
-| t=√(ax+b) | `substitution_rewrite/linear_root` 置換して全体を書き直す：一次式の根号とxの積（3）<br>`root_substitution/linear_root_fraction` 根号を含む式の置換：t=√(x+1) で部分分数へ（3） |
+| t=x² | `parts_with_substitution/odd_power_exp` 置換と部分積分の併用：x³ e^{x²}（3）<br>`substitution_rewrite/square_repeated` 置換して全体を書き直す：1/(x(x²+a)²)（t=x² と重複因数の部分分数）（4） |
+| t=√(ax+b) | `substitution_rewrite/linear_root` 置換して全体を書き直す：一次式の根号とxの積（3）<br>`root_substitution/linear_root_fraction` 根号を含む式の置換：t=√(x+1) で部分分数へ（3）<br>`parts_with_substitution/log_root_over_square` 置換と部分積分の併用：log(√(x+1)+1)/x²（根号の置換・部分積分・重複因数の部分分数）（5） |
 | t=√x | `root_substitution/root_ratio` 根号を含む式の置換：t=√x で有理化（3）<br>`parts_with_substitution/exp_root` 置換と部分積分の併用：e^{√x}（3） |
-| t=eˣ | `substitution_rewrite/exp_rational` 置換して全体を書き直す：t=eˣ で有理関数にする（3） |
+| t=eˣ | `substitution_rewrite/exp_rational` 置換して全体を書き直す：t=eˣ で有理関数にする（3）<br>`substitution_rewrite/exp_repeated` 置換して全体を書き直す：1/(eˣ+a)²（t=eˣ と重複因数の部分分数）（4） |
 | t=√(eˣ−1) | `root_substitution/exp_root_definite` 根号を含む式の置換：√(eˣ−1)（t=√(eˣ−1)）（4） |
 | x=eᵗ（log の中身） | `exp_trig_cyclic/log_argument` 指数×三角関数（同型出現）：sin(log x)（x=eᵗ と置く）（2） |
 | t=sin x・t=cos x（奇数乗） | `trig_odd_power/odd_power` 奇数乗・逆数の三角関数：sin³x（2）<br>`trig_odd_power/mixed_odd` 奇数乗・逆数の三角関数：sinᵐx cosⁿx（一方が奇数）（3）<br>`trig_odd_power/reciprocal_sin` 奇数乗・逆数の三角関数：1/sin x（3） |
 | t=tan x（sin²x・cos²x の式） | `trig_odd_power/tan_x_even` 奇数乗・逆数の三角関数：sin²x・cos²x の分母（t=tan x）（3） |
-| t=tan(x/2) | `half_angle/log_value` 半角置換 t=tan(x/2)：1/(1+sin x+cos x)（一次式の逆数になる）（4）<br>`half_angle/with_tangent` 半角置換 t=tan(x/2)：tan置換に続く（5） |
+| t=tan(x/2) | `half_angle/log_value` 半角置換 t=tan(x/2)：1/(1+sin x+cos x)（一次式の逆数になる）（4）<br>`half_angle/with_tangent` 半角置換 t=tan(x/2)：tan置換に続く（5）<br>`half_angle/two_factors` 半角置換 t=tan(x/2)：1/(3sin x+4cos x)（部分分数に続く）（4）<br>`half_angle/reciprocal_product` 半角置換 t=tan(x/2)：1/(sin x(1+sin x+cos x))（割り算と部分分数に続く）（5） |
 | x=a sinθ | `sine_substitution/reciprocal_root` x=a sinθ（円の一部）：1/√(a²−x²)（3）<br>`sine_substitution/quarter_circle` x=a sinθ（円の一部）：√(a²−x²)（四分円）（3）<br>`sine_substitution/x_squared_root` x=a sinθ（円の一部）：x²√(a²−x²)（4）<br>`sine_substitution/complete_square_root` x=a sinθ（円の一部）：平方完成して x−p=a sinθ（3） |
-| x=a tanθ | `tangent_substitution/basic` x=a tanθ：1/(1+x²)（3）<br>`tangent_substitution/squared_denominator` x=a tanθ：1/(1+x²)²（3）<br>`complete_square_tangent/monic_definite` 平方完成とtan置換：x²の係数が1（3）<br>`rational_quadratic_factor/linear_quadratic` 部分分数（既約二次因数）：一次因数と x²+1（5） |
+| x=a tanθ | `tangent_substitution/basic` x=a tanθ：1/(1+x²)（3）<br>`tangent_substitution/squared_denominator` x=a tanθ：1/(1+x²)²（3）<br>`complete_square_tangent/monic_definite` 平方完成とtan置換：x²の係数が1（3）<br>`rational_quadratic_factor/linear_quadratic` 部分分数（既約二次因数）：一次因数と x²+1（5）<br>`tangent_substitution/square_times_root` x=a tanθ：1/(x²√(x²+a²))（x に戻す）（4） |
 | x=−t（偶関数・奇関数） | `parity/odd_transcendental` 偶関数・奇関数：奇関数で計算せずに0（2）<br>`interval_reversal/sum_to_one_exp` 区間の反転（King property）：1/(1+eˣ) の対称区間（3） |
 | x=a+b−t（区間の反転） | `interval_reversal/complementary_trig` 区間の反転（King property）：sinⁿ/(sinⁿ+cosⁿ)（3）<br>`interval_reversal/king_log` 区間の反転（King property）：log(1+tan x)（5）<br>`interval_reversal/x_weighted` 区間の反転（King property）：x sin x/(1+cos²x)（5） |
 | x=1/t（逆数） | `reciprocal_substitution/log_vanish` 逆数による置換：log x/(1+x²) が0になる（3）<br>`reciprocal_substitution/rational_pair` 逆数による置換：x³ を含む分母の組（5） |
 | t=x−1/x | `substitution_rewrite/reciprocal_difference` 置換して全体を書き直す：(x²+1)/(x⁴+1)（t=x−1/x）（4） |
-| t=x+√(x²+1) | `root_substitution/euler` 根号を含む式の置換：1/√(x²+1)（4）<br>`root_substitution/root_square` 根号を含む式の置換：√(x²+1)（x=(eᵗ−e^{−t})/2）（4） |
-| x=(eᵗ−e^{−t})/2 | `root_substitution/root_square` 根号を含む式の置換：√(x²+1)（x=(eᵗ−e^{−t})/2）（4） |
+| t=x+√(x²+1) | `root_substitution/euler` 根号を含む式の置換：1/√(x²+1)（4）<br>`root_substitution/root_square` 根号を含む式の置換：√(x²+1)（x=(eᵗ−e^{−t})/2）（4）<br>`root_substitution/root_over_square` 根号を含む式の置換：√(x²+a)/x²（部分積分の後に t=x+√(x²+a)）（4）<br>`root_substitution/root_conjugate` 根号を含む式の置換：1/(1+√(x²+1))（共役・部分積分・t=x+√(x²+1)）（5） |
+| x=(eᵗ−e^{−t})/2 | `root_substitution/root_square` 根号を含む式の置換：√(x²+1)（x=(eᵗ−e^{−t})/2）（4）<br>`root_substitution/square_root_product` 根号を含む式の置換：x²√(x²+1)（x=(eᵗ−e^{−t})/2）（5） |
 | x=a cosθ（x=a sinθ と同じ扱い） | `sine_substitution/quarter_circle` x=a sinθ（円の一部）：√(a²−x²)（四分円）（3） |
+| t=√(x²+a²) | `root_substitution/root_over_x` 根号を含む式の置換：√(x²+a²)/x（t=√(x²+a²) の後に割り算と部分分数）（4） |
+| t=√(x/(x+a))・二重の根号 | `root_substitution/root_of_quotient` 根号を含む式の置換：√(x/(x+a))（分数の根号を置き換える）（4）<br>`root_substitution/nested_root` 根号を含む式の置換：√(√x+1)/x（二重の根号）（4） |
 
 ### 部分積分の f' の選び方
 
@@ -267,6 +291,12 @@
 | f'=sin x と sinⁿ⁻¹x（積分の漸化式） | `integral_reduction/wallis_even` 積分の漸化式：sinⁿx（偶数次）（4） |
 | 積の微分の逆向き（部分積分を使わない公式） | `product_rule_reverse/exp_log` 積・商の微分の逆向き：eˣ(f+f')（対数）（1）<br>`product_rule_reverse/exp_rational_split` 積・商の微分の逆向き：分けてから eˣ(f+f') にする（2） |
 | f'=1（相手が log(x+√(x²+1))） | `exponential_hyperbolic/log_root_parts` eˣ と e^{−x} の和・差：log(x+√(x²+1))（f'=1）（3） |
+| f'=1/(x+a)²・1/(x+a)³（相手が log x） | `parts_with_substitution/log_over_linear_square` 置換と部分積分の併用：log x/(x+a)²（部分積分の後に部分分数）（3）<br>`parts_with_substitution/log_over_linear_cube` 置換と部分積分の併用：log x/(x+a)³（部分積分の後に重複因数の部分分数）（4） |
+| f'=x/(x²+a)²（相手が log x） | `parts_with_substitution/log_over_quadratic_square` 置換と部分積分の併用：x log x/(x²+a)²（部分積分の後に x²+a を含む部分分数）（4） |
+| f'=sin x/cos²x（相手が x） | `parts_with_substitution/x_sine_over_cos_squared` 置換と部分積分の併用：x sin x/cos²x（部分積分の後に 1/cos x の積分）（5） |
+| f'=1/cos²x（相手が log(1+sin x)） | `parts_with_substitution/log_sine_over_cos_squared` 置換と部分積分の併用：log(1+sin x)/cos²x（部分積分の後に共役を掛ける）（4） |
+| f'=eˣ/√(eˣ+1)・e^{−x} | `parts_with_substitution/x_exp_over_root` 置換と部分積分の併用：x eˣ/√(eˣ+1)（部分積分の後に根号の置換と部分分数）（5）<br>`parts_with_substitution/log_over_exp` 置換と部分積分の併用：e^{−x}log(eˣ+a)（部分積分の後に置換と部分分数）（4） |
+| f'=1/x²（相手が √(x²+a)） | `root_substitution/root_over_square` 根号を含む式の置換：√(x²+a)/x²（部分積分の後に t=x+√(x²+a)）（4） |
 
 ### よくある出題
 
@@ -365,44 +395,44 @@
 | --- | --- | ---: | ---: | ---: |
 | `definite_eval` | 端点を代入して値を整理する | 1 |  | 32 |
 | `exception_check` | 例外や符号（指数−1・約分・絶対値）を確かめる | 1 |  | 4 |
-| `expand` | 展開・項の分割をする | 1 |  | 14 |
-| `formula` | 基本公式を当てはめる | 1 |  | 82 |
+| `expand` | 展開・項の分割をする | 1 |  | 15 |
+| `formula` | 基本公式を当てはめる | 1 |  | 102 |
 | `interval_transform` | 置換に合わせて積分区間を変える | 1 |  | 31 |
-| `linear_inner` | 一次式の合成を戻す | 1 |  | 22 |
+| `linear_inner` | 一次式の合成を戻す | 1 |  | 33 |
 | `complete_square` | 平方完成する | 2 |  | 7 |
-| `divide` | 多項式の割り算をする | 2 |  | 9 |
+| `divide` | 多項式の割り算をする | 2 |  | 15 |
 | `exp_trig_formula` | e^{ax}sin bx・e^{ax}cos bx の公式（同型出現）を使う | 2 |  | 4 |
 | `factor_cancel` | 因数分解して約分する | 2 |  | 3 |
-| `hyperbolic_identity` | (eˣ+e^{−x})²−(eˣ−e^{−x})²=4 を使う | 2 |  | 1 |
-| `log_derivative` | f'/f の公式（log|f|）を使う | 2 |  | 10 |
+| `hyperbolic_identity` | (eˣ+e^{−x})²−(eˣ−e^{−x})²=4 を使う | 2 |  | 2 |
+| `log_derivative` | f'/f の公式（log|f|）を使う | 2 |  | 12 |
 | `reduction_apply` | 積分の漸化式を具体的なnまで適用する | 2 |  | 4 |
 | `reverse_product` | 積・商の微分の逆向き（eˣ(f+f') など）を公式として使う | 2 |  | 6 |
 | `abs_split` | 絶対値の中の符号で区間を分ける | 3 |  | 5 |
-| `addition_formula` | 加法定理で被積分関数を変形する | 3 |  | 2 |
-| `by_parts_repeat` | 部分積分を繰り返す（追加1回ごと） | 3 |  | 5 |
-| `composition` | f(g(x))g'(x) の形を見つける | 3 |  | 12 |
-| `conjugate` | 分母の共役を掛ける | 3 |  | 1 |
+| `addition_formula` | 加法定理で被積分関数を変形する | 3 |  | 3 |
+| `by_parts_repeat` | 部分積分を繰り返す（追加1回ごと） | 3 |  | 6 |
+| `composition` | f(g(x))g'(x) の形を見つける | 3 |  | 18 |
+| `conjugate` | 分母の共役を掛ける | 3 |  | 3 |
 | `parity` | 偶関数・奇関数を見分ける | 3 |  | 3 |
 | `periodicity` | 周期性で積分区間を移す | 3 |  | 2 |
-| `trig_pythagorean` | sin²x+cos²x=1 で書き換える | 3 |  | 10 |
+| `trig_pythagorean` | sin²x+cos²x=1 で書き換える | 3 |  | 15 |
 | `trig_reduce` | 次数下げ・積和の公式を使う | 3 |  | 12 |
-| `by_parts` | 部分積分をする | 4 |  | 23 |
-| `by_parts_cyclic` | もとの積分が再び現れる等式を解く | 4 |  | 0 |
-| `partial_fraction` | 異なる一次因数の部分分数に分解する | 4 |  | 18 |
-| `substitution` | 置換して被積分関数全体を書き直す | 4 |  | 13 |
+| `by_parts` | 部分積分をする | 4 |  | 33 |
+| `by_parts_cyclic` | もとの積分が再び現れる等式を解く | 4 |  | 1 |
+| `partial_fraction` | 異なる一次因数の部分分数に分解する | 4 |  | 27 |
+| `substitution` | 置換して被積分関数全体を書き直す | 4 |  | 19 |
 | `tan_x_substitution` | t=tan x と置く（sin²x・cos²x の式） | 4 |  | 1 |
-| `root_substitution` | 根号全体を置き換えて有理化する | 5 |  | 9 |
+| `root_substitution` | 根号全体を置き換えて有理化する | 5 |  | 14 |
 | `sin_substitution` | x=a sinθ と置く | 5 |  | 5 |
-| `tan_substitution` | x=a tanθ と置く | 5 |  | 26 |
-| `partial_fraction_repeated` | 重複因数を含む部分分数に分解する | 6 |  | 4 |
-| `quadratic_factor` | 既約二次因数を含む部分分数に分解する | 6 |  | 6 |
+| `tan_substitution` | x=a tanθ と置く | 5 |  | 27 |
+| `partial_fraction_repeated` | 重複因数を含む部分分数に分解する | 6 |  | 10 |
+| `quadratic_factor` | 既約二次因数を含む部分分数に分解する | 6 |  | 8 |
 | `reduction_formula` | 積分の漸化式を導く | 6 |  | 4 |
 | `sum_to_one` | f(x)+f(−x) が一定になる組を作る | 6 | 5 | 3 |
 | `reciprocal_substitution` | x=1/t と置いて元の積分と比べる | 8 | 5 | 2 |
 | `interval_reversal` | x=a+b−t と置いて元の積分と比べる | 9 | 5 | 7 |
-| `euler_substitution` | t=x+√(x²+A) と置く | 10 |  | 1 |
-| `half_angle` | t=tan(x/2) と置く | 10 |  | 4 |
-| `hyperbolic_substitution` | x=(eᵗ−e^{−t})/2 と置く | 10 |  | 1 |
+| `euler_substitution` | t=x+√(x²+A) と置く | 10 |  | 4 |
+| `half_angle` | t=tan(x/2) と置く | 10 |  | 6 |
+| `hyperbolic_substitution` | x=(eᵗ−e^{−t})/2 と置く | 10 |  | 2 |
 
 ## Leanの検証区分
 

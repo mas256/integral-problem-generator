@@ -315,6 +315,27 @@ fn display(tex: &str) -> String {
             parts.iter().enumerate().map(|(k, (sep, body))| if k == 0 { body.trim().to_string() } else { format!("&\\qquad {sep}{}", body.trim_end()) }).collect()
         })
         .collect();
+    // and so does a long sum of other terms
+    let lines: Vec<String> = lines
+        .into_iter()
+        .flat_map(|l| {
+            let parts = split_top(&l, &[" + ", " - "]);
+            if width(&l) <= COLUMN + 4 || parts.len() < 2 {
+                return vec![l];
+            }
+            let mut out: Vec<String> = Vec::new();
+            let mut line = String::new();
+            for (sep, body) in parts {
+                if !line.is_empty() && width(&line) + width(body) + 1 > COLUMN && body.trim() != "C" {
+                    out.push(std::mem::replace(&mut line, format!("&\\qquad {}{body}", sep.trim_start())));
+                } else {
+                    line += &format!("{sep}{body}");
+                }
+            }
+            out.push(line);
+            out
+        })
+        .collect();
     if lines.len() < 2 {
         return format!("\\[\\fitmath{{{tex}}}\\]\n");
     }
