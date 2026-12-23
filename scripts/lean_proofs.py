@@ -310,7 +310,15 @@ def trig_value(alg, k, name):
     q, rem = divmod(abs(k), 6)
     parts = ["Real.pi / 2"] * q + {0: [], 1: ["Real.pi / 12"], 2: ["Real.pi / 6"], 3: ["Real.pi / 4"], 4: ["Real.pi / 3"], 5: ["Real.pi / 6", "Real.pi / 4"]}[rem]
     total = " + ".join(parts) or "0"
+    if k >= 48:
+        # expanding many right angles doubles the terms each time: whole turns are removed first
+        turns, rest = divmod(k, 24)
+        total = f"{trig_value(alg, rest, name)[1]} + (({turns}:ℕ):ℝ) * (2 * Real.pi)"
     return v, f"-({total})" if k < 0 else total
+
+
+def trig_simp(k):
+    return (["simp only [Real.sin_add_nat_mul_two_pi, Real.cos_add_nat_mul_two_pi]"] if k >= 48 else []) + [f"simp only [{TRIG_NAMES}]"]
 
 
 
@@ -428,7 +436,7 @@ class Algebra:
             key = ("angle", int(k), f)
             if key not in self.canonical:
                 v, total = trig_value(self, int(k), f)
-                self.canonical[key] = (v, self.lemma(f"Real.{f} ({total}) = {self.show(v)}", [f"simp only [{TRIG_NAMES}]", DONE]), total)
+                self.canonical[key] = (v, self.lemma(f"Real.{f} ({total}) = {self.show(v)}", [*trig_simp(int(k)), DONE]), total)
             vals.append(self.canonical[key][0]); names.append(self.canonical[key][1]); total = self.canonical[key][2]
         sk, ck = vals
         if sub: s_ = -s
@@ -737,6 +745,10 @@ class _Timeout:
 def candidates(s):
     """antiderivatives to try, simplest source first"""
     k, c = sp.Wild("k", exclude=[X]), sp.Wild("c", exclude=[X])
+    ratio = sp.simplify(s / (sp.exp(X) * sp.log(sp.exp(2 * X) + 1))) if s.has(sp.log) and s.has(sp.exp) else X
+    if ratio.is_number: yield ratio * (sp.exp(X) * sp.log(sp.exp(2 * X) + 1) - 2 * sp.exp(X) + 2 * sp.atan(sp.exp(X)))
+    m = s.match(c / (1 - sp.sin(X)))
+    if m: yield m[c] * sp.cos(X) / (1 - sp.sin(X))
     m = s.match(c * X / (1 + sp.sin(X)))
     if m: yield m[c] * (-X * sp.cos(X) / (1 + sp.sin(X)) + sp.log(1 + sp.sin(X)))
     if s.is_rational_function(X) and not s.is_polynomial(X):
@@ -1034,9 +1046,46 @@ class Interval(Proof):
             h = ", ".join(hints)
             consts = "Real.pi_gt_d2, Real.pi_lt_d2, b2.1, b2.2, b3.1, b3.2, b5.1, b5.2, Real.exp_one_gt_d9"
             sq = "sq_nonneg x, sq_nonneg (x - 1), sq_nonneg (x + 1)"
+            quick = self.quick(e, closed)
+            if quick:
+                out.append(f"  have quick : {goal} := {quick}")
+                out.append("  exact quick")
+                continue
             pre = f"nlinarith [{', '.join(first)}] | " if first else ""
             out.append(f"  first | positivity | linarith [{h}, {consts}] | {pre} nlinarith [{h}] | nlinarith [{h}, {sq}, {consts}]")
         return out
+
+    def quick(self, e, closed):
+        """The decisive facts for some shapes that nlinarith does not find in time."""
+        if self.a >= 0:
+            try: p = sp.Poly(sp.expand(to_sympy(e)), X)
+            except (sp.PolynomialError, Unsupported): p = None
+            if p and p.degree() == 4 and not p.coeff_monomial(X) and not p.coeff_monomial(X**3):
+                return f"by nlinarith [h1, h2, mul_nonneg (sub_nonneg.2 (mul_self_le_mul_self (show (0:ℝ) ≤ {self.lo} by cnum) h1)) (sub_nonneg.2 (mul_self_le_mul_self x0{'' if self.a == 0 and closed else '.le'} h2))]"
+        angles = {u for kind, u in self.parts(e) if kind == "trig"}
+        if len(angles) != 1: return None
+        t = angles.pop()
+        T, vals = lean(t), [numeric(t, self.a + (self.b - self.a) * j / 60) for j in range(61)]
+        tac = "by linarith [Real.pi_pos]"
+        s, c = sp.symbols("s c")
+        try: p = sp.expand(to_sympy(e).subs({sp.sin(to_sympy(t)): s, sp.cos(to_sympy(t)): c}))
+        except Unsupported: return None
+        for q, lem, lo, hi in ((c - s, "sin_lt_cos", 5, 9), (s + c, "sin_add_cos_pos", 7, 11)):
+            if p in (q, -q) and min(vals) > lo * math.pi / 4 - 1e-9 and max(vals) < hi * math.pi / 4 + 1e-9 and not closed:
+                return f"by have h := {lem} (t := {T} - 2 * Real.pi) ({tac}) ({tac}); rw [Real.sin_sub_two_pi, Real.cos_sub_two_pi] at h; linarith"
+        if p == s**3 + c**3 and min(vals) > -0.78 and max(vals) < 2.35:
+            return f"by nlinarith [mul_pos (sin_add_cos_pos (t := {T}) ({tac}) ({tac})) (show 0 < Real.sin ({T}) ^ 2 + Real.cos ({T}) ^ 2 - Real.sin ({T}) * Real.cos ({T}) by nlinarith [Real.sin_sq_add_cos_sq ({T}), sq_nonneg (Real.sin ({T}) - Real.cos ({T}))])]"
+        one = f"(show 0 < Real.sin ({T}) ^ 2 + Real.cos ({T}) ^ 2 by rw [Real.sin_sq_add_cos_sq]; norm_num)"
+        if p == s**4 + c**4: return f"by nlinarith [mul_pos {one} {one}, sq_nonneg (Real.sin ({T}) ^ 2 - Real.cos ({T}) ^ 2)]"
+        k, m = p.coeff(s**2).coeff(c, 0), p.coeff(s, 1).coeff(c, 1)
+        if m.has(sp.sqrt(2), sp.sqrt(3)) and sp.expand(p - k * (s**2 + c**2) - m * s * c) == 0 and abs(m) < 2 * k:
+            # k(s² + c²) + msc = (k - |m|/2)(s² + c²) + |m|/2 (s ± c)²
+            w, d = lean(from_sympy(abs(m) / 2)), lean(from_sympy(k - abs(m) / 2))
+            return f"by nlinarith [mul_pos (show (0:ℝ) < {d} by cnum) {one}, mul_nonneg (show (0:ℝ) ≤ {w} by positivity) (sq_nonneg (Real.sin ({T}) {'+' if m > 0 else '-'} Real.cos ({T})))]"
+        if sp.simplify(p / (1 - c**2)).is_number and min(vals) > 1e-9 and max(vals) < 3.14:
+            h = f"Real.sin_pos_of_pos_of_lt_pi (x := {T}) ({tac}) ({tac})"
+            return f"by nlinarith [Real.sin_sq_add_cos_sq ({T}), mul_pos ({h}) ({h})]"
+        return None
 
     def parts(self, e):
         found = {}
@@ -1058,6 +1107,7 @@ class Const(Algebra):
     def __init__(self):
         super().__init__(self)
         self.prefix, self.val, self.done = "k", {}, {}
+        self.units = {}     # symbol of log w -> w, for w = a + b√d
 
     # used as the "proof" object of Algebra
     def ne(self, e): return "(ne_of_gt (by cnum))" if numeric(e) > 0 else "(ne_of_lt (by cnum))"
@@ -1274,13 +1324,17 @@ class Const(Algebra):
             return self.trig[t][0 if name == "sin" else 1], [f"rw [{n}]"]
         k = int(12 * r)
         v, total = trig_value(self, k, name)
-        names = TRIG_NAMES
-        return v, [f"rw [{n}, show ({self.show(p)} : ℝ) = {total} by ring]", f"simp only [{names}]", DONE]
+        return v, [f"rw [{n}, show ({self.show(p)} : ℝ) = {total} by ring]", *trig_simp(k), DONE]
 
     def exp(self, p, n):
         rest, val, texts, rws = p, sp.Integer(1), [], []
         for s in sorted(p.free_symbols, key=str):
             m = re.fullmatch(r"Real\.log \(\((\d+):ℝ\)\)", self.text[s])
+            if not m and s in self.units and p.coeff(s, 1) == 1:
+                val *= self.units[s]
+                rws.append("Real.exp_log (by cnum)")
+                rest = sp.expand(rest - s)
+                texts.append(self.show(s))
             if not m: continue
             c, b = p.coeff(s, 1), int(m[1])
             base = f"({b}:ℝ)"
@@ -1402,8 +1456,12 @@ class Const(Algebra):
             if d in UNITS:
                 ua, ub = UNITS[d]
                 w = ua + ub * s
-                if sp.expand(p - w) == 0: return self.catom(f"Real.log ({self.show(w)})", math.log(self.value_of(w))), [f"rw [{n}]"]
+                if sp.expand(p - w) == 0:
+                    at = self.catom(f"Real.log ({self.show(w)})", math.log(self.value_of(w)))
+                    self.units[at] = w
+                    return at, [f"rw [{n}]"]
                 at = self.catom(f"Real.log ({self.show(w)})", math.log(ua + ub * math.sqrt(d)))
+                self.units[at] = w
                 for power in (1, 2):
                     for k in range(-8, 9):
                         q = self.value_of(p) ** power / (ua + ub * math.sqrt(d)) ** k
@@ -1967,7 +2025,7 @@ def main():
     for i in range(0, len(good), args.chunk):
         part = good[i:i + args.chunk]
         path = out / f"Chunk{i // args.chunk:03d}.lean"
-        head = "import IntegralLab\nopen IntegralLab\nset_option linter.all false\nset_option maxHeartbeats 1000000\n"
+        head = "import IntegralLab\nopen IntegralLab\nset_option linter.all false\nset_option maxHeartbeats 4000000\n"
         body = "\n\n".join(f"-- {variants[n]}\n{s}" for n, s in part)
         path.write_text(head + "\n" + body + "\n\n" + "\n".join(f"#print axioms {n}" for n, _ in part) + "\n")
         files.append((path, [n for n, _ in part], args.timeout))

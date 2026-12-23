@@ -8,7 +8,7 @@
 
 ## 現在の状態
 
-**生成エンジンの第1版と、独立したブラウザー版の画面があります。** Lean による証明は、不定積分・定積分・微分方程式・近似の和に対応しています（極限と、文字を含む等式は未対応）。問題バンクと、数学書の本棚への統合はまだありません。
+**生成エンジンの第1版と、独立したブラウザー版の画面があります。** Lean による証明は、不定積分・定積分・微分方程式・近似の和に対応していて、該当する5,171件をすべて証明しました（極限と、文字を含む等式の74件は未対応）。問題バンクと、数学書の本棚への統合はまだありません。
 
 - 公開ページ：<https://mas256.github.io/integral-problem-generator/>（GitHub Pages の設定後）
 - 42系統・210細分類（Lv1〜5）の全てに生成規則を登録し、係数の組 4,596通りから出題します。Lv6の固定問題（13分野）は未作成です。
@@ -51,7 +51,7 @@ python3 scripts/engine_audit.py                # sympy・mpmath による独立�
 # Lean（初回だけ mathlib のキャッシュを取得する）
 (cd lean && lake exe cache get)
 python3 scripts/lean_proofs.py --types anti,def,val,ode,quadrature --per-variant 1   # 各細分類1件ずつ
-python3 scripts/lean_proofs.py --types anti,def,val,ode,quadrature --chunk 8 --timeout 400 --record lean/generated/proved.txt   # 全件（4並列で2時間ほど。止めても続きから再開できる）
+python3 scripts/lean_proofs.py --types anti,def,val,ode,quadrature --chunk 8 --timeout 400 --record lean/generated/proved.txt   # 全件（4並列で2〜3時間。止めても続きから再開できる）
 
 rustup target add wasm32-unknown-unknown
 cargo install wasm-bindgen-cli --version 0.2.105 --locked
