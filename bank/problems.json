@@ -5468,7 +5468,7 @@
      "passed": true
     }
    ],
-   "concrete_hint": null,
+   "concrete_hint": "√(1−x²) を (1+x)√((1−x)/(1+x)) の形にまとめ、分数の根号を t と置く",
    "display": "\\int \\frac{1}{\\left(1 + x\\right) \\sqrt{1 - x^{2}}} \\, dx",
    "family": "root_substitution",
    "family_label": "根号を含む式の置換",
@@ -5742,7 +5742,7 @@
      "passed": true
     }
    ],
-   "concrete_hint": null,
+   "concrete_hint": "分母の 1 の符号を変えた式（sin x+cos x−1 など）を分母・分子に掛ける",
    "display": "\\int \\frac{2\\cos^{2} x}{1 + \\sin x - \\cos x} \\, dx",
    "family": "trig_odd_power",
    "family_label": "奇数乗・逆数の三角関数",
@@ -6162,7 +6162,7 @@
      "passed": true
     }
    ],
-   "concrete_hint": null,
+   "concrete_hint": "2つの被積分関数は互いに逆関数である。後の積分で x=f(t) と置く",
    "display": "\\int_{0}^{1} \\sqrt{x^{3} + 1} \\, dx + \\int_{1}^{\\sqrt{2}} \\sqrt[3]{x^2-1}\\,dx",
    "family": "inverse_function_integral",
    "family_label": "逆関数の定積分",
@@ -7096,7 +7096,7 @@
      "passed": true
     }
    ],
-   "concrete_hint": null,
+   "concrete_hint": "t=x+√(x²+a) と置き、x と √(x²+a) を t で表す",
    "display": "\\int \\sqrt{x + \\sqrt{x^{2} + 3}} \\, dx",
    "family": "root_substitution",
    "family_label": "根号を含む式の置換",
@@ -8396,7 +8396,7 @@
      "passed": true
     }
    ],
-   "concrete_hint": null,
+   "concrete_hint": "分母・分子を eˣ で割り、t=eˣ+e^{−x}（または eˣ−e^{−x}）と置く",
    "display": "\\int \\frac{e^{2x} + 1}{\\sqrt{e^{4x} + 2e^{3x} + 2e^{2x} - 2e^{x} + 1}} \\, dx",
    "family": "exponential_hyperbolic",
    "family_label": "eˣ と e^{−x} の和・差",
@@ -9209,7 +9209,7 @@
      "passed": true
     }
    ],
-   "concrete_hint": null,
+   "concrete_hint": "分母・分子を eˣ で割り、t=eˣ+e^{−x}（または eˣ−e^{−x}）と置く",
    "display": "\\int \\frac{e^{2x} + 1}{\\sqrt{e^{4x} + 4e^{3x} + 6e^{2x} - 4e^{x} + 1}} \\, dx",
    "family": "exponential_hyperbolic",
    "family_label": "eˣ と e^{−x} の和・差",
@@ -9302,7 +9302,7 @@
      "passed": true
     }
    ],
-   "concrete_hint": null,
+   "concrete_hint": "上端と下端の積を k として x=k/t と置き、できる式と足す",
    "display": "\\int_{1}^{2} \\cos\\left(x - \\frac{2}{x}\\right) \\, dx",
    "family": "reciprocal_substitution",
    "family_label": "逆数による置換",
@@ -9388,7 +9388,7 @@
      "passed": true
     }
    ],
-   "concrete_hint": null,
+   "concrete_hint": "分母・分子を eˣ で割り、t=eˣ+e^{−x}（または eˣ−e^{−x}）と置く",
    "display": "\\int \\frac{e^{2x} + 1}{\\sqrt{e^{4x} + 6e^{3x} + 8e^{2x} - 6e^{x} + 1}} \\, dx",
    "family": "exponential_hyperbolic",
    "family_label": "eˣ と e^{−x} の和・差",
@@ -10017,7 +10017,7 @@
      "passed": true
     }
    ],
-   "concrete_hint": null,
+   "concrete_hint": "分母の中の式を微分し、その逆数の導関数が現れるように被積分関数を2つの積に分ける",
    "display": "\\int \\frac{3x^{2}}{\\left(x \\sin x + \\cos x\\right)^{2}} \\, dx",
    "family": "product_rule_reverse",
    "family_label": "積・商の微分の逆向き",
@@ -10197,7 +10197,7 @@
      "passed": true
     }
    ],
-   "concrete_hint": null,
+   "concrete_hint": "t=sin x（または cos x）、続いて u=t² と置き、eᵘ/uⁿ の微分と比べる",
    "display": "\\int \\frac{e^{\\sin^{2} x} \\cos^{3} x}{\\sin^{3} x} \\, dx",
    "family": "substitution_rewrite",
    "family_label": "置換して全体を書き直す",
@@ -10288,7 +10288,7 @@
      "passed": true
     }
    ],
-   "concrete_hint": null,
+   "concrete_hint": "分母・分子を eˣ で割り、t=eˣ+e^{−x}（または eˣ−e^{−x}）と置く",
    "display": "\\int \\frac{e^{2x} - 1}{\\sqrt{e^{4x} + 4e^{3x} + 7e^{2x} + 4e^{x} + 1}} \\, dx",
    "family": "exponential_hyperbolic",
    "family_label": "eˣ と e^{−x} の和・差",
@@ -10381,7 +10381,7 @@
      "passed": true
     }
    ],
-   "concrete_hint": null,
+   "concrete_hint": "1+cos x=2cos²(x/2) を使う。sin x は cos(π/2−x) と書く",
    "display": "\\int_{0}^{\\pi} \\left(1 + \\cos x\\right)^{2} \\, dx",
    "family": "integral_reduction",
    "family_label": "積分の漸化式",
@@ -11019,7 +11019,7 @@
      "passed": true
     }
    ],
-   "concrete_hint": null,
+   "concrete_hint": "分母・分子を x² で割り、t=x−1/x（または x+1/x）と置く",
    "display": "\\int \\frac{1 - x^{2}}{\\left(1 + x^{2}\\right) \\sqrt{x^{4} + 11x^{2} + 1}} \\, dx",
    "family": "substitution_rewrite",
    "family_label": "置換して全体を書き直す",
@@ -11211,7 +11211,7 @@
      "passed": true
     }
    ],
-   "concrete_hint": null,
+   "concrete_hint": "根号の中から x の累乗をくくり出し、根号に残る 1−xᵐ を sinθ で表す",
    "display": "\\int_{0}^{1} x^{9} \\sqrt{x - x^{4}} \\, dx",
    "family": "integral_reduction",
    "family_label": "積分の漸化式",
@@ -11303,7 +11303,7 @@
      "passed": true
     }
    ],
-   "concrete_hint": null,
+   "concrete_hint": "分母・分子を x² で割り、t=x−1/x（または x+1/x）と置く",
    "display": "\\int \\frac{2\\left(1 - x^{2}\\right)}{\\left(1 + x^{2}\\right) \\sqrt{x^{4} + 11x^{2} + 1}} \\, dx",
    "family": "substitution_rewrite",
    "family_label": "置換して全体を書き直す",
@@ -11778,7 +11778,7 @@
      "passed": true
     }
    ],
-   "concrete_hint": null,
+   "concrete_hint": "1+cos x=2cos²(x/2) を使う。sin x は cos(π/2−x) と書く",
    "display": "\\int_{0}^{\\pi} \\left(1 + \\cos x\\right)^{4} \\, dx",
    "family": "integral_reduction",
    "family_label": "積分の漸化式",
@@ -11869,7 +11869,7 @@
      "passed": true
     }
    ],
-   "concrete_hint": null,
+   "concrete_hint": "t=tan(x/2) と置き、分母の2次式を因数分解する",
    "display": "\\int \\frac{2}{13\\sin x + 5} \\, dx",
    "family": "half_angle",
    "family_label": "半角置換 t=tan(x/2)",
@@ -11960,7 +11960,7 @@
      "passed": true
     }
    ],
-   "concrete_hint": null,
+   "concrete_hint": "分子を根号の中の式で割り、√(x²+a)・x/√(x²+a)・1/√(x²+a) に分ける",
    "display": "\\int \\frac{x^{2} + x + 3}{\\sqrt{x^{2} + 1}} \\, dx",
    "family": "root_substitution",
    "family_label": "根号を含む式の置換",
@@ -12331,7 +12331,7 @@
      "passed": true
     }
    ],
-   "concrete_hint": null,
+   "concrete_hint": "根号の中から x の累乗をくくり出し、根号に残る 1−xᵐ を sinθ で表す",
    "display": "\\int_{0}^{1} x^{10} \\sqrt{x^{3} - x^{8}} \\, dx",
    "family": "integral_reduction",
    "family_label": "積分の漸化式",
@@ -12698,7 +12698,7 @@
      "passed": true
     }
    ],
-   "concrete_hint": null,
+   "concrete_hint": "分子を根号の中の式で割り、√(x²+a)・x/√(x²+a)・1/√(x²+a) に分ける",
    "display": "\\int \\frac{x^{2} + x + 2}{\\sqrt{x^{2} + 3}} \\, dx",
    "family": "root_substitution",
    "family_label": "根号を含む式の置換",
@@ -12902,7 +12902,7 @@
      "passed": true
     }
    ],
-   "concrete_hint": null,
+   "concrete_hint": "上端と下端の積を k として x=k/t と置き、できる式と足す",
    "display": "\\int_{1}^{2} \\frac{2}{\\left(x - \\frac{2}{x}\\right)^{2} + 1} \\, dx",
    "family": "reciprocal_substitution",
    "family_label": "逆数による置換",

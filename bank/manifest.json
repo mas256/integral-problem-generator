@@ -8,13 +8,13 @@
   "5": 30
  },
  "engine_version": "0.5.0",
- "generated_at": "2026-12-23T16:17:53+00:00",
+ "generated_at": "2026-12-23T16:27:42+00:00",
  "lean": {
   "proved": 150
  },
  "lean_version": "leanprover/lean4:v4.19.0",
  "per_level": 30,
- "problems_sha256": "4025ed3e816441fbe4ffbca8ff297f3bfc51da65b01cb6615cec5d79d1e417f9",
+ "problems_sha256": "5655829c55f4f01c47f38888b8af54cb0b0c2b0fbf06b640c3567d6a8a9ef79d",
  "rules_version": "education-integral-0.9",
  "schema_version": "integral-bank-1",
  "seed": "12753846808094930838",
