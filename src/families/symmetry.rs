@@ -14,10 +14,10 @@ pub fn defs() -> Vec<Def> {
         def("interval_reversal", "complementary_trig", || grid(&[("n", vec![1, 2, 3, 4]), ("cosnum", vec![0, 1])]), || params(&[("n", 3), ("cosnum", 0)]), complementary_trig),
         def("interval_reversal", "x_times_trig_power", || grid(&[("kind", vec![0, 1, 2]), ("c", vec![1, 2])]), || params(&[("kind", 1), ("c", 1)]), x_times_trig_power),
         def("interval_reversal", "king_log", || grid(&[("c", vec![1, 2, 4])]), || params(&[("c", 1)]), king_log),
-        def("interval_reversal", "x_weighted", || grid(&[("k", vec![1]), ("c", vec![1, 2, 4])]), || params(&[("k", 1), ("c", 1)]), x_weighted),
+        def("interval_reversal", "x_weighted", || grid(&[("k", vec![1, 3]), ("c", vec![1, 2, 4])]).into_iter().filter(|p| (p.i("k"), p.i("c")) != (3, 1)).collect(), || params(&[("k", 1), ("c", 1)]), x_weighted),
         def("interval_reversal", "king_log_rational", || grid(&[("c", vec![1, 2, 4])]), || params(&[("c", 1)]), king_log_rational),
         def("reciprocal_substitution", "log_vanish", || grid(&[("b", vec![0, 1, 2]), ("a", vec![2, 3]), ("c", vec![1, 2])]), || params(&[("b", 0), ("a", 2), ("c", 1)]), log_vanish),
-        def("reciprocal_substitution", "rational_pair", || grid(&[("n", vec![3, 4, 5]), ("w", vec![0, 1])]), || params(&[("n", 3), ("w", 0)]), rational_pair),
+        def("reciprocal_substitution", "rational_pair", || grid(&[("n", vec![3, 4, 5, 6, 7]), ("w", vec![0, 1])]), || params(&[("n", 3), ("w", 0)]), rational_pair),
     ]
 }
 
@@ -132,8 +132,11 @@ fn complementary_trig(p: &Params) -> Result<Built, String> {
     let hi = pik(6);
     let value = pik(3);
     let steps = vec![
-        say("$x=\\frac{\\pi}{2}-t$ とおくと $\\sin$ と $\\cos$ が入れ替わる。"),
-        show("入れ替えた積分ともとの積分 $I$ を足すと", format!("2I = \\int_0^{{\\frac{{\\pi}}{{2}}}} \\frac{{{}}}{{{}}}\\,dx = \\frac{{\\pi}}{{2}}", tex(&add(vec![s.clone(), c.clone()])), tex(&add(vec![s, c])))),
+        {
+            let other = (if cosnum { s.clone() } else { c.clone() }) / add(vec![s.clone(), c.clone()]);
+            show("求める積分を $I$ とする。$x=\\frac{\\pi}{2}-t$ とおくと $\\sin$ と $\\cos$ が入れ替わるので、文字を $x$ に戻して", format!("I = {}", integral_tex(&other, &zero(), &hi, "x")))
+        },
+        show("もとの積分と足すと、分子が分母と等しくなり", "2I = \\int_0^{\\frac{\\pi}{2}} 1\\,dx = \\frac{\\pi}{2}"),
         show("よって", format!("I = {}", tex(&value))),
     ];
     Ok(definite(f, zero(), hi, value, steps))
@@ -214,8 +217,8 @@ fn x_weighted(p: &Params) -> Result<Built, String> {
         show("移項すると $x$ が外れる", format!("2I = {}\\pi\\int_0^{{\\pi}} \\frac{{\\sin x}}{{{k}+\\cos^2 x}}\\,dx", coef(&num(c)))),
         show("$u=\\cos x$ とおくと $du=-\\sin x\\,dx$、$u$ は $1$ から $-1$ まで", format!("\\int_0^{{\\pi}} \\frac{{\\sin x}}{{{k}+\\cos^2 x}}\\,dx = \\int_{{-1}}^{{1}} \\frac{{du}}{{{k}+u^2}}")),
         show(
-            if k == 1 { "$u=\\tan\\theta$ とおくと $\\theta$ は $-\\frac{\\pi}{4}$ から $\\frac{\\pi}{4}$ まで".to_string() } else { format!("$u=\\sqrt{{{k}}}\\tan\\theta$ とおく") },
-            if k == 1 { format!("\\int_{{-1}}^{{1}} \\frac{{du}}{{1+u^2}} = \\int_{{-\\frac{{\\pi}}{{4}}}}^{{\\frac{{\\pi}}{{4}}}} d\\theta = {}", tex(&inner)) } else { tex(&inner) },
+            if k == 1 { "$u=\\tan\\theta$ とおくと $\\theta$ は $-\\frac{\\pi}{4}$ から $\\frac{\\pi}{4}$ まで".to_string() } else { "$u=\\sqrt{3}\\tan\\theta$ とおくと $\\theta$ は $-\\frac{\\pi}{6}$ から $\\frac{\\pi}{6}$ まで".to_string() },
+            if k == 1 { format!("\\int_{{-1}}^{{1}} \\frac{{du}}{{1+u^2}} = \\int_{{-\\frac{{\\pi}}{{4}}}}^{{\\frac{{\\pi}}{{4}}}} d\\theta = {}", tex(&inner)) } else { format!("\\int_{{-1}}^{{1}} \\frac{{du}}{{3+u^2}} = \\frac{{1}}{{\\sqrt{{3}}}}\\int_{{-\\frac{{\\pi}}{{6}}}}^{{\\frac{{\\pi}}{{6}}}} d\\theta = {}", tex(&inner)) },
         ),
         show("よって", format!("2I = {}\\pi\\cdot{} \\quad\\text{{より}}\\quad I = {}", coef(&num(c)), tex(&inner), tex(&value))),
     ];

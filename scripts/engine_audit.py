@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import multiprocessing
 import subprocess
 import sys
 from pathlib import Path
@@ -250,6 +251,20 @@ def compare_example(engine: dict, ex: dict) -> str | None:
     return None
 
 
+def check_claim(c):
+    try:
+        return check(c)
+    except Exception as exc:  # noqa: BLE001
+        return f"exception {exc}"
+
+
+def check_example(pair):
+    try:
+        return compare_example(*pair)
+    except Exception as exc:  # noqa: BLE001
+        return f"exception {exc}"
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--every", type=int, default=1)
@@ -259,22 +274,19 @@ def main() -> int:
     failures = 0
     out = subprocess.run([args.binary, "claims", "--every", str(args.every)], capture_output=True, text=True, check=True).stdout
     rows = [json.loads(line) for line in out.splitlines() if line.strip()]
-    claims = 0
-    for row in rows:
-        for c in row["claims"]:
-            claims += 1
-            try:
-                err = check(c)
-            except Exception as exc:  # noqa: BLE001
-                err = f"exception {exc}"
-            if err:
-                failures += 1
-                print(f"FAIL {row['family']}/{row['variant']} {row['params']}: {c['type']}: {err}")
+    tasks = [(row, c) for row in rows for c in row["claims"]]
+    claims = len(tasks)
+    with multiprocessing.Pool() as pool:
+        errors = pool.map(check_claim, [c for _, c in tasks], chunksize=8)
+    for (row, c), err in zip(tasks, errors):
+        if err:
+            failures += 1
+            print(f"FAIL {row['family']}/{row['variant']} {row['params']}: {c['type']}: {err}")
     print(f"claims checked: {claims} in {len(rows)} problems")
 
     examples = taxonomy_examples()
     out = subprocess.run([args.binary, "examples"], capture_output=True, text=True, check=True).stdout
-    compared = 0
+    pairs = []
     for line in out.splitlines():
         e = json.loads(line)
         ex = examples.get((e["family"], e["variant"]))
@@ -282,11 +294,11 @@ def main() -> int:
             failures += 1
             print(f"FAIL example {e['family']}/{e['variant']}: {e.get('error', 'not in the registry')}")
             continue
-        compared += 1
-        try:
-            err = compare_example(e, ex)
-        except Exception as exc:  # noqa: BLE001
-            err = f"exception {exc}"
+        pairs.append((e, ex))
+    compared = len(pairs)
+    with multiprocessing.Pool() as pool:
+        errors = pool.map(check_example, pairs, chunksize=4)
+    for (e, _), err in zip(pairs, errors):
         if err:
             failures += 1
             print(f"FAIL example {e['family']}/{e['variant']}: {err}")

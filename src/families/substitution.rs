@@ -94,7 +94,8 @@ fn linear_root(p: &Params) -> Result<Built, String> {
     let big = tt.subs('t', &sqrt(u.clone()));
     let steps = vec![
         show(format!("$t=\\sqrt{{{}}}$ とおくと $x=t^2{}$、$dx=2t\\,dt$", tex(&u), if b > 0 { format!("-{b}") } else { format!("+{}", -b) }), format!("{} = \\int \\left({}\\right) dt", indef_tex(&f, "x"), tex(&integrand_t))),
-        show("積分して $t$ を戻すと", format!("{} + C", tex(&big))),
+        show("$t$ の多項式を積分する", format!("\\int \\left({}\\right) dt = {} + C", tex(&integrand_t), tex(&tt))),
+        show("$t$ を戻すと", format!("{} + C", tex(&big))),
     ];
     let lo = -(b as f64);
     Ok(indefinite(f, steps, big.clone(), big, &points(|v| v > lo + 0.05)).statement(format!("次の不定積分を求めよ。ただし $x>{}$ とする。", -b)))
@@ -226,7 +227,7 @@ fn reciprocal_sum(p: &Params) -> Result<Built, String> {
         ),
         show(
             "部分分数に分ける",
-            format!("\\frac{{{k}}}{{t^2-{c}}} = {ct}\\left(\\frac{{1}}{{t-{s}}}-\\frac{{1}}{{t+{s}}}\\right)"),
+            if ct.is_empty() { format!("\\frac{{{k}}}{{t^2-{c}}} = \\frac{{1}}{{t-{s}}}-\\frac{{1}}{{t+{s}}}") } else { format!("\\frac{{{k}}}{{t^2-{c}}} = {ct}\\left(\\frac{{1}}{{t-{s}}}-\\frac{{1}}{{t+{s}}}\\right)") },
         ),
         show(
             "積分して端点を代入する",

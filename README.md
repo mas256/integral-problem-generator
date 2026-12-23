@@ -11,7 +11,7 @@
 **生成エンジンの第1版と、独立したブラウザー版の画面があります。** Leanによる検証、問題バンク、数学書の本棚への統合はまだありません。
 
 - 公開ページ：<https://mas256.github.io/integral-problem-generator/>（GitHub Pages の設定後）
-- 42系統・185細分類（Lv1〜5）の全てに生成規則を登録し、係数の組 4,358通りから出題します。Lv6の固定問題（13分野）は未作成です。
+- 42系統・210細分類（Lv1〜5）の全てに生成規則を登録し、係数の組 4,596通りから出題します。Lv6の固定問題（13分野）は未作成です。
 - 全問を Rust の有限の検査（倍精度）と、sympy・mpmath による独立の検査（30桁）で確かめています。設計との違いは [docs/engine-design.md の「実装の現状」](docs/engine-design.md#実装の現状) にあります。
 - 出題範囲は「[微積分の体系的解説](https://github.com/mas256/Integral)」の第4〜12章と「[教科書に乗っていない積分の話](https://github.com/mas256/textbook-not-in-textbook-integrals)」に対応させる予定です。教科書が未完成のため、各系統の章の対応は予定です。
 - 難易度は漸化式と同じスコアの区間で決めます。決め方は [docs/difficulty.md](docs/difficulty.md) にあります。
@@ -43,8 +43,8 @@ cargo build --release --bin integral-cli
 ./target/release/integral-cli audit            # 全構成・全係数の組を生成して検査する
 ./target/release/integral-cli generate --level 3 --seed 1
 python3 scripts/lint_display.py                # 途中式を含む表示の検査
-python3 scripts/check_steps.py                 # 途中式の等式を数値で検査する（1分ほど）
-python3 scripts/engine_audit.py                # sympy・mpmath による独立の検査（数分かかる）
+python3 scripts/check_steps.py                 # 途中式の等式を数値で検査する（並列で30秒ほど）
+python3 scripts/engine_audit.py                # sympy・mpmath による独立の検査（並列で1分ほど）
 
 rustup target add wasm32-unknown-unknown
 cargo install wasm-bindgen-cli --version 0.2.105 --locked

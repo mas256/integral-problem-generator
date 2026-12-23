@@ -273,6 +273,17 @@ fn convolution(p: &Params) -> Result<Built, String> {
 
 // ---------- parameters ----------
 
+/// The two integrals on either side of x = a.
+fn abs_parts(kind: i128, b: i128) -> Step {
+    let a = var('a');
+    let (l, r, lv, rv) = if kind == 0 {
+        ("(a-x)", "(x-a)", nq(q(1, 2)) * powi(a.clone(), 2), poly_in(a, &[(q(1, 2), 2), (qi(-b), 1), (q(b * b, 2), 0)]))
+    } else {
+        ("(a^2-x^2)", "(x^2-a^2)", nq(q(2, 3)) * powi(a.clone(), 3), poly_in(a, &[(q(2, 3), 3), (qi(-b), 2), (q(b * b * b, 3), 0)]))
+    };
+    show("それぞれの区間で積分する", format!("\\int_0^{{a}} {l}\\,dx = {},\\quad \\int_{{a}}^{{{b}}} {r}\\,dx = {}", tex(&lv), tex(&rv)))
+}
+
 fn abs_formula(kind: i128, b: i128) -> (Expr, Expr, String) {
     let a = var('a');
     if kind == 0 {
@@ -288,7 +299,8 @@ fn abs_parameter(p: &Params) -> Result<Built, String> {
     let statement = format!("$0\\le a\\le {b}$ のとき、$\\int_0^{{{b}}} {ftex}\\,dx$ を $a$ の式で表せ。");
     let steps = vec![
         say(format!("$x=a$ を境に絶対値の中の符号が変わるので、区間 $[0,a]$ と $[a,{b}]$ に分ける。")),
-        show("それぞれ積分して足すと", tex(&formula)),
+        abs_parts(kind, b),
+        show("2 つを足すと", tex(&formula)),
     ];
     let claims = vec![Claim::Same { lhs: integral(integrand, 't', zero(), num(b)), rhs: formula.clone(), v: 'a', points: sample(0.0, b as f64) }];
     Ok(identity(statement, None, tex(&formula), &[&formula], claims, steps))
@@ -301,7 +313,8 @@ fn abs_minimum(p: &Params) -> Result<Built, String> {
     let statement = format!("$0\\le a\\le {b}$ のとき、$\\int_0^{{{b}}} {ftex}\\,dx$ の最小値を求めよ。");
     let steps = vec![
         say(format!("$x=a$ を境に区間 $[0,a]$ と $[a,{b}]$ に分けて積分する。")),
-        show("$a$ の関数として", format!("F(a) = {}", tex(&formula))),
+        abs_parts(kind, b),
+        show("2 つの和を $F(a)$ とおくと", format!("F(a) = {}", tex(&formula))),
         if kind == 0 {
             show(
                 format!("$F(a)=\\left(a-{}\\right)^2+{}$ は下に凸の 2 次関数で、軸 $a={}$ は $0\\le a\\le {b}$ の中にあるので、軸で最小", tex(&nq(q(b, 2))), tex(&value), tex(&nq(q(b, 2)))),
@@ -328,7 +341,8 @@ fn least_squares(p: &Params) -> Result<Built, String> {
     let value = simp(m2.clone() - powi(m1.clone(), 2));
     let statement = format!("実数 $a$ を動かすとき、$\\int_0^1 \\left({gtex}-a\\right)^2 dx$ の最小値を求めよ。");
     let steps = vec![
-        show("展開して $a$ の 2 次式にする", format!("\\int_0^1 \\left({gtex}-a\\right)^2 dx = a^2 - 2\\left({}\\right)a + {}", tex(&m1), tex(&m2))),
+        show("必要な積分を先に求める", format!("\\int_0^1 {gtex}\\,dx = {},\\quad \\int_0^1 \\left({gtex}\\right)^2 dx = {}", tex(&m1), tex(&m2))),
+        show("展開して $a$ の 2 次式にする", format!("\\int_0^1 \\left({gtex}-a\\right)^2 dx = a^2 - {}a + {}", if g == 0 { "2(e-1)".to_string() } else { tex(&simp(num(2) * m1.clone())) }, tex(&m2))),
         show(format!("平方完成すると $a={}$ で最小", tex(&m1)), format!("{} - \\left({}\\right)^2 = {}", tex(&m2), tex(&m1), tex(&value))),
     ];
     let expr = integral(powi(gt - m1, 2), 't', zero(), one());

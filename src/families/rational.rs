@@ -336,7 +336,7 @@ fn nonmonic_definite(p: &Params) -> Result<Built, String> {
     let value = nq(q(1, m * qq)) * pik(tu - tl);
     let steps = vec![
         show("分母を平方完成する", format!("{} = {}", tex(&f), tex(&recip(add(vec![powi(lin(m, n), 2), num(qq * qq)]))))),
-        show(format!("${}={qq}\\tan\\theta$ とおくと $dx=\\frac{{{qq}}}{{{m}\\cos^2\\theta}}d\\theta$、$\\theta$ は ${}$ から ${}$ まで", tex(&lin(m, n)), tex(&pik(tl)), tex(&pik(tu))), format!("{} = {}", integral_tex(&f, &lo, &hi, "x"), tex(&value))),
+        show(format!("${}={qq}\\tan\\theta$ とおくと $dx=\\frac{{{qq}}}{{{m}\\cos^2\\theta}}d\\theta$、$\\theta$ は ${}$ から ${}$ まで", tex(&lin(m, n)), tex(&pik(tl)), tex(&pik(tu))), format!("{} = {}\\int_{{{}}}^{{{}}} d\\theta = {}", integral_tex(&f, &lo, &hi, "x"), coef(&nq(q(1, m * qq))), tex(&pik(tl)), tex(&pik(tu)), tex(&value))),
     ];
     Ok(definite(f, lo, hi, value, steps))
 }

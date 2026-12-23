@@ -1,6 +1,6 @@
 [package]
 name = "integral-lab"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 description = "積分の問題を難易度別に生成するエンジン"
 license = "MIT"

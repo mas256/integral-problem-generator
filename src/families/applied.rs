@@ -84,9 +84,11 @@ fn distance(p: &Params) -> Result<Built, String> {
     let at = |s: i128| big.subs('t', &num(s));
     let value = simp(add(vec![at(al) - at(0), -(at(be) - at(al)), at(big_t) - at(be)]));
     let statement = format!("数直線上を動く点 P の時刻 $t$ における速度が $v(t)={}$ であるとき、$t=0$ から $t={big_t}$ までに P が動いた道のりを求めよ。", tex(&v));
+    let vt = tex(&v);
     let steps = vec![
-        show(format!("道のりは $|v(t)|$ の積分。$v(t)=(t-{al})(t-{be})$ は ${al}<t<{be}$ で負"), format!("\\int_0^{{{big_t}}} |v(t)|\\,dt = \\int_0^{{{al}}} v\\,dt - \\int_{{{al}}}^{{{be}}} v\\,dt + \\int_{{{be}}}^{{{big_t}}} v\\,dt")),
-        show("原始関数を使って計算すると", tex(&value)),
+        show(format!("道のりは $|v(t)|$ の積分。$v(t)=(t-{al})(t-{be})$ は ${al}<t<{be}$ で負"), format!("\\int_0^{{{big_t}}} |v(t)|\\,dt = \\int_0^{{{al}}} v(t)\\,dt - \\int_{{{al}}}^{{{be}}} v(t)\\,dt + \\int_{{{be}}}^{{{big_t}}} v(t)\\,dt")),
+        show("それぞれの区間で積分する", format!("\\int_0^{{{al}}} ({vt})\\,dt = {},\\quad \\int_{{{al}}}^{{{be}}} ({vt})\\,dt = {},\\quad \\int_{{{be}}}^{{{big_t}}} ({vt})\\,dt = {}", tex(&simp(at(al) - at(0))), tex(&simp(at(be) - at(al))), tex(&simp(at(big_t) - at(be))))),
+        show("符号に注意して足すと", tex(&value)),
     ];
     Ok(app(statement, value, steps, integral(abs(v), 't', zero(), num(big_t))))
 }
@@ -99,9 +101,11 @@ fn plane_distance(p: &Params) -> Result<Built, String> {
     let value = simp(sqrt(num(k * k + 1)) * nq(q(1, k)) * add(vec![exp(num(k * tt)), num(-1)]));
     let ek = if k == 1 { "e^t".to_string() } else { format!("e^{{{k}t}}") };
     let statement = format!("座標平面上を動く点 P の時刻 $t$ における座標が $x={ek}\\cos t,\\ y={ek}\\sin t$ であるとき、$0\\le t\\le {tt}$ で P が動く道のりを求めよ。");
+    let kt = pre(k);
     let steps = vec![
-        show("速度の成分を計算して、速さを求める", format!("\\sqrt{{\\left(\\frac{{dx}}{{dt}}\\right)^2+\\left(\\frac{{dy}}{{dt}}\\right)^2}} = {}{ek}", tex(&sqrt(num(k * k + 1))))),
-        show("積分すると", format!("\\int_0^{{{tt}}} {}{ek}\\,dt = {}", tex(&sqrt(num(k * k + 1))), tex(&value))),
+        show("速度の成分は", format!("\\frac{{dx}}{{dt}} = {ek}({kt}\\cos t-\\sin t),\\quad \\frac{{dy}}{{dt}} = {ek}({kt}\\sin t+\\cos t)")),
+        show("2乗して足すと $\\sin t\\cos t$ の項が消え、速さは", format!("\\sqrt{{\\left(\\frac{{dx}}{{dt}}\\right)^2+\\left(\\frac{{dy}}{{dt}}\\right)^2}} = {}{ek}", tex(&sqrt(num(k * k + 1))))),
+        show("積分すると", format!("\\int_0^{{{tt}}} {}{ek}\\,dt = {}\\left[{ek}\\right]_0^{{{tt}}} = {}", tex(&sqrt(num(k * k + 1))), tex(&(sqrt(num(k * k + 1)) * rat(1, k))), tex(&value))),
     ];
     Ok(app(statement, value, steps, integral(speed, 't', zero(), num(tt))))
 }
@@ -189,7 +193,10 @@ fn trig_curves(p: &Params) -> Result<Built, String> {
     let statement = format!("${}\\le x\\le {}$ において、2 曲線 $y={}$、$y={}$ で囲まれた部分の面積を求めよ。", tv(&lo), tv(&hi), tex(&s), tex(&c));
     let steps = vec![
         say("この区間の両端が交点で、間では $\\sin$ の方が上にある。"),
-        show("計算すると", format!("\\int_{{{}}}^{{{}}} \\left({} - {}\\right)dx = {}", tv(&lo), tv(&hi), tex(&s), tex(&c), tex(&value))),
+        show("計算すると", {
+            let big = nq(q(-1, k)) * (s.clone() + c.clone());
+            format!("\\int_{{{}}}^{{{}}} \\left({} - {}\\right)dx = {} = {}", tv(&lo), tv(&hi), tex(&s), tex(&c), eval_bracket(&big, 'x', &lo, &hi).0, tex(&value))
+        }),
     ];
     Ok(app(statement, value, steps, integral(s - c, 'x', lo, hi)))
 }
@@ -202,10 +209,11 @@ fn tangent_area(p: &Params) -> Result<Built, String> {
         let statement = format!("曲線 $y=\\log {kx}$ に原点から引いた接線と、この曲線および $x$ 軸で囲まれた部分の面積を求めよ。");
         let tp = simp(e() / num(k));
         let steps = vec![
-            show("接点を $(s,\\log ks)$ とすると、接線が原点を通る条件から $\\log ks=1$", format!("s = {},\\quad y = {}x", tex(&tp), tex(&simp(num(k) / e())))),
-            show("三角形の面積から曲線の下の部分を引く", format!("\\frac{{1}}{{2}}\\cdot {}\\cdot 1 - \\int_{{{}}}^{{{}}} \\log {kx}\\,dx = {}", tex(&tp), tex(&nq(q(1, k))), tex(&tp), tex(&value)).replace("ks", if k == 1 { "s" } else { "ks" })),
+            show("接点を $(s,\\log ks)$ とすると、接線が原点を通る条件から $\\log ks=1$", format!("s = {},\\quad y = \\frac{{{kx}}}{{e}}", tex(&tp))),
+            show("三角形の面積から曲線の下の部分を引く", format!("\\frac{{1}}{{2}}\\cdot {}\\cdot 1 - \\int_{{{}}}^{{{}}} \\log {kx}\\,dx = {} - \\left[x\\log {kx}-x\\right]_{{{}}}^{{{}}} = {}", tex(&tp), tex(&nq(q(1, k))), tex(&tp), tex(&simp(rat(1, 2) * tp.clone())), tex(&nq(q(1, k))), tex(&tp), tex(&value)).replace("ks", &if k == 1 { "s".to_string() } else { format!("{k}s") })),
         ];
         let mut steps = steps;
+        steps[0].text = steps[0].text.replace("ks", &format!("{k}s"));
         if k == 1 {
             steps[0].text = "接点を $(s,\\log s)$ とすると、接線が原点を通る条件から $\\log s=1$".into();
         }
@@ -215,8 +223,8 @@ fn tangent_area(p: &Params) -> Result<Built, String> {
         let statement = format!("曲線 $y=e^{{{kx}}}$ に原点から引いた接線と、この曲線および $y$ 軸で囲まれた部分の面積を求めよ。");
         let tp = nq(q(1, k));
         let steps = vec![
-            show("接点を $(s,e^{ks})$ とすると、接線が原点を通る条件から $ks=1$".replace("ks", if k == 1 { "s" } else { "ks" }), format!("s = {},\\quad y = {}x", tex(&tp), tex(&simp(num(k) * e())))),
-            show("曲線と接線の間を積分する", format!("\\int_0^{{{}}} \\left(e^{{{kx}}} - {}x\\right)dx = {}", tex(&tp), tex(&simp(num(k) * e())), tex(&value))),
+            show("接点を $(s,e^{ks})$ とすると、接線が原点を通る条件から $ks=1$".replace("ks", &if k == 1 { "s".to_string() } else { format!("{k}s") }), format!("s = {},\\quad y = {}x", tex(&tp), tex(&simp(num(k) * e())))),
+            show("曲線と接線の間を積分する", format!("\\int_0^{{{}}} \\left(e^{{{kx}}} - {}x\\right)dx = {} = {}", tex(&tp), tex(&simp(num(k) * e())), format!("\\left[{}-{}x^2\\right]_0^{{{}}}", tex(&(nq(q(1, k)) * exp(num(k) * x()))), tex(&(rat(k, 2) * e())), tex(&tp)), tex(&value))),
         ];
         let expr = integral(exp(num(k) * x()) - num(k) * e() * x(), 'x', zero(), tp);
         Ok(app(statement, value, steps, expr))
@@ -231,7 +239,8 @@ fn parametric_area(p: &Params) -> Result<Built, String> {
     let statement = if r == 1 { statement.replace("x=(", "x=").replace("\\sin\\theta),", "\\sin\\theta,").replace("y=(1-\\cos\\theta)", "y=1-\\cos\\theta") } else { statement };
     let steps = vec![
         show("$x$ で積分して $\\theta$ に置換する。$dx={rr}(1-\\cos\\theta)d\\theta$".replace("{rr}", &rr), format!("\\int y\\,dx = {}\\int_0^{{2\\pi}} (1-\\cos\\theta)^2\\,d\\theta", r * r).replace("= 1\\int", "= \\int")),
-        show("展開して、半角の公式で次数を下げる", format!("{}\\cdot 3\\pi = {}", r * r, tex(&value))),
+        show("展開して、半角の公式で次数を下げる", "\\int_0^{2\\pi} (1-\\cos\\theta)^2\\,d\\theta = \\int_0^{2\\pi} \\left(\\frac{3}{2}-2\\cos\\theta+\\frac{\\cos 2\\theta}{2}\\right)d\\theta = \\left[\\frac{3\\theta}{2}-2\\sin\\theta+\\frac{\\sin 2\\theta}{4}\\right]_0^{2\\pi} = 3\\pi"),
+        show("よって、面積は", tex(&value)),
     ];
     let th = t();
     let expr = integral(num(r * r) * powi(add(vec![one(), -cos(th)]), 2), 't', zero(), num(2) * pi());
@@ -248,7 +257,12 @@ fn cross_section(p: &Params) -> Result<Built, String> {
     let statement = format!("${}\\le x\\le {}$ の範囲にある立体を、$x$ 軸に垂直な平面で切った断面が、1 辺の長さ ${side_tex}$ の{name}であるとき、この立体の体積を求めよ。", tv(&lo), tv(&hi));
     let steps = vec![
         show("断面積を $x$ の式で表す", format!("S(x) = {}", tex(&(factor.clone() * powi(side.clone(), 2))))),
-        show("断面積を積分する", format!("\\int_{{{}}}^{{{}}} S(x)\\,dx = {}", tv(&lo), tv(&hi), tex(&value))),
+        show("断面積を積分する", {
+            let big = if f == 0 { add(vec![rat(1, 2) * x(), rat(-1, 4) * sin(num(2) * x())]) } else { rat(1, 2) * powi(x(), 2) };
+            let body = if f == 0 { "\\frac{1-\\cos 2x}{2}" } else { "x" };
+            let c = coef(&factor);
+            format!("{c}\\int_{{{}}}^{{{}}} {body}\\,dx = {c}{} = {}", tv(&lo), tv(&hi), eval_bracket(&big, 'x', &lo, &hi).0, tex(&value))
+        }),
     ];
     Ok(app(statement, value, steps, integral(factor * powi(side, 2), 'x', lo, hi)))
 }
@@ -260,7 +274,7 @@ fn polynomial_x(p: &Params) -> Result<Built, String> {
     let statement = format!("曲線 $y={}$ と $x$ 軸で囲まれた部分を、$x$ 軸の周りに 1 回転してできる立体の体積を求めよ。", tex(&f));
     let steps = vec![
         show("回転体の体積は断面の円の面積を積分したもの", format!("\\pi\\int_0^{{{a}}} {}\\,dx", tex(&powi(f.clone(), 2)))),
-        show("展開して積分すると", tex(&value)),
+        show("展開して積分すると", format!("\\pi{} = {}", eval_bracket(&integrate_poly(&powi(f.clone(), 2), 'x'), 'x', &zero(), &num(a)).0, tex(&value))),
     ];
     Ok(app(statement, value, steps, pi() * integral(powi(f, 2), 'x', zero(), num(a))))
 }
@@ -288,7 +302,12 @@ fn trig_x(p: &Params) -> Result<Built, String> {
     let statement = format!("曲線 $y={}\\ ({}\\le x\\le {})$ と $x$ 軸で囲まれた部分を、$x$ 軸の周りに 1 回転してできる立体の体積を求めよ。", tex(&f), tv(&lo), tv(&hi));
     let steps = vec![
         show("断面の円の面積を積分する", format!("\\pi\\int_{{{}}}^{{{}}} {}\\,dx", tv(&lo), tv(&hi), tex(&powi(f.clone(), 2)))),
-        show("半角の公式で次数を下げると", tex(&value)),
+        show("半角の公式で次数を下げて積分する", {
+            let sg = if c { 1 } else { -1 };
+            let big = add(vec![rat(1, 2) * x(), rat(sg, 4) * sin(num(2) * x())]);
+            let k = tex(&(num(a * a) * pi()));
+            format!("{k}\\int_{{{}}}^{{{}}} \\frac{{1{}\\cos 2x}}{{2}}\\,dx = {k}{} = {}", tv(&lo), tv(&hi), if c { "+" } else { "-" }, eval_bracket(&big, 'x', &lo, &hi).0, tex(&value))
+        }),
     ];
     Ok(app(statement, value, steps, pi() * integral(powi(f, 2), 'x', lo, hi)))
 }
@@ -301,7 +320,8 @@ fn log_x(p: &Params) -> Result<Built, String> {
     let statement = format!("曲線 $y=\\log x$、$x$ 軸、直線 $x={}$ で囲まれた部分を、$x$ 軸の周りに 1 回転してできる立体の体積を求めよ。", tex(&hi));
     let steps = vec![
         show("断面の円の面積を積分する", format!("\\pi\\int_1^{{{}}} (\\log x)^2\\,dx", tex(&hi))),
-        show("部分積分を 2 回使うと $\\int(\\log x)^2dx=x(\\log x)^2-2x\\log x+2x$", tex(&value)),
+        show("$1=(x)'$ とみて部分積分を2回する", "\\int (\\log x)^2\\,dx = x(\\log x)^2 - 2\\int \\log x\\,dx = x(\\log x)^2-2x\\log x+2x + C"),
+        show("端点を代入すると", format!("\\pi\\left[x(\\log x)^2-2x\\log x+2x\\right]_1^{{{}}} = {}", tex(&hi), tex(&value))),
     ];
     Ok(app(statement, value, steps, pi() * integral(powi(ln(x()), 2), 'x', one(), hi)))
 }
@@ -376,7 +396,10 @@ fn overlap(p: &Params) -> Result<Built, String> {
     let steps = vec![
         say("$x$ 軸の上下にある部分は、回転すると重なる。各 $x$ での断面は、$x$ 軸から遠い方の長さを半径とする円になる。"),
         show("断面の半径は", far.clone()),
-        show("体積は", format!("\\pi\\int_{{{}}}^{{{}}} \\left({far}\\right)^2 dx = {}", tv(&lo), tv(&hi), tex(&value))),
+        show("体積は、半角の公式で次数を下げて", {
+            let big = add(vec![rat(1, 2) * x(), rat(if c { 1 } else { -1 }, 4) * sin(num(2) * x())]);
+            format!("\\pi\\int_{{{}}}^{{{}}} \\left({far}\\right)^2 dx = {}{} = {}", tv(&lo), tv(&hi), tex(&(nq(r * r) * pi())), eval_bracket(&big, 'x', &lo, &hi).0, tex(&value))
+        }),
     ];
     Ok(app(statement, value, steps, pi() * integral(powi(nq(r) * g, 2), 'x', lo, hi)))
 }
@@ -388,7 +411,7 @@ fn shell_exp(p: &Params) -> Result<Built, String> {
     let statement = format!("$0\\le x\\le {b}$、$0\\le y\\le {}$ で表される部分を、$y$ 軸の周りに 1 回転してできる立体の体積を求めよ。", tex(&f));
     let steps = vec![
         show("円筒に分けて考えると、体積は", format!("2\\pi\\int_0^{{{b}}} x{}\\,dx", tex(&f))),
-        show(format!("$t=x^2$ と置換すると"), tex(&value)),
+        show("$t=x^2$ とおくと $dt=2x\\,dx$", format!("\\pi\\int_0^{{{}}} e^{{{}}}\\,dt = \\pi\\left[{}\\right]_0^{{{}}} = {}", b * b, tex(&(num(-k) * t())), tex(&(nq(q(-1, k)) * exp(num(-k) * t()))), b * b, tex(&value))),
     ];
     Ok(app(statement, value, steps, num(2) * pi() * integral(x() * f, 'x', zero(), num(b))))
 }
@@ -405,7 +428,10 @@ fn shell_sine(p: &Params) -> Result<Built, String> {
     let statement = format!("$0\\le x\\le {}$、$0\\le y\\le {}$ で表される部分を、$y$ 軸の周りに 1 回転してできる立体の体積を求めよ。", tv(&hi), tex(&f));
     let steps = vec![
         show("円筒に分けて考えると、体積は", format!("2\\pi\\int_0^{{{}}} x\\cdot {}\\,dx", tv(&hi), tex(&f))),
-        show("部分積分すると", tex(&value)),
+        show("$x$ を微分する側にして部分積分する", {
+            let big = if kind == 2 { add(vec![x() * sin(x()), cos(x())]) } else { add(vec![num(-1) * x() * cos(x()), sin(x())]) };
+            format!("{}{} = {}", tex(&(num(2 * a) * pi())), eval_bracket(&big, 'x', &zero(), &hi).0, tex(&value))
+        }),
     ];
     Ok(app(statement, value, steps, num(2) * pi() * integral(x() * f, 'x', zero(), hi)))
 }
@@ -418,7 +444,7 @@ fn log_curve(p: &Params) -> Result<Built, String> {
     let statement = format!("曲線 $y=\\log x$、$x$ 軸、直線 $x={ek}$ で囲まれた部分を、$y$ 軸の周りに 1 回転してできる立体の体積を求めよ。");
     let steps = vec![
         show(format!("$y$ で積分する。高さ $y$ の断面は、半径 ${ek}$ の円から半径 $e^y$ の円を除いたもの"), format!("\\pi\\int_0^{{{k}}} \\left({} - e^{{2y}}\\right)dy", tex(&e2))),
-        show("計算すると", tex(&value)),
+        show("積分して端点を代入する", format!("\\pi\\left[{}y-\\frac{{e^{{2y}}}}{{2}}\\right]_0^{{{k}}} = {}", tex(&e2), tex(&value))),
     ];
     let alt = vec![
         show("円筒に分けて $x$ で積分する", format!("2\\pi\\int_1^{{{ek}}} x\\log x\\,dx")),
@@ -476,7 +502,7 @@ fn centroid_semicircle(p: &Params) -> Result<Built, String> {
     let statement = format!("半円板 $x^2+y^2\\le {},\\ y\\ge 0$ の重心の $y$ 座標を求めよ。ただし、重心の $y$ 座標は、面積を $S$、高さ $y$ での横幅を $w(y)$ として $\\frac{{1}}{{S}}\\int y\\,w(y)\\,dy$ で表される。", r * r);
     let steps = vec![
         show("高さ $y$ での横幅と面積は", format!("w(y) = 2\\sqrt{{{}-y^2}},\\quad S = {}", r * r, tex(&simp(nq(q(r * r, 2)) * pi())))),
-        show("$u={}-y^2$ と置換して積分する".replace("{}", &(r * r).to_string()), format!("\\int_0^{{{r}}} 2y\\sqrt{{{}-y^2}}\\,dy = {}", r * r, tex(&nq(q(2 * r * r * r, 3))))),
+        show("$u={}-y^2$ とおくと $du=-2y\\,dy$ なので".replace("{}", &(r * r).to_string()), format!("\\int_0^{{{r}}} 2y\\sqrt{{{}-y^2}}\\,dy = \\int_0^{{{}}} \\sqrt{{u}}\\,du = \\left[\\frac{{2}}{{3}}u\\sqrt{{u}}\\right]_0^{{{}}} = {}", r * r, r * r, r * r, tex(&nq(q(2 * r * r * r, 3))))),
         show("$S$ で割ると", tex(&value)),
     ];
     let expr = integral(num(2) * t() * sqrt(add(vec![num(r * r), -powi(t(), 2)])), 't', zero(), num(r)) / (nq(q(r * r, 2)) * pi());
@@ -494,7 +520,7 @@ fn catenary(p: &Params) -> Result<Built, String> {
     let statement = format!("曲線 $y=\\frac{{e^x+e^{{-x}}}}{{2}}\\ ({}\\le x\\le {b})$ の長さを求めよ。", tv(&lo));
     let steps = vec![
         show("$y'=\\frac{e^x-e^{-x}}{2}$ なので", "1+(y')^2 = \\left(\\frac{e^x+e^{-x}}{2}\\right)^2".to_string()),
-        show("根号が外れて", format!("\\int_{{{}}}^{{{b}}} \\frac{{e^x+e^{{-x}}}}{{2}}\\,dx = {}", tv(&lo), tex(&value))),
+        show("根号が外れて", format!("\\int_{{{}}}^{{{b}}} \\frac{{e^x+e^{{-x}}}}{{2}}\\,dx = \\left[\\frac{{e^x-e^{{-x}}}}{{2}}\\right]_{{{}}}^{{{b}}} = {}", tv(&lo), tv(&lo), tex(&value))),
     ];
     let expr = integral(sqrt(add(vec![one(), powi(f.deriv('x'), 2)])), 'x', lo, num(b));
     Ok(app(statement, value, steps, expr))
@@ -508,8 +534,9 @@ fn cycloid(p: &Params) -> Result<Built, String> {
     let statement = format!("曲線 $x={rr}(\\theta-\\sin\\theta),\\ y={rr}(1-\\cos\\theta)\\ (0\\le\\theta\\le {})$ の長さを求めよ。", tv(&hi));
     let statement = if r == 1 { statement.replace("x=(\\theta-\\sin\\theta)", "x=\\theta-\\sin\\theta").replace("y=(1-\\cos\\theta)", "y=1-\\cos\\theta") } else { statement };
     let steps = vec![
-        show("速さを半角の公式で整理する", format!("\\sqrt{{\\left(\\frac{{dx}}{{d\\theta}}\\right)^2+\\left(\\frac{{dy}}{{d\\theta}}\\right)^2}} = {}\\sqrt{{2(1-\\cos\\theta)}} = {}\\sin\\frac{{\\theta}}{{2}}", rr, 2 * r)),
-        show(format!("$0\\le\\theta\\le {}$ で $\\sin\\frac{{\\theta}}{{2}}\\ge 0$ なので", tv(&hi)), format!("\\int_0^{{{}}} {}\\sin\\frac{{\\theta}}{{2}}\\,d\\theta = {}", tv(&hi), 2 * r, tex(&value))),
+        show("微分して2乗の和をとる", format!("\\left(\\frac{{dx}}{{d\\theta}}\\right)^2+\\left(\\frac{{dy}}{{d\\theta}}\\right)^2 = {} = {}(1-\\cos\\theta)", if r == 1 { "(1-\\cos\\theta)^2+\\sin^2\\theta".to_string() } else { format!("{}\\left\\{{(1-\\cos\\theta)^2+\\sin^2\\theta\\right\\}}", r * r) }, 2 * r * r)),
+        show("$1-\\cos\\theta=2\\sin^2\\frac{\\theta}{2}$ を使うと、速さは", format!("\\sqrt{{\\left(\\frac{{dx}}{{d\\theta}}\\right)^2+\\left(\\frac{{dy}}{{d\\theta}}\\right)^2}} = {}\\sqrt{{2(1-\\cos\\theta)}} = {}\\sin\\frac{{\\theta}}{{2}}", rr, 2 * r)),
+        show(format!("$0\\le\\theta\\le {}$ で $\\sin\\frac{{\\theta}}{{2}}\\ge 0$ なので", tv(&hi)), format!("\\int_0^{{{}}} {}\\sin\\frac{{\\theta}}{{2}}\\,d\\theta = {}\\left[-\\cos\\frac{{\\theta}}{{2}}\\right]_0^{{{}}} = {}", tv(&hi), 2 * r, 4 * r, tv(&hi), tex(&value))),
     ];
     let (xs, ys) = (num(r) * add(vec![t(), -sin(t())]), num(r) * add(vec![one(), -cos(t())]));
     let expr = integral(sqrt(add(vec![powi(xs.deriv('t'), 2), powi(ys.deriv('t'), 2)])), 't', zero(), hi);
@@ -523,8 +550,9 @@ fn astroid(p: &Params) -> Result<Built, String> {
     let aa = pre(a);
     let statement = format!("曲線 $x={aa}\\cos^3\\theta,\\ y={aa}\\sin^3\\theta\\ (0\\le\\theta\\le {})$ の長さを求めよ。", tv(&hi));
     let steps = vec![
-        show("速さを計算する", format!("\\sqrt{{\\left(\\frac{{dx}}{{d\\theta}}\\right)^2+\\left(\\frac{{dy}}{{d\\theta}}\\right)^2}} = {}|\\sin\\theta\\cos\\theta|", 3 * a)),
-        show(if quarter { "$0\\le\\theta\\le\\frac{\\pi}{2}$ で絶対値が外れて".to_string() } else { "対称性から $0\\le\\theta\\le\\frac{\\pi}{2}$ の 4 倍".to_string() }, format!("{}\\int_0^{{\\frac{{\\pi}}{{2}}}} {}\\sin\\theta\\cos\\theta\\,d\\theta = {}", if quarter { "" } else { "4" }, 3 * a, tex(&value))),
+        show("微分すると", format!("\\frac{{dx}}{{d\\theta}} = -{}\\cos^2\\theta\\sin\\theta,\\quad \\frac{{dy}}{{d\\theta}} = {}\\sin^2\\theta\\cos\\theta", 3 * a, 3 * a)),
+        show("$\\sin^2\\theta+\\cos^2\\theta=1$ を使うと、速さは", format!("\\sqrt{{\\left(\\frac{{dx}}{{d\\theta}}\\right)^2+\\left(\\frac{{dy}}{{d\\theta}}\\right)^2}} = {}|\\sin\\theta\\cos\\theta|", 3 * a)),
+        show(if quarter { "$0\\le\\theta\\le\\frac{\\pi}{2}$ で絶対値が外れて".to_string() } else { "対称性から $0\\le\\theta\\le\\frac{\\pi}{2}$ の 4 倍".to_string() }, format!("{}\\int_0^{{\\frac{{\\pi}}{{2}}}} {}\\sin\\theta\\cos\\theta\\,d\\theta = {}\\left[\\frac{{\\sin^2\\theta}}{{2}}\\right]_0^{{\\frac{{\\pi}}{{2}}}} = {}", if quarter { "" } else { "4" }, 3 * a, if quarter { 3 * a } else { 12 * a }, tex(&value))),
     ];
     let (xs, ys) = (num(a) * powi(cos(t()), 3), num(a) * powi(sin(t()), 3));
     let expr = integral(sqrt(add(vec![powi(xs.deriv('t'), 2), powi(ys.deriv('t'), 2)])), 't', zero(), hi);
@@ -587,7 +615,14 @@ fn surface_cubic(p: &Params) -> Result<Built, String> {
     let statement = format!("曲線 $y={}\\ (0\\le x\\le {})$ を $x$ 軸の周りに 1 回転してできる曲面の面積を求めよ。曲線 $y=f(x)$ を回転してできる曲面の面積が $2\\pi\\int f(x)\\sqrt{{1+f'(x)^2}}\\,dx$ で表されることを用いてよい。", tex(&f), tv(&b));
     let steps = vec![
         show("公式に代入する", format!("2\\pi\\int_0^{{{}}} {}\\sqrt{{1+{}}}\\,dx", tv(&b), tex(&f), tex(&powi(f.deriv('x'), 2)))),
-        show(format!("$u=1+{}$ と置換すると", tex(&powi(f.deriv('x'), 2))), tex(&value)),
+        {
+            let du = powi(f.deriv('x'), 2).deriv('x');
+            let c = simp(num(2) * pi() * nq(k) * powi(x(), 3) / du.clone());
+            show(
+                format!("$u=1+{}$ とおくと $du={}\\,dx$、$u$ は $1$ から ${}$ まで", tex(&powi(f.deriv('x'), 2)), tex(&du), tex(&inner)),
+                format!("{}\\int_1^{{{}}} \\sqrt{{u}}\\,du = {}\\left[\\frac{{2}}{{3}}u\\sqrt{{u}}\\right]_1^{{{}}} = {}", tex(&c), tex(&inner), tex(&c), tex(&inner), tex(&value)),
+            )
+        },
     ];
     let expr = num(2) * pi() * integral(f.clone() * sqrt(add(vec![one(), powi(f.deriv('x'), 2)])), 'x', zero(), b);
     Ok(app(statement, value, steps, expr))

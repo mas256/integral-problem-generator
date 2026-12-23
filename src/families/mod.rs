@@ -7,6 +7,7 @@ use crate::model::{Built, Params};
 
 pub mod applied;
 pub mod basic;
+pub mod combined;
 pub mod function;
 pub mod parts;
 pub mod radical;
@@ -48,6 +49,7 @@ pub fn all() -> Vec<Def> {
         sequence::defs(),
         function::defs(),
         applied::defs(),
+        combined::defs(),
     ]
     .into_iter()
     .flatten()

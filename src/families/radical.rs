@@ -96,7 +96,7 @@ fn complete_square_root(p: &Params) -> Result<Built, String> {
     let value = pik(k);
     let steps = vec![
         show("根号の中を平方完成する", format!("{} = {}", tex(&inner), tex(&add(vec![num(r * r), -powi(lin(1, -pp), 2)])))),
-        show(format!("$x-{pp}={r}\\sin\\theta$ とおくと $\\theta$ は ${}$ から ${}$ まで", th_tex(if sp == 1 { 0 } else { -2 }), th_tex(if sp == 2 { 0 } else { 2 })), format!("{} = \\int_{{{}}}^{{{}}} d\\theta = {}", integral_tex(&f, &num(lo), &num(hi), "x"), th_tex(if sp == 1 { 0 } else { -2 }), th_tex(if sp == 2 { 0 } else { 2 }), tex(&value))),
+        show(format!("$x-{pp}={r}\\sin\\theta$ とおくと $dx={r}\\cos\\theta\\,d\\theta$、$\\cos\\theta>0$ より根号は ${r}\\cos\\theta$ となり、$\\theta$ は ${}$ から ${}$ まで", th_tex(if sp == 1 { 0 } else { -2 }), th_tex(if sp == 2 { 0 } else { 2 })), format!("{} = \\int_{{{}}}^{{{}}} d\\theta = {}", integral_tex(&f, &num(lo), &num(hi), "x"), th_tex(if sp == 1 { 0 } else { -2 }), th_tex(if sp == 2 { 0 } else { 2 }), tex(&value))),
     ];
     Ok(definite(f, num(lo), num(hi), value, steps))
 }
@@ -164,8 +164,8 @@ fn squared_denominator(p: &Params) -> Result<Built, String> {
     let big = nq(q(1, 2 * a * a * a)) * add(vec![t(), rat(1, 2) * sin(num(2) * t())]);
     let value = simp(big.subs('t', &pik(th)));
     let steps = vec![
-        show(format!("$x={a}\\tan\\theta$ とおくと $\\theta$ は $0$ から ${}$ まで", th_tex(th)), format!("{} = \\frac{{1}}{{{}}}\\int_0^{{{}}} \\cos^2\\theta\\,d\\theta", integral_tex(&f, &zero(), &hi, "x"), a * a * a, th_tex(th))),
-        show("半角の公式で次数を下げて積分すると", tex(&value)),
+        show(format!("$x={a}\\tan\\theta$ とおくと $dx=\\frac{{{a}}}{{\\cos^2\\theta}}d\\theta$、$(x^2+{})^2=\\frac{{{}}}{{\\cos^4\\theta}}$、$\\theta$ は $0$ から ${}$ まで", a * a, a.pow(4), th_tex(th)).replace("x=1\\tan", "x=\\tan").replace("\\frac{1}{\\cos^2\\theta}d\\theta", "\\frac{d\\theta}{\\cos^2\\theta}"), format!("{} = \\frac{{1}}{{{}}}\\int_0^{{{}}} \\cos^2\\theta\\,d\\theta", integral_tex(&f, &zero(), &hi, "x"), a * a * a, th_tex(th))),
+        show("半角の公式 $\\cos^2\\theta=\\frac{1+\\cos 2\\theta}{2}$ で次数を下げて積分する", format!("{}\\left[\\theta+\\frac{{1}}{{2}}\\sin 2\\theta\\right]_0^{{{}}} = {}", tex(&nq(q(1, 2 * a * a * a))), th_tex(th), tex(&value))),
     ];
     Ok(definite(f, zero(), hi, value, steps))
 }
@@ -183,7 +183,7 @@ fn root_ratio(p: &Params) -> Result<Built, String> {
     };
     let steps = vec![
         show(format!("$t=\\sqrt{{x}}$ とおくと $x=t^2$、$dx=2t\\,dt$、$t$ は $0$ から ${n}$ まで"), format!("{} = \\int_0^{{{n}}} {}\\,dt", integral_tex(&f, &zero(), &hi, "x"), inner)),
-        show("積分すると", tex(&value)),
+        show("積分して端点を代入する", format!("2\\left[{}\\right]_0^{{{n}}} = {}", if kind == 0 { "\\frac{t^2}{2}-t+\\log(t+1)" } else { "t-\\log(t+1)" }, tex(&value))),
     ];
     Ok(definite(f, zero(), hi, value, steps))
 }
@@ -196,7 +196,8 @@ fn linear_root_fraction(p: &Params) -> Result<Built, String> {
     let big = nq(q(c, k)) * ln_abs(add(vec![s.clone(), num(-k)]) / add(vec![s.clone(), num(k)]));
     let steps = vec![
         show(format!("$t=\\sqrt{{x+{b}}}$ とおくと $x=t^2-{b}$、$dx=2t\\,dt$"), format!("{} = \\int \\frac{{{}}}{{t^2-{b}}}\\,dt", indef_tex(&f, "x"), 2 * c)),
-        show("部分分数に分けて積分し、$t$ を戻すと", format!("{} + C", tex(&big))),
+        show("部分分数に分ける", format!("\\frac{{{}}}{{t^2-{b}}} = {}", 2 * c, if c == k { format!("\\frac{{1}}{{t-{k}}}-\\frac{{1}}{{t+{k}}}") } else { format!("{}\\left(\\frac{{1}}{{t-{k}}}-\\frac{{1}}{{t+{k}}}\\right)", tex(&nq(q(c, k)))) })),
+        show("積分して $t$ を戻すと", format!("{} + C", tex(&big))),
     ];
     let lo = -(b as f64);
     Ok(indefinite(f, steps, big.clone(), big, &points(|v| v > lo + 0.05 && v.abs() > 0.1)))
@@ -244,7 +245,7 @@ fn euler_definite(p: &Params) -> Result<Built, String> {
     let value = simp(ln(simp((b.clone() + s.clone()) / a.clone())));
     let steps = vec![
         show(format!("$t=x+\\sqrt{{x^2+{}}}$ とおくと $\\frac{{dt}}{{dx}}=\\frac{{t}}{{\\sqrt{{x^2+{}}}}}$", tex(&simp(sq(&a))), tex(&simp(sq(&a)))), format!("{} = \\int_{{{}}}^{{{}}} \\frac{{dt}}{{t}}", integral_tex(&f, &zero(), &b, "x"), tex(&a), tex(&simp(b.clone() + s.clone())))),
-        show("積分すると", tex(&value)),
+        show("$t>0$ なので", format!("\\left[\\log t\\right]_{{{}}}^{{{}}} = {}", tex(&a), tex(&simp(b.clone() + s.clone())), tex(&value))),
     ];
     Ok(definite(f, zero(), b, value, steps))
 }
@@ -391,7 +392,8 @@ fn reciprocal_sum(p: &Params) -> Result<Built, String> {
     let value = simp(num(2 * c) * pik(tu - tl));
     let steps = vec![
         show("分母と分子に $e^x$ を掛ける", format!("{} = \\frac{{{}e^x}}{{e^{{2x}}+1}}", tex(&f), 2 * c)),
-        show(format!("$u=e^x$ とおき、さらに $u=\\tan\\theta$ とおくと $\\theta$ は ${}$ から ${}$ まで", th_tex(tl), th_tex(tu)), format!("{} = {}\\int_{{{}}}^{{{}}} d\\theta = {}", integral_tex(&f, &lo, &hi, "x"), 2 * c, th_tex(tl), th_tex(tu), tex(&value))),
+        show("$u=e^x$ とおくと $du=e^x\\,dx$", format!("{} = {}\\int_{{{}}}^{{{}}} \\frac{{1}}{{u^2+1}}\\,du", integral_tex(&f, &lo, &hi, "x"), 2 * c, tex(&simp(tan(pik(tl)))), tex(&simp(tan(pik(tu)))))),
+        show(format!("$u=\\tan\\theta$ とおくと $\\frac{{du}}{{u^2+1}}=d\\theta$、$\\theta$ は ${}$ から ${}$ まで", th_tex(tl), th_tex(tu)), format!("{} = {}\\int_{{{}}}^{{{}}} d\\theta = {}", integral_tex(&f, &lo, &hi, "x"), 2 * c, th_tex(tl), th_tex(tu), tex(&value))),
     ];
     let shown = if c == 1 { "\\frac{2}{e^{x}+e^{-x}}".to_string() } else { format!("\\frac{{{}}}{{e^{{x}}+e^{{-x}}}}", 2 * c) };
     Ok(definite(f, lo, hi, value, steps).shown(&shown))
@@ -409,7 +411,8 @@ fn log_root_parts(p: &Params) -> Result<Built, String> {
     let value = simp(add(vec![b.clone() * ln(simp(b.clone() + s.clone())), -s.clone(), one()]));
     let steps = vec![
         show("$(\\log(x+\\sqrt{x^2+1}))'=\\frac{1}{\\sqrt{x^2+1}}$ に注意して部分積分する", format!("{} = \\left[x\\log(x+\\sqrt{{x^2+1}})\\right]_0^{{{}}} - \\int_0^{{{}}} \\frac{{x}}{{\\sqrt{{x^2+1}}}}\\,dx", integral_tex(&f, &zero(), &b, "x"), tex(&b), tex(&b))),
-        show("後ろの積分は $\\left[\\sqrt{x^2+1}\\right]$ なので", tex(&value)),
+        show("後ろの積分は $\\left(\\sqrt{x^2+1}\\right)'=\\frac{x}{\\sqrt{x^2+1}}$ から", format!("\\int_0^{{{}}} \\frac{{x}}{{\\sqrt{{x^2+1}}}}\\,dx = \\left[\\sqrt{{x^2+1}}\\right]_0^{{{}}} = {}", tex(&b), tex(&b), tex(&simp(s.clone() - one())))),
+        show("合わせると", tex(&value)),
     ];
     Ok(definite(f, zero(), b, value, steps))
 }

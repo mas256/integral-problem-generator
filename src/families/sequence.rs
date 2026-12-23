@@ -35,12 +35,12 @@ fn tan_power(p: &Params) -> Result<Built, String> {
     let mut k = n % 2 + 2;
     while k <= n {
         i = simp(nq(q(1, k - 1)) - i);
-        chain.push(format!("I_{k} = \\frac{{1}}{{{}}} - I_{{{}}} = {}", k - 1, k - 2, tex(&i)));
+        chain.push(format!("I_{k} = {} - I_{{{}}} = {}", tex(&nq(q(1, k - 1))), k - 2, tex(&i)));
         k += 2;
     }
     let f = powi(tan(x()), n);
     let steps = vec![
-        show("$I_n=\\int_0^{\\frac{\\pi}{4}}\\tan^n x\\,dx$ とおく。$\\tan^2 x=\\frac{1}{\\cos^2 x}-1$ を使うと", "I_n + I_{n-2} = \\int_0^{\\frac{\\pi}{4}} \\tan^{n-2}x\\cdot\\frac{1}{\\cos^2 x}\\,dx = \\frac{1}{n-1}".to_string()),
+        show("$I_n=\\int_0^{\\frac{\\pi}{4}}\\tan^n x\\,dx$ とおく。$\\tan^2 x+1=\\frac{1}{\\cos^2 x}$ と $(\\tan x)'=\\frac{1}{\\cos^2 x}$ を使うと", "I_n + I_{n-2} = \\int_0^{\\frac{\\pi}{4}} \\tan^{n-2}x\\cdot\\frac{1}{\\cos^2 x}\\,dx = \\left[\\frac{\\tan^{n-1}x}{n-1}\\right]_0^{\\frac{\\pi}{4}} = \\frac{1}{n-1}".to_string()),
         show("漸化式を順に使う", chain.join(",\\quad ")),
     ];
     Ok(definite(f, zero(), pik(3), i, steps))
@@ -75,9 +75,18 @@ fn wallis_chain(n: i128) -> String {
     }
     parts.join("\\cdot")
 }
+/// I_n = (n-1)(I_{n-2} - I_n), by parts.
+fn wallis_parts(name: &str, define: bool) -> Step {
+    let (other, first) = if name == "sin" { ("cos", "-\\sin^{n-1}x\\cos x") } else { ("sin", "\\cos^{n-1}x\\sin x") };
+    show(
+        format!("{}$\\{name}^n x=\\{name}^{{n-1}}x\\cdot\\{name} x$ として $n\\ge 2$ で部分積分し、$\\{other}^2x=1-\\{name}^2x$ を使う", if define { format!("$I_n=\\int_0^{{\\frac{{\\pi}}{{2}}}} \\{name}^n x\\,dx$ とおく。") } else { String::new() }),
+        format!("I_n = \\left[{first}\\right]_0^{{\\frac{{\\pi}}{{2}}}} + (n-1)\\int_0^{{\\frac{{\\pi}}{{2}}}} \\{name}^{{n-2}}x\\{other}^2x\\,dx = (n-1)(I_{{n-2}} - I_n)"),
+    )
+}
 fn wallis_steps(name: &str, n: i128) -> Vec<Step> {
     vec![
-        show(format!("$I_n=\\int_0^{{\\frac{{\\pi}}{{2}}}} \\{name}^n x\\,dx$ とおき、$\\{name}^n x=\\{name}^{{n-1}}x\\cdot\\{name} x$ として部分積分すると"), "I_n = \\frac{n-1}{n} I_{n-2}".to_string()),
+        wallis_parts(name, true),
+        show("移項して $I_n$ について解くと", "nI_n = (n-1)I_{n-2} \\quad\\text{より}\\quad I_n = \\frac{n-1}{n} I_{n-2}".to_string()),
         show(format!("$I_0=\\frac{{\\pi}}{{2}}$、$I_1=1$ まで下げると"), format!("I_{{{n}}} = {} = {}", wallis_chain(n), tex(&wallis_value(n)))),
     ]
 }
@@ -138,7 +147,8 @@ fn wallis_general(p: &Params) -> Result<Built, String> {
     let statement = format!("$I_n=\\int_0^{{\\frac{{\\pi}}{{2}}}} \\{name}^n x\\,dx\\ (n=0,1,2,\\ldots)$ とする。$I_n$ を $n$ の式で表し、$I_{{{n}}}$ の値を求めよ。");
     let value = wallis_value(n);
     let steps = vec![
-        show(format!("$\\{name}^n x=\\{name}^{{n-1}}x\\cdot\\{name} x$ として部分積分し、$\\sin^2 x+\\cos^2 x=1$ を使うと"), "I_n = \\frac{n-1}{n} I_{n-2}\\quad (n\\ge 2)".to_string()),
+        wallis_parts(name, false),
+        show("移項して $I_n$ について解くと", "I_n = \\frac{n-1}{n} I_{n-2}\\quad (n\\ge 2)".to_string()),
         show("$I_0=\\frac{\\pi}{2}$、$I_1=1$ から、帰納的に", "I_n = \\begin{cases} \\frac{n-1}{n}\\cdot\\frac{n-3}{n-2}\\cdots\\frac{1}{2}\\cdot\\frac{\\pi}{2} & (n\\text{ が偶数})\\\\ \\frac{n-1}{n}\\cdot\\frac{n-3}{n-2}\\cdots\\frac{2}{3} & (n\\text{ が奇数}) \\end{cases}".to_string()),
         show(format!("$n={n}$ のとき"), format!("I_{{{n}}} = {} = {}", wallis_chain(n), tex(&value))),
     ];
@@ -214,7 +224,11 @@ fn riemann_quarter_pi(p: &Params) -> Result<Built, String> {
     };
     let steps = vec![
         show("分母と分子を $n^2$ で割って $\\frac{1}{n}\\sum f\\left(\\frac{k}{n}\\right)$ の形にすると、区分求積法から", format!("{limit} = \\int_0^1 {integrand}\\,dx")),
-        show(how, tex(&value)),
+        show(how, match kind {
+            0 => format!("\\int_0^1 \\frac{{1}}{{1+x^2}}\\,dx = \\int_0^{{\\frac{{\\pi}}{{4}}}} d\\theta = {}", tex(&value)),
+            1 => format!("\\int_0^1 \\frac{{x}}{{1+x^2}}\\,dx = \\frac{{1}}{{2}}\\left[\\log(1+x^2)\\right]_0^1 = {}", tex(&value)),
+            _ => format!("\\int_0^1 \\frac{{1}}{{3+x^2}}\\,dx = \\frac{{1}}{{\\sqrt{{3}}}}\\int_0^{{\\frac{{\\pi}}{{6}}}} d\\theta = {}", tex(&value)),
+        }),
     ];
     Ok(riemann(limit.into(), summand, value, false, steps))
 }

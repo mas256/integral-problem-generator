@@ -167,7 +167,8 @@ fn mixed_odd(p: &Params) -> Result<Built, String> {
     let big = integrate_poly(&integrand_t, 't').subs('t', &back);
     let steps = vec![
         show(format!("奇数乗の側を1つ残し、残りを $\\sin^2x+\\cos^2x=1$ で書き換えて ${sub}$ とおく"), format!("{} = \\int \\left({}\\right) dt", indef_tex(&f, "x"), tex(&integrand_t))),
-        show("$t$ の多項式を積分して戻すと", format!("{} + C", tex(&big))),
+        show("$t$ の多項式を積分する", format!("\\int \\left({}\\right) dt = {} + C", tex(&integrand_t), tex(&integrate_poly(&integrand_t, 't')))),
+        show("$t$ を戻すと", format!("{} + C", tex(&big))),
     ];
     Ok(indefinite(f, steps, big.clone(), big, &points(ALL)))
 }
@@ -265,13 +266,13 @@ fn half_log(p: &Params) -> Result<Built, String> {
     let (pp, qq) = (p.i("p"), p.i("q"));
     let hi = pik(6);
     let f = recip(add(vec![num(pp), num(qq) * sin(x()), num(pp) * cos(x())]));
-    let value = nq(q(1, qq)) * ln(nq(q(pp + qq, pp)));
+    let value = tidy(&expand(&(nq(q(1, qq)) * ln(nq(q(pp + qq, pp))))));
     let steps = vec![
         show(
             "$t=\\tan\\frac{x}{2}$ とおくと $\\sin x=\\frac{2t}{1+t^2}$、$\\cos x=\\frac{1-t^2}{1+t^2}$、$dx=\\frac{2}{1+t^2}dt$",
             format!("{} = \\int_0^1 \\frac{{2\\,dt}}{{{} + {}t}}", integral_tex(&f, &zero(), &hi, "x"), 2 * pp, 2 * qq),
         ),
-        show("積分すると", format!("\\frac{{1}}{{{qq}}}\\left[\\log({pp}+{qq}t)\\right]_0^1 = {}", tex(&value))),
+        show("$t\\ge 0$ で分母は正なので", format!("{}\\left[\\log({pp}+{qq}t)\\right]_0^1 = {}", if qq == 1 { String::new() } else { format!("\\frac{{1}}{{{qq}}}") }, tex(&value))),
     ];
     Ok(definite(f, zero(), hi, value, steps).statement("$t=\\tan\\frac{x}{2}$ とおいて、次の定積分を求めよ。"))
 }

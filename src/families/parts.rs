@@ -69,7 +69,17 @@ fn exp_form(p: &Expr, c: i128) -> Expr {
     }
     derivs.pop();
     let inner = expand(&add(derivs.iter().enumerate().map(|(k, d)| nq(qi(if k % 2 == 0 { 1 } else { -1 }) / num_traits::pow(qi(c), k + 1)) * d.clone()).collect()));
-    inner * exp(num(c) * x())
+    // highest power first
+    let mut terms = match inner {
+        Expr::Add(xs) => xs,
+        other => vec![other],
+    };
+    terms.sort_by_key(|term| match split_coeff(term).1 {
+        Expr::Pow(_, k) => -k,
+        Expr::Var(_) => qi(-1),
+        _ => qi(0),
+    });
+    add(terms) * exp(num(c) * x())
 }
 
 fn v_name(kind: i128, c: i128) -> String {
@@ -82,15 +92,44 @@ fn v_name(kind: i128, c: i128) -> String {
 }
 
 fn parts_steps(p: &Expr, kind: i128, c: i128, f: &Expr, big: &Expr) -> Vec<Step> {
-    let first = chain(kind, c, 1).remove(0);
-    let rest = expand(&(p.deriv('x') * first.clone()));
-    vec![
-        show(
-            format!("${}$ を微分する側、${}$ を積分する側にして部分積分する", tex(p), v_name(kind, c)),
-            format!("{} = {} - \\int {} \\, dx", indef_tex(f, "x"), tex(&(p.clone() * first)), tex_integrand(&rest)),
-        ),
-        show(if p.deriv('x').deriv('x').is_zero() { "残りの積分を計算すると" } else { "残りの積分にも同じ部分積分を繰り返すと" }, format!("{} + C", tex(big))),
-    ]
+    // ∫ p v = p V₁ − ∫ p' V₁, ∫ p' V₁ = p' V₂ − ∫ p'' V₂, …
+    let mut derivs = vec![p.clone()];
+    while !derivs.last().unwrap().is_zero() {
+        let d = expand(&derivs.last().unwrap().deriv('x'));
+        derivs.push(d);
+    }
+    derivs.pop();
+    let vs = chain(kind, c, derivs.len());
+    // p^{(k)} V_k = co · body, with the numbers taken out of both factors
+    let rest = |k: usize| {
+        let (cp, pb) = split_coeff(&derivs[k]);
+        let (cv, vb) = split_coeff(&vs[k - 1]);
+        (cp * cv, pb * vb)
+    };
+    let (co, body) = rest(1);
+    let mut steps = vec![show(
+        format!("${}$ を微分する側、${}$ を積分する側にして部分積分する", tex(p), v_name(kind, c)),
+        format!("{} = {}", indef_tex(f, "x"), minus_integral(&(p.clone() * vs[0].clone()), co, &body)),
+    )];
+    for k in 1..derivs.len() {
+        let (co, body) = rest(k);
+        let done = derivs[k].clone() * vs[k].clone() / nq(co);
+        let left = indef_tex(&body, "x");
+        if k + 1 == derivs.len() {
+            steps.push(show("残りの積分は", format!("{left} = {} + C", tex(&done))));
+        } else {
+            let (next, next_body) = rest(k + 1);
+            steps.push(show("残りの積分にも同じように部分積分する", format!("{left} = {}", minus_integral(&done, next / co, &next_body))));
+        }
+    }
+    steps.push(show(if derivs.len() > 2 { "順に代入して整理すると" } else { "よって" }, format!("{} + C", tex(big))));
+    steps
+}
+
+/// "first − c∫ body dx", with the sign of c in front.
+fn minus_integral(first: &Expr, c: Q, body: &Expr) -> String {
+    let (sign, c) = if c < qi(0) { ("+", -c) } else { ("-", c) };
+    format!("{} {sign} {}{}", tex(first), coef(&nq(c)), indef_tex(body, "x"))
 }
 
 fn poly_exp(p: &Params) -> Result<Built, String> {
@@ -180,7 +219,7 @@ fn parts_definite(p: &Params) -> Result<Built, String> {
     let f = x() * v;
     let big = if kind == 0 { exp_form(&x(), c) } else { tabular(&x(), kind, c) };
     let mut steps = parts_steps(&x(), kind, c, &f, &big);
-    steps.pop();
+    steps.truncate(1);
     let (bs, value) = bracket_steps(&f, &big, &zero(), &hi);
     steps.extend(bs);
     Ok(definite(f, zero(), hi, value, steps))
@@ -218,10 +257,12 @@ fn log_square(p: &Params) -> Result<Built, String> {
         fall *= n - k;
     }
     let big = add(terms);
-    let steps = vec![
-        show("$1=(x)'$ とみて部分積分すると、$\\log x$ の次数が1つ下がる", format!("\\int (\\log x)^{{{n}}}\\,dx = x(\\log x)^{{{n}}} - {n}\\int (\\log x)^{{{}}}\\,dx", n - 1)),
-        show("これを繰り返すと", format!("{} + C", tex(&big))),
-    ];
+    let mut steps = vec![show("$1=(x)'$ とみて部分積分すると、$\\log x$ の次数が1つ下がる", format!("\\int (\\log x)^{{{n}}}\\,dx = x(\\log x)^{{{n}}} - {n}\\int {}\\,dx", if n == 2 { "\\log x" } else { "(\\log x)^2" }))];
+    if n == 3 {
+        steps.push(show("もう一度同じように部分積分する", "\\int (\\log x)^2\\,dx = x(\\log x)^2 - 2\\int \\log x\\,dx"));
+    }
+    steps.push(show("最後に残る積分は", "\\int \\log x\\,dx = x\\log x - x + C"));
+    steps.push(show(if c == 1 { "順に代入して整理すると".to_string() } else { format!("順に代入し、全体を ${c}$ 倍して整理すると") }, format!("{} + C", tex(&big))));
     Ok(indefinite(f, steps, big.clone(), big, &points(POSITIVE)).statement("次の不定積分を求めよ。ただし $x>0$ とする。"))
 }
 
@@ -255,7 +296,8 @@ fn odd_power_exp(p: &Params) -> Result<Built, String> {
     let big = add(vec![nq(q(1, 2 * a)) * powi(x(), 2), nq(q(-1, 2 * a * a))]) * exp(num(a) * powi(x(), 2));
     let steps = vec![
         show("$t=x^2$ とおくと $dt=2x\\,dx$", format!("{} = \\frac{{1}}{{2}}\\int t e^{{{}}}\\,dt", indef_tex(&f, "x"), tex(&(num(a) * t())))),
-        show("部分積分して $t=x^2$ を戻すと", format!("{} + C", tex(&big))),
+        show("$t$ を微分する側にして部分積分する", format!("\\int t e^{{{}}}\\,dt = {} + C", tex(&(num(a) * t())), tex(&add(vec![nq(q(1, a)) * t() * exp(num(a) * t()), nq(q(-1, a * a)) * exp(num(a) * t())])))),
+        show("$\\frac{1}{2}$ を掛け、$t=x^2$ を戻して整理すると", format!("{} + C", tex(&big))),
     ];
     Ok(indefinite(f, steps, big.clone(), big, &points(ALL)))
 }
@@ -264,15 +306,16 @@ fn exp_root(p: &Params) -> Result<Built, String> {
     let (g, a) = (p.i("g"), p.i("a"));
     let at = num(a) * t();
     let (f_t, big_t) = match g {
-        0 => (exp(at.clone()), num(2) * add(vec![nq(q(1, a)) * t(), nq(q(-1, a * a))]) * exp(at.clone())),
-        1 => (sin(at.clone()), num(2) * add(vec![nq(q(-1, a)) * t() * cos(at.clone()), nq(q(1, a * a)) * sin(at.clone())])),
-        _ => (cos(at.clone()), num(2) * add(vec![nq(q(1, a)) * t() * sin(at.clone()), nq(q(1, a * a)) * cos(at.clone())])),
+        0 => (exp(at.clone()), nq(q(2, a)) * add(vec![t(), nq(q(-1, a))]) * exp(at.clone())),
+        1 => (sin(at.clone()), nq(q(2, a)) * add(vec![num(-1) * t() * cos(at.clone()), nq(q(1, a)) * sin(at.clone())])),
+        _ => (cos(at.clone()), nq(q(2, a)) * add(vec![t() * sin(at.clone()), nq(q(1, a)) * cos(at.clone())])),
     };
     let f = f_t.subs('t', &sqrt(x()));
     let big = big_t.subs('t', &sqrt(x()));
     let steps = vec![
         show("$t=\\sqrt{x}$ とおくと $x=t^2$、$dx=2t\\,dt$", format!("{} = \\int 2t {}\\,dt", indef_tex(&f, "x"), tex(&f_t))),
-        show("部分積分して $t=\\sqrt{x}$ を戻すと", format!("{} + C", tex(&big))),
+        show("$t$ を微分する側にして部分積分する", format!("\\int 2t {}\\,dt = {} + C", tex(&f_t), tex(&expand(&big_t)))),
+        show("$t=\\sqrt{x}$ を戻すと", format!("{} + C", tex(&big))),
     ];
     Ok(indefinite(f, steps, big.clone(), big, &points(POSITIVE)).statement("次の不定積分を求めよ。ただし $x>0$ とする。"))
 }
@@ -282,8 +325,9 @@ fn log_quadratic_definite(p: &Params) -> Result<Built, String> {
     let (hi, phi) = if k == 1 { (num(a), 3) } else { (num(a) * sqrt(num(3)), 4) };
     let g = add(vec![powi(x(), 2), num(a * a)]);
     let f = ln(g.clone());
-    let first = expand(&(hi.clone() * ln(expand(&(powi(hi.clone(), 2) + num(a * a))))));
-    let value = tidy(&expand(&add(vec![first.clone(), num(-2) * hi.clone(), num(2 * a) * pik(phi)])));
+    let log = tidy(&ln(expand(&(powi(hi.clone(), 2) + num(a * a))))); // one log
+    let first = hi.clone() * log;
+    let value = tidy(&add(vec![first.clone(), expand(&add(vec![num(-2) * hi.clone(), num(2 * a) * pik(phi)]))]));
     let (h, gt, a2) = (tex(&hi), tex(&g), a * a);
     let tan_int = tidy(&expand(&(nq(q(1, a)) * pik(phi))));
     let rest = tidy(&expand(&add(vec![num(2) * hi.clone(), num(-2 * a) * pik(phi)])));
@@ -335,7 +379,10 @@ fn log_over_linear_square(p: &Params) -> Result<Built, String> {
         show("第1項は $\\log 1=0$ に注意して", tex(&first)),
         show(
             "第2項は部分分数に分ける",
-            format!("\\frac{{1}}{{x({})}} = {ca}\\left(\\frac{{1}}{{x}}-\\frac{{1}}{{{}}}\\right)", tex(&g), tex(&g)),
+            format!("\\frac{{1}}{{x({})}} = {}", tex(&g), {
+                let body = format!("\\frac{{1}}{{x}}-\\frac{{1}}{{{}}}", tex(&g));
+                if a == 1 { body } else { format!("{ca}\\left({body}\\right)") }
+            }),
         ),
         show(
             "積分して端点を代入する",

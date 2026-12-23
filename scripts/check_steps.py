@@ -21,6 +21,7 @@ Usage: python3 scripts/check_steps.py [--binary target/release/integral-cli] [--
 import argparse
 import collections
 import json
+import multiprocessing
 import re
 import subprocess
 import sys
@@ -343,6 +344,18 @@ def rough(e):
     return False
 
 
+def curve_integral(e):
+    """∫ y dx: y stands for the curve, a function of x, so it has no value here."""
+    if e[0] == "int" and e[1] != "y" and "y" in free_vars(e[4], (e[1],)):
+        return True
+    for a in e[1:]:
+        if isinstance(a, tuple) and curve_integral(a):
+            return True
+        if isinstance(a, list) and any(curve_integral(b) for b in a):
+            return True
+    return False
+
+
 def has_indefinite(e):
     if e[0] == "int" and e[2] is None:
         return True
@@ -432,6 +445,8 @@ POINTS = [mp.mpf(p) for p in ("0.37", "0.83", "1.41", "2.29", "-0.61", "-1.73", 
 
 def compare(lhs, rhs):
     """'pass', 'fail' or 'skip' (with a reason)."""
+    if curve_integral(lhs) or curve_integral(rhs):
+        return "skip", "y as a function of x"
     fl, fr = free_vars(lhs), free_vars(rhs)
     if any(v not in VARS for v in fl | fr):
         return "skip", "unknown symbol"
@@ -529,6 +544,10 @@ def check_math(math):
             yield result, reason, a, b
 
 
+def check_list(math):
+    return list(check_math(math))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--binary", default="target/release/integral-cli")
@@ -542,6 +561,7 @@ def main():
     fails = collections.defaultdict(list)
     unchecked = []
     seen = set()
+    tasks = []
     for row in rows:
         name = row["family"] + "/" + row["variant"]
         if not name.startswith(args.only):
@@ -554,13 +574,17 @@ def main():
             if not math or (name, math) in seen:
                 continue
             seen.add((name, math))
-            for result, reason, a, b in check_math(math):
-                counts[result] += 1
-                if result == "fail":
-                    fails[name].append((row["params"], where, a, b))
-                elif result == "skip":
-                    reasons[reason.split(" (")[0]] += 1
-                    unchecked.append((name, reason, a, b))
+            tasks.append((name, row["params"], where, math))
+    with multiprocessing.Pool() as pool:
+        checked = pool.map(check_list, [t[3] for t in tasks], chunksize=20)
+    for (name, params, where, _), results in zip(tasks, checked):
+        for result, reason, a, b in results:
+            counts[result] += 1
+            if result == "fail":
+                fails[name].append((params, where, a, b))
+            elif result == "skip":
+                reasons[reason.split(" (")[0]] += 1
+                unchecked.append((name, reason, a, b))
     for name, items in sorted(fails.items()):
         params, where, a, b = items[0]
         print(f"FAIL {name} ({len(items)}): {params} {where}\n    {a}\n  ≠ {b}")

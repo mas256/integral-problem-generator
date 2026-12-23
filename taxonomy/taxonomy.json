@@ -1,6 +1,6 @@
 {
-  "schema_version": "taxonomy-0.5",
-  "rules_version": "education-integral-0.5",
+  "schema_version": "taxonomy-0.6",
+  "rules_version": "education-integral-0.6",
   "combination": {"partner_min_weight": 3, "note": "combo_bonus を持つ操作は、重み3以上の別の操作と同じ解法で使うと、その分を加える。単独の典型はLv3のまま、組み合わせると大きく難しくなることを表す。"},
   "inverse_trig_rule": "逆三角関数の名前・記号は、問題文・途中式・答えのどこにも書かない。sin・tan の逆関数は、問題文で「f(x)=sin x（−π/2≦x≦π/2）の逆関数を f⁻¹(x) とする」のように断って f⁻¹(x) と書き、f⁻¹(x) 単体の定積分だけを出す。1/(a²+x²)・1/√(a²−x²) の形は、x=a tanθ・x=a sinθ と置いて値が求まる定積分にだけ使う。",
   "improper_rule": "広義積分は出題しない。被積分関数は閉区間の両端を含めて有限にする。置換すれば広義積分にならない問題は扱う。",
@@ -331,7 +331,11 @@
         {"id": "log_value", "label": "対数で値が決まる", "operations": ["half_angle", "interval_transform", "linear_inner", "formula"], "numeric": 1, "statement_hint": "t=tan(x/2) とおく",
          "example": {"type": "definite", "integrand": "1/(1 + sin(x) + cos(x))", "lower": "0", "upper": "pi/2", "value": "log(2)"}},
         {"id": "with_tangent", "label": "tan置換に続く", "operations": ["half_angle", "interval_transform", "tan_substitution", "interval_transform"], "numeric": 2, "statement_hint": "t=tan(x/2) とおく",
-         "example": {"type": "definite", "integrand": "1/(2 + cos(x))", "lower": "0", "upper": "pi/2", "value": "pi/(3*sqrt(3))"}}
+         "example": {"type": "definite", "integrand": "1/(2 + cos(x))", "lower": "0", "upper": "pi/2", "value": "pi/(3*sqrt(3))"}},
+        {"id": "sine_tangent", "label": "1/(2+sin x)（平方完成とtan置換に続く）", "operations": ["half_angle", "interval_transform", "complete_square", "tan_substitution", "interval_transform"], "numeric": 2, "statement_hint": "t=tan(x/2) とおく",
+         "example": {"type": "definite", "statement": "$t=\\tan\\frac{x}{2}$ とおいて求めよ。", "integrand": "1/(2 + sin(x))", "lower": "0", "upper": "pi/2", "value": "pi/(3*sqrt(3))"}},
+        {"id": "perfect_square", "label": "分母が完全平方になる", "operations": ["half_angle", "interval_transform", "linear_inner", "definite_eval"], "numeric": 1, "statement_hint": "t=tan(x/2) とおく",
+         "example": {"type": "definite", "statement": "$t=\\tan\\frac{x}{2}$ とおいて求めよ。", "integrand": "1/(5 + 3*cos(x) + 4*sin(x))", "lower": "0", "upper": "pi/2", "value": "Rational(1,6)"}}
       ]
     },
     {
@@ -428,7 +432,13 @@
         {"id": "exp_root", "label": "e^{√x}", "operations": ["root_substitution", "by_parts", "formula"], "numeric": 1,
          "example": {"type": "indefinite", "integrand": "exp(sqrt(x))", "antiderivative": "2*(sqrt(x) - 1)*exp(sqrt(x))", "samples": [0.4, 1.1, 2.7]}},
         {"id": "log_quadratic_definite", "label": "log(1+x²)（tan置換に続く）", "operations": ["by_parts", "divide", "tan_substitution", "interval_transform", "definite_eval"], "numeric": 1, "lean": "P2",
-         "example": {"type": "definite", "integrand": "log(1 + x**2)", "lower": "0", "upper": "1", "value": "log(2) - 2 + pi/2"}}
+         "example": {"type": "definite", "integrand": "log(1 + x**2)", "lower": "0", "upper": "1", "value": "log(2) - 2 + pi/2"}},
+        {"id": "exp_quotient_square", "label": "x eˣ/(eˣ+a)²（部分積分の後に置換と部分分数）", "operations": ["by_parts", "substitution", "interval_transform", "partial_fraction", "definite_eval"], "numeric": 1,
+         "example": {"type": "definite", "integrand": "x*exp(x)/(exp(x) + 1)**2", "lower": "0", "upper": "log(2)", "value": "log(Rational(4,3)) - log(2)/3"}},
+        {"id": "root_parts_twice", "label": "√x sin√x（置換の後に部分積分2回）", "operations": ["root_substitution", "interval_transform", "by_parts", "by_parts_repeat", "definite_eval"], "numeric": 1,
+         "example": {"type": "definite", "integrand": "sqrt(x)*sin(sqrt(x))", "lower": "0", "upper": "pi**2", "value": "2*pi**2 - 8"}},
+        {"id": "log_quadratic_composed", "label": "cos x log(1+sin²x)（置換・部分積分・tan置換）", "operations": ["composition", "interval_transform", "by_parts", "divide", "tan_substitution", "interval_transform", "definite_eval"], "numeric": 1,
+         "example": {"type": "definite", "integrand": "cos(x)*log(1 + sin(x)**2)", "lower": "0", "upper": "pi/2", "value": "log(2) - 2 + pi/2"}}
       ]
     },
     {
@@ -477,7 +487,13 @@
         {"id": "cubic_sum", "label": "x³+1 の因数分解", "operations": ["quadratic_factor", "partial_fraction", "log_derivative", "complete_square", "tan_substitution", "interval_transform", "definite_eval"], "numeric": 1,
          "example": {"type": "definite", "integrand": "1/(x**3 + 1)", "lower": "0", "upper": "1", "value": "log(2)/3 + pi/(3*sqrt(3))"}},
         {"id": "quartic", "label": "x⁴+1 を2つの二次式に分ける", "operations": ["quadratic_factor", "partial_fraction", "log_derivative", "complete_square", "tan_substitution", "interval_transform", "definite_eval"], "numeric": 4,
-         "example": {"type": "definite", "integrand": "1/(x**4 + 1)", "lower": "0", "upper": "1", "value": "(pi + 2*log(1 + sqrt(2)))/(4*sqrt(2))"}}
+         "example": {"type": "definite", "integrand": "1/(x**4 + 1)", "lower": "0", "upper": "1", "value": "(pi + 2*log(1 + sqrt(2)))/(4*sqrt(2))"}},
+        {"id": "even_power", "label": "1/(x²(x²+a²))（x² の部分分数とtan置換）", "operations": ["quadratic_factor", "formula", "tan_substitution", "interval_transform", "definite_eval"], "numeric": 1,
+         "example": {"type": "definite", "integrand": "1/(x**2*(x**2 + 1))", "lower": "1", "upper": "sqrt(3)", "value": "1 - sqrt(3)/3 - pi/12"}},
+        {"id": "double_quadratic", "label": "x/((x+1)²(x²+1))（部分分数とtan置換）", "operations": ["partial_fraction_repeated", "quadratic_factor", "linear_inner", "tan_substitution", "interval_transform", "definite_eval"], "numeric": 1,
+         "example": {"type": "definite", "integrand": "x/((x + 1)**2*(x**2 + 1))", "lower": "0", "upper": "1", "value": "pi/8 - Rational(1,4)"}},
+        {"id": "double_quadratic_log", "label": "1/((x+1)²(x²+1))（部分分数と対数）", "operations": ["partial_fraction_repeated", "quadratic_factor", "linear_inner", "log_derivative", "definite_eval"], "numeric": 1,
+         "example": {"type": "definite", "integrand": "1/((x + 1)**2*(x**2 + 1))", "lower": "0", "upper": "1", "value": "log(2)/4 + Rational(1,4)"}}
       ]
     },
     {
@@ -549,7 +565,15 @@
         {"id": "root_square_definite", "label": "√(x²+1)", "operations": ["euler_substitution", "by_parts", "by_parts_cyclic"], "numeric": 0, "statement_hint": "t=x+√(x²+1) とおく",
          "example": {"type": "definite", "integrand": "sqrt(x**2 + 1)", "lower": "0", "upper": "1", "value": "(sqrt(2) + log(1 + sqrt(2)))/2"}},
         {"id": "root_square_exponential", "label": "√(x²+1)（x=(eᵗ−e^{−t})/2）", "operations": ["hyperbolic_substitution", "interval_transform", "expand", "linear_inner", "formula"], "numeric": 1, "statement_hint": "x=(eᵗ−e^{−t})/2 とおく",
-         "example": {"type": "definite", "integrand": "sqrt(x**2 + 1)", "lower": "0", "upper": "Rational(3,4)", "value": "Rational(15,32) + log(2)/2"}}
+         "example": {"type": "definite", "integrand": "sqrt(x**2 + 1)", "lower": "0", "upper": "Rational(3,4)", "value": "Rational(15,32) + log(2)/2"}},
+        {"id": "root_to_tangent", "label": "√x/(x+1)（t=√x の後にtan置換）", "operations": ["root_substitution", "interval_transform", "divide", "tan_substitution", "interval_transform", "definite_eval"], "numeric": 0,
+         "example": {"type": "definite", "integrand": "sqrt(x)/(x + 1)", "lower": "0", "upper": "1", "value": "2 - pi/2"}},
+        {"id": "x_root_difference", "label": "1/(x√(x²−a²))（t=√(x²−a²) の後にtan置換）", "operations": ["root_substitution", "interval_transform", "tan_substitution", "interval_transform", "definite_eval"], "numeric": 1,
+         "example": {"type": "definite", "integrand": "1/(x*sqrt(x**2 - 1))", "lower": "2/sqrt(3)", "upper": "sqrt(2)", "value": "pi/12"}},
+        {"id": "exp_root_log", "label": "1/√(eˣ+1)（t=√(eˣ+1) の後に部分分数）", "operations": ["root_substitution", "interval_transform", "partial_fraction", "formula", "definite_eval"], "numeric": 1,
+         "example": {"type": "definite", "integrand": "1/sqrt(exp(x) + 1)", "lower": "log(3)", "upper": "log(8)", "value": "log(Rational(3,2))"}},
+        {"id": "exp_root_split", "label": "√(eˣ+1)（t=√(eˣ+1) の後に割り算と部分分数）", "operations": ["root_substitution", "interval_transform", "divide", "partial_fraction", "formula", "definite_eval"], "numeric": 1,
+         "example": {"type": "definite", "integrand": "sqrt(exp(x) + 1)", "lower": "log(3)", "upper": "log(8)", "value": "2 + log(Rational(3,2))"}}
       ]
     },
     {
@@ -633,7 +657,17 @@
         {"id": "x_weighted", "label": "x sin x/(1+cos²x)", "operations": ["interval_reversal", "composition", "tan_substitution", "interval_transform", "definite_eval"], "numeric": 1,
          "example": {"type": "definite", "integrand": "x*sin(x)/(1 + cos(x)**2)", "lower": "0", "upper": "pi", "value": "pi**2/4"}},
         {"id": "king_log_rational", "label": "log(1+x)/(1+x²)（tan置換のあと反転）", "operations": ["tan_substitution", "interval_transform", "interval_reversal", "addition_formula", "formula"], "numeric": 0,
-         "example": {"type": "definite", "integrand": "log(1 + x)/(1 + x**2)", "lower": "0", "upper": "1", "value": "pi*log(2)/8"}}
+         "example": {"type": "definite", "integrand": "log(1 + x)/(1 + x**2)", "lower": "0", "upper": "1", "value": "pi*log(2)/8"}},
+        {"id": "sum_to_one_trig", "label": "sin²x・cos²x と 1/(1+eˣ)（次数下げに続く）", "operations": ["sum_to_one", "trig_reduce", "definite_eval"], "numeric": 1,
+         "example": {"type": "definite", "integrand": "cos(x)**2/(1 + exp(x))", "lower": "-pi/2", "upper": "pi/2", "value": "pi/4"}},
+        {"id": "sum_to_one_tangent", "label": "1/((1+eˣ)(x²+a²))（tan置換に続く）", "operations": ["sum_to_one", "tan_substitution", "interval_transform", "definite_eval"], "numeric": 0,
+         "example": {"type": "definite", "integrand": "1/((1 + exp(x))*(x**2 + 1))", "lower": "-1", "upper": "1", "value": "pi/4"}},
+        {"id": "complementary_cubic", "label": "sin³x/(sin x+cos x)（反転して約分）", "operations": ["interval_reversal", "factor_cancel", "composition", "definite_eval"], "numeric": 0,
+         "example": {"type": "definite", "integrand": "sin(x)**3/(sin(x) + cos(x))", "lower": "0", "upper": "pi/2", "value": "(pi - 1)/4"}},
+        {"id": "x_over_sine", "label": "x/(1+sin x)（反転と半角の公式）", "operations": ["interval_reversal", "trig_reduce", "linear_inner", "definite_eval"], "numeric": 0,
+         "example": {"type": "definite", "integrand": "x/(1 + sin(x))", "lower": "0", "upper": "pi", "value": "pi"}},
+        {"id": "x_weighted_log", "label": "x sin x/(a²−cos²x)（反転・置換・部分分数）", "operations": ["interval_reversal", "composition", "partial_fraction", "definite_eval"], "numeric": 1,
+         "example": {"type": "definite", "integrand": "x*sin(x)/(4 - cos(x)**2)", "lower": "0", "upper": "pi", "value": "pi*log(3)/4"}}
       ]
     },
     {
@@ -797,7 +831,9 @@
         {"id": "tangent_area", "label": "曲線と接線", "operations": ["tangent_line", "region_setup", "by_parts", "definite_eval"], "numeric": 1,
          "example": {"type": "value", "statement": "曲線 $y=\\log x$、原点を通るその接線、$x$ 軸で囲まれた部分の面積", "expression": "Integral(x/E, (x, 0, E)) - Integral(log(x), (x, 1, E))", "value": "E/2 - 1"}},
         {"id": "parametric_area", "label": "媒介変数で表された曲線（サイクロイド）", "operations": ["parametric_setup", "expand", "trig_reduce", "definite_eval"], "numeric": 1,
-         "example": {"type": "value", "statement": "$x=\\theta-\\sin\\theta,\\ y=1-\\cos\\theta\\ (0\\le\\theta\\le 2\\pi)$ と $x$ 軸で囲まれた部分の面積", "expression": "Integral((1 - cos(t))**2, (t, 0, 2*pi))", "value": "3*pi"}}
+         "example": {"type": "value", "statement": "$x=\\theta-\\sin\\theta,\\ y=1-\\cos\\theta\\ (0\\le\\theta\\le 2\\pi)$ と $x$ 軸で囲まれた部分の面積", "expression": "Integral((1 - cos(t))**2, (t, 0, 2*pi))", "value": "3*pi"}},
+        {"id": "astroid_area", "label": "アステロイドの面積（媒介変数と次数下げ）", "operations": ["parametric_setup", "interval_transform", "trig_reduce", "trig_reduce", "composition", "definite_eval"], "numeric": 0,
+         "example": {"type": "value", "statement": "$x=\\cos^3\\theta,\\ y=\\sin^3\\theta$ で囲まれた部分の面積", "expression": "12*Integral(sin(x)**4*cos(x)**2, (x, 0, pi/2))", "value": "3*pi/8"}}
       ]
     },
     {
@@ -822,7 +858,15 @@
          "alternatives": [{"label": "部分積分を2回して同じ積分を解く", "operations": ["rotation_setup", "trig_reduce", "by_parts", "by_parts_repeat", "by_parts_cyclic", "definite_eval"], "numeric": 2}],
          "example": {"type": "value", "statement": "$y=e^{-x}\\sin x\\ (0\\le x\\le\\pi)$ を $x$ 軸の周りに回転した体積", "expression": "pi*Integral(exp(-2*x)*sin(x)**2, (x, 0, pi))", "value": "pi*(1 - exp(-2*pi))/8"}},
         {"id": "overlap", "label": "x軸の両側にまたがる図形（回転後の重なり）", "operations": ["rotation_setup", "overlap_check", "trig_reduce", "definite_eval"], "numeric": 1,
-         "example": {"type": "value", "statement": "$0\\le x\\le\\pi,\\ -\\frac{1}{2}\\sin x\\le y\\le\\sin x$ を $x$ 軸の周りに回転した体積", "expression": "pi*Integral(sin(x)**2, (x, 0, pi))", "value": "pi**2/2"}}
+         "example": {"type": "value", "statement": "$0\\le x\\le\\pi,\\ -\\frac{1}{2}\\sin x\\le y\\le\\sin x$ を $x$ 軸の周りに回転した体積", "expression": "pi*Integral(sin(x)**2, (x, 0, pi))", "value": "pi**2/2"}},
+        {"id": "x_trig", "label": "x sin x・x cos x（次数下げと部分積分2回）", "operations": ["rotation_setup", "trig_reduce", "by_parts", "by_parts_repeat", "definite_eval"], "numeric": 1,
+         "example": {"type": "value", "statement": "$y=x\\sin x\\ (0\\le x\\le\\pi)$ を $x$ 軸の周りに回転した体積", "expression": "pi*Integral(x**2*sin(x)**2, (x, 0, pi))", "value": "pi**4/6 - pi**2/4"}},
+        {"id": "tangent_profile", "label": "1/(x²+1) の回転体（tan置換と次数下げ）", "operations": ["rotation_setup", "tan_substitution", "interval_transform", "trig_reduce", "definite_eval"], "numeric": 1,
+         "example": {"type": "value", "statement": "$y=\\frac{1}{x^2+1}\\ (0\\le x\\le 1)$ を $x$ 軸の周りに回転した体積", "expression": "pi*Integral(1/(x**2 + 1)**2, (x, 0, 1))", "value": "pi**2/8 + pi/4"}},
+        {"id": "cycloid", "label": "サイクロイドの回転体", "operations": ["rotation_setup", "parametric_setup", "interval_transform", "expand", "trig_reduce", "trig_pythagorean", "definite_eval"], "numeric": 0,
+         "example": {"type": "value", "statement": "サイクロイド（1周期分）を $x$ 軸の周りに回転した体積", "expression": "pi*Integral((1 - cos(x))**3, (x, 0, 2*pi))", "value": "5*pi**2"}},
+        {"id": "astroid", "label": "アステロイドの回転体", "operations": ["rotation_setup", "parametric_setup", "interval_transform", "trig_pythagorean", "substitution", "expand", "definite_eval"], "numeric": 1,
+         "example": {"type": "value", "statement": "$x=\\cos^3\\theta,\\ y=\\sin^3\\theta$ の上半分を $x$ 軸の周りに回転した体積", "expression": "6*pi*Integral(sin(x)**7*cos(x)**2, (x, 0, pi/2))", "value": "32*pi/105"}}
       ]
     },
     {
@@ -839,7 +883,9 @@
          "example": {"type": "value", "statement": "$0\\le x\\le\\pi,\\ 0\\le y\\le\\sin x$ を $y$ 軸の周りに回転した体積", "expression": "2*pi*Integral(x*sin(x), (x, 0, pi))", "value": "2*pi**2"}},
         {"id": "log_curve", "label": "y で積分する（逆関数で表す）", "operations": ["rotation_setup", "inverse_substitution", "linear_inner", "definite_eval"], "numeric": 1,
          "alternatives": [{"label": "円筒分割（バームクーヘン型）", "operations": ["shell_setup", "by_parts", "definite_eval"], "numeric": 1}],
-         "example": {"type": "value", "statement": "曲線 $y=\\log x$、$x$ 軸、直線 $x=e$ で囲まれた部分を $y$ 軸の周りに回転した体積", "expression": "pi*Integral(E**2 - exp(2*t), (t, 0, 1))", "value": "pi*(E**2 + 1)/2"}}
+         "example": {"type": "value", "statement": "曲線 $y=\\log x$、$x$ 軸、直線 $x=e$ で囲まれた部分を $y$ 軸の周りに回転した体積", "expression": "pi*Integral(E**2 - exp(2*t), (t, 0, 1))", "value": "pi*(E**2 + 1)/2"}},
+        {"id": "circle_product", "label": "x√(a²−x²) の y 軸回転（円筒分割と三角置換）", "operations": ["shell_setup", "sin_substitution", "interval_transform", "trig_reduce", "trig_reduce", "definite_eval"], "numeric": 0,
+         "example": {"type": "value", "statement": "$0\\le y\\le x\\sqrt{1-x^2}$ を $y$ 軸の周りに回転した体積", "expression": "2*pi*Integral(x**2*sqrt(1 - x**2), (x, 0, 1))", "value": "pi**2/8"}}
       ]
     },
     {
@@ -878,7 +924,11 @@
         {"id": "surface_sphere", "label": "球面の一部", "operations": ["surface_setup", "expand", "formula", "definite_eval"], "numeric": 0,
          "example": {"type": "value", "statement": "$y=\\sqrt{4-x^2}\\ (0\\le x\\le 1)$ を $x$ 軸の周りに回転した曲面の面積。曲線 $y=f(x)$ を回転した曲面の面積が $2\\pi\\int f(x)\\sqrt{1+f'(x)^2}\\,dx$ で表されることを用いてよい。", "expression": "2*pi*Integral(sqrt(4 - x**2)*sqrt(1 + (x/sqrt(4 - x**2))**2), (x, 0, 1))", "value": "4*pi"}},
         {"id": "surface_cubic", "label": "三次曲線の回転面", "operations": ["surface_setup", "composition", "definite_eval"], "numeric": 2,
-         "example": {"type": "value", "statement": "$y=\\frac{x^3}{3}\\ (0\\le x\\le 1)$ を $x$ 軸の周りに回転した曲面の面積（公式 $2\\pi\\int f(x)\\sqrt{1+f'(x)^2}\\,dx$ を用いてよい）", "expression": "2*pi*Integral(x**3/3*sqrt(1 + x**4), (x, 0, 1))", "value": "pi*(2*sqrt(2) - 1)/9"}}
+         "example": {"type": "value", "statement": "$y=\\frac{x^3}{3}\\ (0\\le x\\le 1)$ を $x$ 軸の周りに回転した曲面の面積（公式 $2\\pi\\int f(x)\\sqrt{1+f'(x)^2}\\,dx$ を用いてよい）", "expression": "2*pi*Integral(x**3/3*sqrt(1 + x**4), (x, 0, 1))", "value": "pi*(2*sqrt(2) - 1)/9"}},
+        {"id": "log_curve", "label": "y=log x・y=eˣ の長さ（根号の置換と部分分数）", "operations": ["length_setup", "root_substitution", "interval_transform", "divide", "partial_fraction", "definite_eval"], "numeric": 1,
+         "example": {"type": "value", "statement": "$y=\\log x\\ (\\sqrt{3}\\le x\\le 2\\sqrt{2})$ の長さ", "expression": "Integral(sqrt(x**2 + 1)/x, (x, sqrt(3), 2*sqrt(2)))", "value": "1 + log(Rational(3,2))/2"}},
+        {"id": "log_cosine", "label": "y=log(cos x) の長さ", "operations": ["length_setup", "trig_pythagorean", "substitution", "interval_transform", "partial_fraction", "definite_eval"], "numeric": 0,
+         "example": {"type": "value", "statement": "$y=\\log(\\cos x)\\ (0\\le x\\le\\frac{\\pi}{6})$ の長さ", "expression": "Integral(1/cos(x), (x, 0, pi/6))", "value": "log(3)/2"}}
       ]
     }
   ],
