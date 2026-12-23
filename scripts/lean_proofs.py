@@ -38,6 +38,15 @@ COVERED = ("anti", "def")      # the types of claims that have proofs
 ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
 
 
+def fix_hash_seed():
+    """The order in which sympy handles terms depends on Python's hash seed, and with it
+    the order of the lines of a proof: start again with a fixed seed, so that a claim
+    always gets the same source."""
+    if os.environ.get("PYTHONHASHSEED") != "0":
+        sys.stdout.flush()
+        os.execve(sys.executable, [sys.executable, *sys.argv], {**os.environ, "PYTHONHASHSEED": "0"})
+
+
 class Unsupported(Exception):
     pass
 
@@ -1945,4 +1954,5 @@ def main():
 
 
 if __name__ == "__main__":
+    fix_hash_seed()
     sys.exit(main())
