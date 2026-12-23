@@ -283,7 +283,7 @@ fn quartic(p: &Params) -> Result<Built, String> {
         ),
         show(
             "$D$ は分子が分母の導関数なので log になる",
-            format!("D = \\frac{{1}}{{2\\sqrt{{2}}}}\\left[\\log\\frac{{x^2+\\sqrt{{2}}x+1}}{{x^2-\\sqrt{{2}}x+1}}\\right]_0^1 = \\frac{{1}}{{2\\sqrt{{2}}}}\\log\\frac{{2+\\sqrt{{2}}}}{{2-\\sqrt{{2}}}} = \\frac{{1}}{{2\\sqrt{{2}}}}\\log\\left(1+\\sqrt{{2}}\\right)^2 = {}", tex(&big_d)),
+            format!("D = \\frac{{1}}{{2\\sqrt{{2}}}}\\left[\\log\\frac{{x^2+\\sqrt{{2}}x+1}}{{x^2-\\sqrt{{2}}x+1}}\\right]_0^1 = \\frac{{1}}{{2\\sqrt{{2}}}}\\log\\frac{{2+\\sqrt{{2}}}}{{2-\\sqrt{{2}}}} = \\frac{{1}}{{2\\sqrt{{2}}}}\\log\\left\\{{\\left(1+\\sqrt{{2}}\\right)^2\\right\\}} = \\frac{{1}}{{2\\sqrt{{2}}}}\\cdot 2\\log\\left(1+\\sqrt{{2}}\\right) = {}", tex(&big_d)),
         ),
         show(
             "$S$ は $x^2\\pm\\sqrt{2}x+1=\\left(x\\pm\\frac{\\sqrt{2}}{2}\\right)^2+\\frac{1}{2}$ と平方完成し、$x\\pm\\frac{\\sqrt{2}}{2}=\\frac{\\sqrt{2}}{2}\\tan\\theta$ とおく。$\\tan\\frac{\\pi}{8}=\\sqrt{2}-1$、$\\tan\\frac{3\\pi}{8}=\\sqrt{2}+1$（半角の公式）から、$\\theta$ はそれぞれ $\\frac{\\pi}{4}$ から $\\frac{3\\pi}{8}$、$-\\frac{\\pi}{4}$ から $\\frac{\\pi}{8}$ まで",
@@ -322,7 +322,7 @@ fn monic_definite(p: &Params) -> Result<Built, String> {
     }
     steps.push(show(
         format!("${}={}\\tan\\theta$ とおくと $\\theta$ は ${}$ から ${}$ まで", tex(&lin(1, pp)), coef(&num(qq)), tex(&pik(tl)), tex(&pik(tu))),
-        format!("{} = {}\\int d\\theta = {}", integral_tex(&f, &lo, &hi, "x"), coef(&nq(q(c, qq))), tex(&value)),
+        format!("{} = {}\\int_{{{}}}^{{{}}} d\\theta = {}", integral_tex(&f, &lo, &hi, "x"), coef(&nq(q(c, qq))), tex(&pik(tl)), tex(&pik(tu)), tex(&value)),
     ));
     Ok(definite(f, lo, hi, value, steps))
 }

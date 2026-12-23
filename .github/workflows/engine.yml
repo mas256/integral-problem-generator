@@ -30,5 +30,7 @@ jobs:
         run: ./target/release/integral-cli audit
       - name: Check how every problem and step is written (TeX commands, reduced fractions, coefficients)
         run: python3 scripts/lint_display.py
+      - name: Check the equalities written in the steps (by numbers)
+        run: python3 scripts/check_steps.py
       - name: Check every claim again (sympy and mpmath, 30 digits) and compare with the registry examples
         run: python3 scripts/engine_audit.py

@@ -96,7 +96,7 @@ fn complete_square_root(p: &Params) -> Result<Built, String> {
     let value = pik(k);
     let steps = vec![
         show("根号の中を平方完成する", format!("{} = {}", tex(&inner), tex(&add(vec![num(r * r), -powi(lin(1, -pp), 2)])))),
-        show(format!("$x-{pp}={r}\\sin\\theta$ とおくと $\\theta$ は ${}$ から ${}$ まで", th_tex(if sp == 1 { 0 } else { -2 }), th_tex(if sp == 2 { 0 } else { 2 })), format!("{} = \\int d\\theta = {}", integral_tex(&f, &num(lo), &num(hi), "x"), tex(&value))),
+        show(format!("$x-{pp}={r}\\sin\\theta$ とおくと $\\theta$ は ${}$ から ${}$ まで", th_tex(if sp == 1 { 0 } else { -2 }), th_tex(if sp == 2 { 0 } else { 2 })), format!("{} = \\int_{{{}}}^{{{}}} d\\theta = {}", integral_tex(&f, &num(lo), &num(hi), "x"), th_tex(if sp == 1 { 0 } else { -2 }), th_tex(if sp == 2 { 0 } else { 2 }), tex(&value))),
     ];
     Ok(definite(f, num(lo), num(hi), value, steps))
 }
@@ -127,7 +127,7 @@ fn tan_basic(p: &Params) -> Result<Built, String> {
     let value = simp(num(c) * pik(h - l));
     let steps = vec![show(
         format!("$x=\\tan\\theta$ とおくと $dx=\\frac{{d\\theta}}{{\\cos^2\\theta}}$、$1+x^2=\\frac{{1}}{{\\cos^2\\theta}}$。$\\theta$ は ${}$ から ${}$ まで", th_tex(l), th_tex(h)),
-        format!("{} = {}\\int d\\theta = {}", integral_tex(&f, &lo, &hi, "x"), if c == 1 { String::new() } else { c.to_string() }, tex(&value)),
+        format!("{} = {}\\int_{{{}}}^{{{}}} d\\theta = {}", integral_tex(&f, &lo, &hi, "x"), if c == 1 { String::new() } else { c.to_string() }, th_tex(l), th_tex(h), tex(&value)),
     )];
     Ok(definite(f, lo, hi, value, steps))
 }
@@ -391,7 +391,7 @@ fn reciprocal_sum(p: &Params) -> Result<Built, String> {
     let value = simp(num(2 * c) * pik(tu - tl));
     let steps = vec![
         show("分母と分子に $e^x$ を掛ける", format!("{} = \\frac{{{}e^x}}{{e^{{2x}}+1}}", tex(&f), 2 * c)),
-        show(format!("$u=e^x$ とおき、さらに $u=\\tan\\theta$ とおくと $\\theta$ は ${}$ から ${}$ まで", th_tex(tl), th_tex(tu)), format!("{} = {}\\int d\\theta = {}", integral_tex(&f, &lo, &hi, "x"), 2 * c, tex(&value))),
+        show(format!("$u=e^x$ とおき、さらに $u=\\tan\\theta$ とおくと $\\theta$ は ${}$ から ${}$ まで", th_tex(tl), th_tex(tu)), format!("{} = {}\\int_{{{}}}^{{{}}} d\\theta = {}", integral_tex(&f, &lo, &hi, "x"), 2 * c, th_tex(tl), th_tex(tu), tex(&value))),
     ];
     let shown = if c == 1 { "\\frac{2}{e^{x}+e^{-x}}".to_string() } else { format!("\\frac{{{}}}{{e^{{x}}+e^{{-x}}}}", 2 * c) };
     Ok(definite(f, lo, hi, value, steps).shown(&shown))

@@ -324,7 +324,7 @@ fn exp_sin_x(p: &Params) -> Result<Built, String> {
         format!("V = \\pi\\int_0^{{\\pi}} {}\\,dx = \\frac{{\\pi}}{{2}}\\left(\\int_0^{{\\pi}} e^{{{ex}}}\\,dx {op} J\\right)", tex(&powi(f.clone(), 2))),
     );
     let first = show("前の積分は", format!("\\int_0^{{\\pi}} e^{{{ex}}}\\,dx = \\left[{}\\right]_0^{{\\pi}} = {}", tex(&(nq(q(s, 2)) * e2.clone())), tex(&plain)));
-    let last = show("合わせると", format!("V = \\frac{{\\pi}}{{2}}\\left\\{{{} {op} {}\\right\\}} = {}", tex(&plain), if s == 1 { tex(&j) } else { format!("\\left({}\\right)", tex(&j)) }, tex(&value)));
+    let last = show("合わせると", format!("V = \\frac{{\\pi}}{{2}}\\left\\{{{} {op} {}\\right\\}} = {}", tex(&plain), if c && s == 1 { tex(&j) } else { format!("\\left({}\\right)", tex(&j)) }, tex(&value)));
     let (a_c, b_c) = (nq(q(s, 4)), rat(1, 4));
     let steps = vec![
         reduce.clone(),
