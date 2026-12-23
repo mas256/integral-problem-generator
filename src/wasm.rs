@@ -41,6 +41,18 @@ pub fn generate(level: u8, family: &str, seed: f64, history: &str) -> String {
     }
 }
 
+/// The TeX document of the problem of a Recipe (JSON).
+#[wasm_bindgen]
+pub fn tex(recipe: &str, answers: bool) -> String {
+    match serde_json::from_str::<Recipe>(recipe) {
+        Ok(r) => match engine::replay(&r) {
+            Ok(g) => ok(&crate::latex::document(&g, answers)),
+            Err(e) => err(e),
+        },
+        Err(e) => err(format!("Recipe を読めません: {e}")),
+    }
+}
+
 /// Rebuild a problem from its Recipe (JSON).
 #[wasm_bindgen]
 pub fn replay(recipe: &str) -> String {

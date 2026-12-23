@@ -334,6 +334,16 @@ pub fn replay(recipe: &Recipe) -> Result<Generated, String> {
     Ok(g)
 }
 
+/// The claims of the problem that a recipe builds.
+pub fn claims(recipe: &Recipe) -> Result<Vec<Claim>, String> {
+    let d = find_def(&recipe.family, &recipe.variant).ok_or("登録されていない細分類です")?;
+    let mut p = Params::new();
+    for (k, v) in &recipe.parameters {
+        p.insert(k.clone(), parse_q(v)?);
+    }
+    Ok((defs()[d].build)(&p)?.claims)
+}
+
 /// What the person who opens an old link should know: the problem itself
 /// changed, or only the rules and the engine that write the solution.
 fn replay_notice(recipe: &Recipe, g: &Generated) -> Option<String> {

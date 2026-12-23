@@ -2,8 +2,10 @@
 //! registry parity check, dump claims for the independent sympy audit and
 //! generate problems.
 use integral_lab::check::check_all;
-use integral_lab::engine::{self, defs, HistoryItem};
+use integral_lab::bank;
+use integral_lab::engine::{self, defs, Generated, HistoryItem, Recipe};
 use integral_lab::expr::sympy;
+use integral_lab::latex;
 use integral_lab::model::Claim;
 use integral_lab::taxonomy;
 use serde_json::{json, Value};
@@ -20,6 +22,34 @@ fn claim_json(c: &Claim) -> Value {
         Claim::Quadrature { f, a, b, n, simpson, value, error } => json!({"type": "quadrature", "f": sympy(f), "a": a.to_string(), "b": b.to_string(), "n": n, "simpson": simpson, "value": sympy(value), "error": error}),
         Claim::Ode { solution, equation, points, x0, y0 } => json!({"type": "ode", "solution": sympy(solution), "equation": sympy(equation), "points": points, "x0": sympy(x0), "y0": sympy(y0)}),
     }
+}
+
+/// A problem of the bank and the claims that Lean has to prove for it.
+fn entry(g: &Generated) -> Result<Value, String> {
+    let claims = engine::claims(&g.recipe)?;
+    Ok(json!({"problem": g, "claims": claims.iter().map(claim_json).collect::<Vec<_>>()}))
+}
+
+/// The problems of the recipes (a JSON array) on the standard input.
+fn replay_input() -> Result<Vec<Generated>, String> {
+    let recipes: Vec<Recipe> = serde_json::from_reader(std::io::stdin()).map_err(|e| format!("Recipe を読めません: {e}"))?;
+    recipes
+        .iter()
+        .map(|r| {
+            let g = engine::replay(r).map_err(|e| format!("{}: {e}", r.problem_id))?;
+            match &g.notice {
+                Some(n) => Err(format!("{}: {n}", r.problem_id)),
+                None => Ok(g),
+            }
+        })
+        .collect()
+}
+
+fn or_exit<T>(result: Result<T, String>) -> T {
+    result.unwrap_or_else(|e| {
+        eprintln!("{e}");
+        std::process::exit(1)
+    })
 }
 
 fn main() {
@@ -63,6 +93,22 @@ fn main() {
                     std::process::exit(1)
                 }
             }
+        }
+        "bank" => {
+            // choose the problems of a bank (scripts/bank.py proves them)
+            let seed: u64 = opt("--seed").and_then(|v| v.parse().ok()).unwrap_or(1);
+            let per_level: usize = opt("--per-level").and_then(|v| v.parse().ok()).unwrap_or(30);
+            let problems = or_exit(bank::select(seed, per_level));
+            let entries: Vec<Value> = or_exit(problems.iter().map(entry).collect());
+            println!("{}", json!({"engine_version": engine::ENGINE_VERSION, "rules_version": taxonomy::get().rules_version, "selection_policy_version": engine::SELECTION_VERSION, "entries": entries}));
+        }
+        "replay" => {
+            let entries: Vec<Value> = or_exit(or_exit(replay_input()).iter().map(entry).collect());
+            println!("{}", json!(entries));
+        }
+        "tex" => {
+            let problems = or_exit(replay_input());
+            print!("{}", latex::workbook(&problems, args.iter().any(|a| a == "--answers")));
         }
         _ => {
             // audit: build and check every parameter set; report levels

@@ -3,7 +3,7 @@ name: Lean proofs
 on:
   push:
     branches: [main]
-    paths: ['lean/**', 'src/**', 'scripts/lean_proofs.py', '.github/workflows/lean.yml']
+    paths: ['lean/**', 'src/**', 'scripts/lean_proofs.py', 'scripts/bank.py', 'bank/**', '.github/workflows/lean.yml']
   workflow_dispatch:
 
 permissions:
@@ -13,6 +13,15 @@ jobs:
   prove:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: one claim of every variant
+            command: python3 scripts/lean_proofs.py --types anti,def,val,ode,quadrature --per-variant 1 --chunk 4 --timeout 900
+          - name: every problem of the bank
+            command: python3 scripts/bank.py check --lean --timeout 900
+    name: Prove ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,5 +42,5 @@ jobs:
       - name: Get the compiled mathlib
         working-directory: lean
         run: lake exe cache get
-      - name: Prove one claim of every variant
-        run: python3 scripts/lean_proofs.py --types anti,def,val,ode,quadrature --per-variant 1 --chunk 4 --timeout 900
+      - name: Prove ${{ matrix.name }}
+        run: ${{ matrix.command }}

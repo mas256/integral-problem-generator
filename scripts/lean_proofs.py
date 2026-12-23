@@ -41,6 +41,7 @@ import sympy as sp
 
 ROOT = Path(__file__).resolve().parent.parent
 LEAN = Path(os.environ.get("INTEGRAL_LEAN_DIR", ROOT / "lean"))
+COVERED = ("anti", "def", "val", "ode", "quadrature")      # the types of claims that have proofs
 ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
 
 
@@ -1972,6 +1973,57 @@ def fingerprint(src):
     return hashlib.sha256((base + re.sub(r"\bp\d+\b", "p", src)).encode()).hexdigest()
 
 
+def check(jobs, built, variants, out, chunk, timeout, workers, record="", no_check=False):
+    """Runs Lean on the written proofs. Returns the names of the proved claims and
+    {name: reason} for the others."""
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    for old in [*out.glob("Chunk*.lean"), *out.glob("One_*.lean")]: old.unlink()
+    failed, good, proved, prints = {}, [], set(), {}
+    record = Path(record) if record else None
+    known = set(record.read_text().split()) if record and record.exists() else set()
+    for (name, _), (src, err) in zip(jobs, built):
+        if err: failed[name] = "no proof written: " + err
+        else:
+            good.append((name, src))
+            if record: prints[name] = fingerprint(src)
+    written = len(good)
+    if not no_check:
+        proved = {n for n, _ in good if prints.get(n) in known}
+        good = [(n, src) for n, src in good if n not in proved]
+    files = []
+    for i in range(0, len(good), chunk):
+        part = good[i:i + chunk]
+        path = out / f"Chunk{i // chunk:03d}.lean"
+        head = "import IntegralLab\nopen IntegralLab\nset_option linter.all false\nset_option maxHeartbeats 4000000\n"
+        body = "\n\n".join(f"-- {variants[n]}\n{s}" for n, s in part)
+        path.write_text(head + "\n" + body + "\n\n" + "\n".join(f"#print axioms {n}" for n, _ in part) + "\n")
+        files.append((path, [n for n, _ in part], timeout))
+    print(f"claims: {len(jobs)}, sources written: {written}, already recorded: {len(proved)}", flush=True)
+    if not no_check:
+        build_library()
+        with concurrent.futures.ThreadPoolExecutor(workers) as ex:
+            done = concurrent.futures.as_completed([ex.submit(run_lean, f) for f in files])
+            for path, names, log in (t for d in done for t in d.result()):
+                # a theorem counts only when Lean reports its axioms, all of them allowed
+                found = {}
+                for m in re.finditer(r"'(\w+)' (does not depend on any axioms|depends on axioms: \[([^\]]*)\])", log):
+                    found[m[1]] = {a.strip() for a in (m[3] or "").split(",") if a.strip()}
+                starts = [(n, no) for no, line in enumerate(path.read_text().splitlines(), 1) if (m := re.match(r"theorem (\w+)", line)) for n in [m[1]]]
+                errors = {}
+                for m in re.finditer(r":(\d+):\d+: error: ((?:.|\n)*?)(?=\n\S*:\d+:\d+: |\Z)", log):
+                    owner = [n for n, no in starts if no <= int(m[1])]
+                    if owner: errors.setdefault(owner[-1], m[2][:700])
+                for n in names:
+                    if n in errors or n not in found: failed[n] = errors.get(n, "no result from Lean: " + log[-300:])
+                    elif not found[n] <= ALLOWED_AXIOMS: failed[n] = f"axioms {found[n]}"
+                    else:
+                        proved.add(n)
+                        if record:
+                            with record.open("a") as f: f.write(prints[n] + "\n")
+    return proved, failed
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--binary", default=str(ROOT / "target/release/integral-cli"))
@@ -2006,51 +2058,7 @@ def main():
     with multiprocessing.Pool(args.jobs) as pool:
         built = pool.map(build, jobs, chunksize=8)
 
-    out = Path(args.out)
-    out.mkdir(parents=True, exist_ok=True)
-    for old in [*out.glob("Chunk*.lean"), *out.glob("One_*.lean")]: old.unlink()
-    failed, good, proved, prints = {}, [], set(), {}
-    record = Path(args.record) if args.record else None
-    known = set(record.read_text().split()) if record and record.exists() else set()
-    for (name, _), (src, err) in zip(jobs, built):
-        if err: failed[name] = "no proof written: " + err
-        else:
-            good.append((name, src))
-            if record: prints[name] = fingerprint(src)
-    written = len(good)
-    if not args.no_check:
-        proved = {n for n, _ in good if prints.get(n) in known}
-        good = [(n, src) for n, src in good if n not in proved]
-    files = []
-    for i in range(0, len(good), args.chunk):
-        part = good[i:i + args.chunk]
-        path = out / f"Chunk{i // args.chunk:03d}.lean"
-        head = "import IntegralLab\nopen IntegralLab\nset_option linter.all false\nset_option maxHeartbeats 4000000\n"
-        body = "\n\n".join(f"-- {variants[n]}\n{s}" for n, s in part)
-        path.write_text(head + "\n" + body + "\n\n" + "\n".join(f"#print axioms {n}" for n, _ in part) + "\n")
-        files.append((path, [n for n, _ in part], args.timeout))
-    print(f"claims: {len(jobs)}, sources written: {written}, already recorded: {len(proved)}", flush=True)
-    if not args.no_check:
-        build_library()
-        with concurrent.futures.ThreadPoolExecutor(args.jobs) as ex:
-            done = concurrent.futures.as_completed([ex.submit(run_lean, f) for f in files])
-            for path, names, log in (t for d in done for t in d.result()):
-                # a theorem counts only when Lean reports its axioms, all of them allowed
-                found = {}
-                for m in re.finditer(r"'(\w+)' (does not depend on any axioms|depends on axioms: \[([^\]]*)\])", log):
-                    found[m[1]] = {a.strip() for a in (m[3] or "").split(",") if a.strip()}
-                starts = [(n, no) for no, line in enumerate(path.read_text().splitlines(), 1) if (m := re.match(r"theorem (\w+)", line)) for n in [m[1]]]
-                errors = {}
-                for m in re.finditer(r":(\d+):\d+: error: ((?:.|\n)*?)(?=\n\S*:\d+:\d+: |\Z)", log):
-                    owner = [n for n, no in starts if no <= int(m[1])]
-                    if owner: errors.setdefault(owner[-1], m[2][:700])
-                for n in names:
-                    if n in errors or n not in found: failed[n] = errors.get(n, "no result from Lean: " + log[-300:])
-                    elif not found[n] <= ALLOWED_AXIOMS: failed[n] = f"axioms {found[n]}"
-                    else:
-                        proved.add(n)
-                        if record:
-                            with record.open("a") as f: f.write(prints[n] + "\n")
+    proved, failed = check(jobs, built, variants, args.out, args.chunk, args.timeout, args.jobs, args.record, args.no_check)
     by = collections.defaultdict(list)
     for n, e in failed.items(): by[variants[n]].append((n, e))
     for v, items in sorted(by.items()):

@@ -34,3 +34,5 @@ jobs:
         run: python3 scripts/check_steps.py
       - name: Check every claim again (sympy and mpmath, 30 digits) and compare with the registry examples
         run: python3 scripts/engine_audit.py
+      - name: Check the problem bank (recipes, hashes, proof sources; without Lean)
+        run: python3 scripts/bank.py check

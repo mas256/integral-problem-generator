@@ -2,10 +2,12 @@
 //!
 //! 登録表 `taxonomy/taxonomy.json` の全細分類について、係数の範囲から問題を
 //! 構成し、表示した問題文から解法を検出して難易度を決め、有限の検査を行う。
+pub mod bank;
 pub mod check;
 pub mod engine;
 pub mod expr;
 pub mod families;
+pub mod latex;
 pub mod model;
 pub mod quad;
 pub mod taxonomy;

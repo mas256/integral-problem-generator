@@ -285,10 +285,12 @@ Lean の対象外は、漸化式と同じく次のとおりです。
 
 ## 問題バンクと画面
 
-- `integral-bank generate`：Lv1〜5 の問題を作り、全問について有限の検査と Lean の証明を行い、`problems.json` と `manifest.json` を書き出します。`integral-bank check` は Lean を実行せず、Recipe から問題・解法・証明ソースを再生成して一致を確かめます。
-- 出力先は `math-textbooks/integral/bank/` です。漸化式の `recurrence/` と同じ構成の画面（`integral/app.js`）、`engine-lock.json` による版の固定、再生成のワークフローを用意します。
+- `scripts/bank.py generate`：Lv1〜5 の問題を同数ずつ、画面と同じ出題配分で選びます（`integral-cli bank`）。全問について有限の検査と Lean の証明を行い、`problems.json` と `manifest.json` を書き出します。証明できない主張が一つでもあれば、バンクを置き換えません。
+- `scripts/bank.py check`：Lean を実行せず、Recipe から問題・解法・証明ソースを作り直し、記録と一致することを確かめます。証明ソースは大きいので、本文ではなく SHA-256 を記録します。`--lean` を付けると、全ての証明を Lean で検査し直します。
+- 各問の `lean.status` は、`proved`（全ての主張を証明した）、`partly-proved`（一部を証明した）、`not-covered`（証明に未対応の種類で、有限の検査だけを行った）のどれかです。未対応の種類も出題範囲なので、除かずに区別して記録します。
+- 今のバンクは、このリポジトリの `bank/` にあります。`math-textbooks/integral/` に統合するときは、漸化式の `recurrence/` と同じ構成の画面、`engine-lock.json` による版の固定、再生成のワークフローを用意します。
 - ブラウザー単独版（WebAssembly）も漸化式と同じく作ります。有限の検査だけを行います。
-- TeX の出力は漸化式と同じ書式（jsbook、A4、2段組）にします。
+- TeX の出力は漸化式と同じ書式（jsbook、A4、2段組）です（`src/latex.rs`）。登録表の見出しに文字で書いた式（sin²x、√(x²+1) など）は数式に直します。段の幅を超える等式の列は等号で改行し、それでも超える式だけを縮めます。
 
 ## Lv6（固定問題）
 
@@ -443,7 +445,8 @@ Lean の対象外は、漸化式と同じく次のとおりです。
 | 複合問題 | — | 二つ以上の手法を続けて使う細分類（Lv4・5）を `src/families/combined.rs` にまとめる。King property と三角関数の置換、部分積分のあとの置換、媒介変数表示の曲線の面積・体積など25細分類。全ての手順の途中式を書く |
 | 係数の範囲 | 範囲から乱数で選ぶ | 構成ごとの有限の格子。Recipe の係数は格子の中にあることを確かめる |
 | Lean | 区分 P1〜P6 の証明 | `scripts/lean_proofs.py` が P1〜P4・P6 の証明を作り、Lean で検査する。全5,171件を証明済み。極限（P5）と文字を含む等式の74件は未対応。CI では各細分類1件ずつ検査する |
-| 画面 | `math-textbooks/integral/` とバンク | 独立したページ（`site/`、GitHub Pages）。ブラウザーの中で WebAssembly のエンジンが生成・検査する。バンク・TeX の出力・本棚への統合は未実装 |
+| 画面 | `math-textbooks/integral/` とバンク | 独立したページ（`site/`、GitHub Pages）。ブラウザーの中で WebAssembly のエンジンが生成・検査する。TeX も保存できる。本棚への統合は未実装 |
+| バンク | `integral-bank` | `integral-cli bank` が問題を選び、`scripts/bank.py` が証明と検査をする。150問を `bank/` に置く |
 | Lv6 | 固定問題 | 未作成 |
 
 係数の組ごとの Lv の見込みで候補を選び、生成した問題の Lv が要求と一致したものだけを出題します。係数の組ごとの Lv の分布は `integral-cli audit` で確認できます。

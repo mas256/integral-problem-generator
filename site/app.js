@@ -161,7 +161,7 @@ async function showProblem(p) {
   content.append(el('p', { class: 'statement' }, p.statement));
   if (p.display) content.append(el('div', { class: 'math-block' }, display(p.display)));
   if (state.family) content.append(el('p', { class: 'question-line' }, `系統：${p.family_label}`));
-  for (const id of ['hint-button', 'answer-button', 'copy-link', 'print-problem']) $(id).disabled = false;
+  for (const id of ['hint-button', 'answer-button', 'copy-link', 'print-problem', 'download-tex']) $(id).disabled = false;
   $('hint-button').textContent = 'ヒント';
   renderAnswer(p);
   renderDetails(p);
@@ -272,14 +272,26 @@ async function copyLink() {
     $('action-status').textContent = 'コピーできませんでした。アドレス欄のURLを使ってください';
   }
 }
-function downloadRecipe() {
-  const p = state.problem;
-  const blob = new Blob([JSON.stringify(p.recipe, null, 2)], { type: 'application/json' });
-  const a = el('a', { href: URL.createObjectURL(blob), download: `integral-${p.id}.json` });
+function download(text, type, name) {
+  const a = el('a', { href: URL.createObjectURL(new Blob([text], { type })), download: name });
   document.body.append(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function downloadRecipe() {
+  const p = state.problem;
+  download(JSON.stringify(p.recipe, null, 2), 'application/json', `integral-${p.id}.json`);
+}
+async function downloadTex() {
+  const p = state.problem;
+  const answers = !$('answer').hidden;
+  try {
+    download(await call('tex', { recipe: p.recipe, answers }), 'text/plain;charset=utf-8', `integral-${p.id}.tex`);
+    $('action-status').textContent = answers ? '問題と解答の TeX を保存しました' : '問題の TeX を保存しました（答えを開くと解答も含みます）';
+  } catch (error) {
+    $('action-status').textContent = `TeX を作れませんでした：${error.message}`;
+  }
 }
 async function replayRecipe(recipe, quiet = false) {
   try {
@@ -323,6 +335,7 @@ $('answer-button').addEventListener('click', toggleAnswer);
 $('copy-link').addEventListener('click', copyLink);
 $('print-problem').addEventListener('click', () => window.print());
 $('download-recipe').addEventListener('click', downloadRecipe);
+$('download-tex').addEventListener('click', downloadTex);
 $('clear-history').addEventListener('click', () => { saveHistory([]); });
 $('replay-button').addEventListener('click', () => {
   let recipe;
