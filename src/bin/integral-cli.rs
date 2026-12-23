@@ -15,6 +15,7 @@ fn claim_json(c: &Claim) -> Value {
     match c {
         Claim::Anti { f, big_f, v, points } => json!({"type": "anti", "f": sympy(f), "F": sympy(big_f), "v": v.to_string(), "points": points}),
         Claim::Def { f, v, a, b, value } => json!({"type": "def", "f": sympy(f), "v": v.to_string(), "a": sympy(a), "b": sympy(b), "value": sympy(value)}),
+        Claim::Val { expr, value } => json!({"type": "val", "expr": sympy(expr), "value": sympy(value)}),
     }
 }
 

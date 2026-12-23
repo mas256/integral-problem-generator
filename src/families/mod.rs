@@ -8,6 +8,8 @@ use crate::model::{Built, Params};
 pub mod antiderivative;
 pub mod basic;
 pub mod combined;
+pub mod insight;
+pub mod inverse;
 pub mod layered;
 pub mod parts;
 pub mod radical;
@@ -50,6 +52,8 @@ pub fn all() -> Vec<Def> {
         antiderivative::defs(),
         combined::defs(),
         layered::defs(),
+        insight::defs(),
+        inverse::defs(),
     ]
     .into_iter()
     .flatten()

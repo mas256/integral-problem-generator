@@ -131,6 +131,10 @@ def check(c: dict) -> str | None:
         got, want = ev(integral, {}), ev(parse(c["value"]), {})
         if not close(got, want, mp.mpf("1e-8")):
             return f"integral {got} != {want}"
+    elif kind == "val":
+        got, want = ev(parse(c["expr"]), {}), ev(parse(c["value"]), {})
+        if not close(got, want, mp.mpf("1e-8")):
+            return f"value {got} != {want}"
     else:
         return f"unknown claim {kind}"
     return None
@@ -148,17 +152,17 @@ def compare_example(engine: dict, ex: dict) -> str | None:
 
     def main_value():
         for c in claims:
-            if c["type"] == "def":
+            if c["type"] in ("def", "val"):
                 return ev(parse(c["value"]), {})
         return None
 
-    if kind == "definite":
+    if kind in ("definite", "value"):
         got = main_value()
         want = ev(parse(ex["value"]), {})
         if got is None or not close(got, want, mp.mpf("1e-8")):
             return f"value {got} != registry {want}"
         c = next((c for c in claims if c["type"] == "def"), None)
-        if c is not None:
+        if kind == "definite" and c is not None:
             for pt in (0.37, 0.61, 0.83):
                 lo, hi = ev(parse(ex["lower"]), {}), ev(parse(ex["upper"]), {})
                 s = lo + (hi - lo) * mp.mpf(pt)

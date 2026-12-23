@@ -56,6 +56,23 @@ pub fn check_claim(c: &Claim) -> CheckRecord {
             }
             Ok(format!("数値積分 {numeric:.12} と一致"))
         })()),
+        Claim::Val { expr, value } => ("定積分の和", (|| {
+            let (mut inside, mut finite) = (0, true);
+            expr.walk(&mut |e| {
+                if let Expr::Int(f, v, lo, hi) = e {
+                    inside += 1;
+                    finite &= proper(f, *v, lo.eval(&[]), hi.eval(&[]));
+                }
+            });
+            if inside == 0 || !finite {
+                return Err("区間で被積分関数が有限ではありません（広義積分）".into());
+            }
+            let (numeric, stated) = (expr.eval(&[]), value.eval(&[]));
+            if !close(numeric, stated, TOLERANCE) {
+                return Err(format!("数値積分 {numeric} と答え {stated} が一致しません"));
+            }
+            Ok(format!("数値積分 {numeric:.12} と一致"))
+        })()),
     };
     match result {
         Ok(detail) => CheckRecord { kind: kind.into(), passed: true, detail },

@@ -151,6 +151,8 @@ pub enum Claim {
     Anti { f: Expr, big_f: Expr, v: char, points: Vec<f64> },
     /// ∫_a^b f dv = value; the integrand must be finite on [a, b].
     Def { f: Expr, v: char, a: Expr, b: Expr, value: Expr },
+    /// expr = value for a constant expression with definite integrals in it.
+    Val { expr: Expr, value: Expr },
 }
 
 #[derive(Clone, Debug, Default)]

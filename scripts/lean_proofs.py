@@ -34,7 +34,7 @@ import sympy as sp
 
 ROOT = Path(__file__).resolve().parent.parent
 LEAN = Path(os.environ.get("INTEGRAL_LEAN_DIR", ROOT / "lean"))
-COVERED = ("anti", "def")      # the types of claims that have proofs
+COVERED = ("anti", "def", "val")      # the types of claims that have proofs
 ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
 
 
@@ -65,6 +65,8 @@ class E:
 
     def __pow__(self, o):
         if o.kind == "num":
+            v = o.args[0]
+            if v.denominator == 3: return E("cbrt", self) if v == Fr(1, 3) else E("pow", E("cbrt", self), Fr(v.numerator))
             return E("pow", self, o.args[0])
         if self.kind == "num":
             return E("apow", self.args[0], o)
@@ -120,6 +122,7 @@ def lean(e):
     if k == "mul": return f"({lean(a[0])} * {lean(a[1])})"
     if k == "neg": return f"(-{lean(a[0])})"
     if k == "apow": return f"({lean_num(a[0])} ^ {lean(a[1])})"
+    if k == "cbrt": return f"({lean(a[0])} ^ (3⁻¹:ℝ))"
     if k == "fun":
         return f"|{lean(a[1])}|" if a[0] == "Abs" else f"{FUN[a[0]]} ({lean(a[1])})"
     if k == "pow":
@@ -145,6 +148,7 @@ def positive(e):
     if k == "add": return (positive(a[0]) and nonneg(a[1])) or (nonneg(a[0]) and positive(a[1]))
     if k == "mul": return positive(a[0]) and positive(a[1])
     if k == "pow": return positive(a[0])
+    if k == "cbrt": return positive(a[0])
     return False
 
 
@@ -179,7 +183,8 @@ class Proof:
         k, a = e.kind, e.args
         if k == "pow":
             if a[1].denominator != 1: self.need(a[0], "pos")
-            elif a[1] < 0: self.need(a[0], "ne")
+            elif a[1] < 0 and a[0].kind != "cbrt": self.need(a[0], "ne")
+        if k == "cbrt": self.need(a[0], "pos")
         if k == "fun" and a[0] == "log":
             u = a[1]
             if u.kind == "fun" and u.args[0] == "Abs": self.need(u.args[1], "ne")
@@ -219,10 +224,11 @@ class Proof:
         if h and h[1] == "pos": return h[0]
         t = self.pos_term(e) if has_var(e) and not positive(e) else None
         if t: return t
-        if positive(e) or not has_var(e): return "(by positivity)"
+        if positive(e) or not has_var(e): return f"(by positivity : (0:ℝ) < {lean(e)})" if getattr(self, "ascribe", False) else "(by positivity)"
         raise Unsupported("positivity of " + lean(e))
 
     def ne(self, e):
+        if e.kind == "cbrt": return f"(Real.rpow_pos_of_pos {self.pos(e.args[0])} _).ne'"
         h = self.hyps.get(e)
         if h: return h[0] + ".ne'" if h[1] == "pos" else h[0]
         if has_var(e) and not positive(e):
@@ -247,6 +253,9 @@ class Proof:
         if k == "mul":
             (d1, p1), (d2, p2) = self.diff(a[0]), self.diff(a[1])
             return d1 * a[1] + a[0] * d2, f"(d_mul {p1} {p2})"
+        if k == "cbrt":
+            d, p = self.diff(a[0])
+            return d * E("pow", e, Fr(-2)) * num(Fr(1, 3)), f"(d_cbrt {p} {self.pos(a[0])})"
         if k == "apow":
             d, p = self.diff(a[1])
             return e * E("fun", "log", num(a[0])) * d, f"(d_rpow {lean_num(a[0])} (by norm_num) {p})"
@@ -328,6 +337,12 @@ def trig_simp(k):
 DONE = "first | done | ring1 | (ring_nf; done)"
 
 
+def pi_shift(p):
+    """kπ + mx"""
+    v = sp.Symbol("PI"), sp.Symbol("X")
+    return p.free_symbols == set(v) and p.is_polynomial(*v) and sp.Poly(p, *v).total_degree() == 1
+
+
 class Algebra:
     """Turns expressions into polynomials in atoms and finds linear_combination coefficients.
 
@@ -340,6 +355,7 @@ class Algebra:
         self.atoms, self.text = {}, {}      # Lean text <-> symbol
         self.inv = []       # (raw base, inverse symbol, proof, Lean text of base)
         self.roots = []     # (symbol, raw base, proof of √u ^ 2 = u)
+        self.cubes = []     # (symbol, raw base, proof of (∛u) ^ 3 = u)
         self.trig = {}      # argument -> (sin symbol, cos symbol)
         self.equals = {}    # raw symbol -> (canonical polynomial, lemma name)
         self.canonical = {}  # (kind, argument polynomial) -> symbol, raw argument
@@ -394,7 +410,7 @@ class Algebra:
             groups = []
             for e in table:
                 p = sp.expand(self.plain(e))
-                if p == 0 or (kind == "trig" and p.free_symbols == {sp.Symbol("PI"), sp.Symbol("X")}): continue
+                if p == 0 or (kind == "trig" and pi_shift(p)): continue
                 for g in groups:
                     r = sp.cancel(p / g[0][1])
                     if r.is_Rational:
@@ -451,7 +467,7 @@ class Algebra:
         t = lean(arg)
         if has_var(arg) and not isinstance(self, Const):
             p = sp.expand(self.plain(arg))
-            if p.free_symbols == {sp.Symbol("PI"), sp.Symbol("X")} and (12 * p.coeff(sp.Symbol("PI"), 1)).is_Integer: return self.shifted(arg, which)
+            if pi_shift(p) and (12 * p.coeff(sp.Symbol("PI"), 1)).is_Integer: return self.shifted(arg, which)
         b, m = self.base.get(("trig", arg), (t, 1))
         if b not in self.trig: self.trig[b] = (self.atom(f"Real.sin ({b})"), self.atom(f"Real.cos ({b})"))
         s, c = self.trig[b]
@@ -491,6 +507,10 @@ class Algebra:
         if k == "ipow0": return self.raw(a[0]) ** a[1]
         if k == "ipow": return self.root(a[0]) ** a[1]
         if k == "apow": return self.same("apow", lean(e), a[1])[0]
+        if k == "cbrt":
+            s, new = self.same("cbrt", lean(e), a[0])
+            if new: self.cubes.append((s, self.raw(a[0]), f"cube_cbrt _ {self.pr.pos(a[0])}"))
+            return s
         if k == "pow":
             b, q = a
             node = E("pow", b, Fr(1, 2)) if q.denominator == 2 else b
@@ -545,6 +565,11 @@ class Algebra:
             if w is not None:
                 s = self.atom(text)
                 v = self.canon(self.raw(w))
+                if w.kind == "mul" and w.args[0].kind == "fun" and w.args[0].args[0] == "exp":
+                    V = w.args[1].args[0]      # √U = eˣ·√V
+                    square = f"rw [mul_pow, Real.sq_sqrt (by positivity : (0:ℝ) ≤ {lean(V)})]; {self.certificate(self.raw(b), self.raw(w.args[0]) ** 2 * self.raw(V))}"
+                    return self.equal(s, v, [f"rw [show {lean(b)} = {lean(w)} ^ 2 by {square}]",
+                                             f"rw [Real.sqrt_sq (by positivity)]", f"first | done | ({self.certificate(self.raw(w), v)})"])
                 return self.equal(s, v, [f"rw [show {lean(b)} = {lean(w)} ^ 2 by {self.certificate(self.raw(b), self.raw(w) ** 2)}]",
                                          f"rw [Real.sqrt_sq {self.pr.pos(w)}.le]", f"first | done | ({self.certificate(self.raw(w), v)})"])
             u = self.canon(self.raw(b))
@@ -553,8 +578,18 @@ class Algebra:
                 if k.is_Rational and k > 0 and k != 1 and sp.sqrt(k).is_Rational:
                     k = sp.sqrt(k)
                     return self.equal(self.atom(text), k * s0, [f"rw [sqrt_scale (q := {self.show(k)}) (r := {self.text[s0][2:-1]}) (by norm_num) (by {self.certificate(self.raw(b), k ** 2 * raw0)})]", DONE])
+            for i, (s0, raw0, pr0) in enumerate(self.roots):
+                for s1, raw1, _ in self.roots[i + 1:]:
+                    if has_var(b) and u != 0 and sp.expand(u - self.canon(raw0) * self.canon(raw1)) == 0:
+                        a0, a1 = self.text[s0], self.text[s1]
+                        return self.equal(self.atom(text), s0 * s1, [f"exact sqrt_mul_val (a := {a0[2:-1]}) (b := {a1[2:-1]}) {pr0[len('Real.sq_sqrt '):]} (by {self.certificate(self.raw(b), raw0 * raw1)})"])
         s, new = self.same("sqrt", text, b)
-        if new: self.roots.append((s, self.raw(b), f"Real.sq_sqrt ({self.pr.pos(b)} : (0:ℝ) < {lean(b)}).le"))
+        if new:
+            try: fact = f"Real.sq_sqrt ({self.pr.pos(b)} : (0:ℝ) < {lean(b)}).le"
+            except Unsupported:
+                fact = zero_at_end(self.pr, b)
+                if not fact: raise
+            self.roots.append((s, self.raw(b), fact))
         return s
 
     def inverse(self, node):
@@ -643,6 +678,8 @@ class Algebra:
             gens, rels, proofs = [], [], []
             for s, u, pr in sorted(self.roots, key=lambda t: -len(self.text[t[0]])):
                 gens.append(s); rels.append(s ** 2 - self.canon(u)); proofs.append((pr, u))
+            for s, u, pr in self.cubes:
+                gens.insert(0, s); rels.insert(0, s ** 3 - self.canon(u)); proofs.insert(0, (pr, u))
             for t, (s, c) in self.trig.items():
                 gens += [c, s]; rels.append(c ** 2 + s ** 2 - 1); proofs.append((f"Real.cos_sq_add_sin_sq ({t})", sp.Integer(0)))
             if not rels: raise Unsupported("the two sides do not agree")
@@ -656,6 +693,15 @@ class Algebra:
         return "linear_combination " + " + ".join(f"{self.show(f)} * {self.show(q)} * ({pr})" for f, q, pr in parts)
 
 
+def zero_at_end(pr, b):
+    """√b ^ 2 = b on a closed interval where b vanishes at an end point"""
+    if not getattr(pr, "closed", False): return None
+    if lean(b) == "Real.sin (x)" and pr.a >= 0 and pr.b < 3.15:
+        return "Real.sq_sqrt (Real.sin_nonneg_of_nonneg_of_le_pi (by linarith [hx.1]) (by linarith [hx.2]))"
+    if "Real.cos (x)" in lean(b) and b.kind == "add": return f"Real.sq_sqrt (by linarith [Real.neg_one_le_cos x] : (0:ℝ) ≤ {lean(b)})"
+    return None
+
+
 def equality(pr, left, right, prepare=None):
     """Tactic lines proving lean2(left) = lean(right)."""
     alg = Algebra(pr)
@@ -666,16 +712,48 @@ def equality(pr, left, right, prepare=None):
     return alg.lines_ + [cert]
 
 
+def exp_multiples(exprs):
+    """√U = eˣ·√V for two roots in the claim (the denominators of √V were cleared)"""
+    roots, x, found = [], E("var", "x"), {}
+    for e in exprs:
+        for t in walk_all(e):
+            if t.kind == "pow" and t.args[1].denominator == 2 and has_var(t) and "Real.exp" in lean(t) and t.args[0] not in roots: roots.append(t.args[0])
+    for U in roots:
+        for V in roots:
+            if U == V or not positive(V): continue
+            if all(abs(numeric(U, p) - math.exp(2 * p) * numeric(V, p)) < 1e-9 * abs(numeric(U, p)) for p in (-0.7, 0.2, 0.9)):
+                found[U] = E("fun", "exp", x) * E("pow", V, Fr(1, 2))
+    return found
+
+
+CBRT = [
+    "have cube_cbrt : ∀ b : ℝ, 0 < b → (b ^ (3⁻¹:ℝ)) ^ 3 = b := fun b h => by",
+    "  rw [← Real.rpow_natCast, ← Real.rpow_mul h.le]; norm_num",
+    "have d_cbrt : ∀ {u : ℝ → ℝ} {u' y : ℝ}, HasDerivAt u u' y → 0 < u y →",
+    "    HasDerivAt (fun y => (u y) ^ (3⁻¹:ℝ)) (u' * ((u y) ^ (3⁻¹:ℝ))⁻¹ ^ 2 * (1/3:ℝ)) y := by",
+    "  intro u u' y h hp",
+    "  refine (h.rpow_const (p := (3⁻¹:ℝ)) (Or.inl hp.ne')).congr_deriv ?_",
+    "  have e : (u y) ^ ((3⁻¹:ℝ) - 1) = ((u y) ^ (3⁻¹:ℝ))⁻¹ ^ 2 := by",
+    "    rw [← Real.rpow_neg hp.le, ← Real.rpow_natCast, ← Real.rpow_mul hp.le]; norm_num",
+    "  rw [e]; ring",
+]
+
+
 def prove_anti(name, c):
     F, f = parse(c["F"], c["v"]), parse(c["f"], c["v"])
     pr = Proof()
     pr.domain(F); pr.domain(f)
+    pr.squares = exp_multiples([F, f])
+    # the powers of a root of x + √(x² + m) are read before Lean knows the radicand
+    pr.ascribe = "((x + (√(((x ^ 2)" in lean(F) and "√((x + " in lean(F) or "3⁻¹" in lean(F)
     hyps = "".join(f" ({pr.hyps[e][0]} : {'0 < ' + lean(e) if pr.hyps[e][1] == 'pos' else lean(e) + ' ≠ 0'})" for e in pr.order)
     d, term = pr.diff(F)
     tactics = equality(pr, d, f)
+    lemmas = CBRT if "3⁻¹" in lean(F) else []
     return "\n".join([
         f"theorem {name} (x : ℝ){hyps} :",
         f"    HasDerivAt (fun x : ℝ => {lean(F)}) ({lean(f)}) x := by",
+        *("  " + t for t in lemmas),
         f"  have h : HasDerivAt (fun x : ℝ => {lean(F)}) ({lean2(d)}) x := {term}",
         "  refine h.congr_deriv ?_",
         *("  " + t for t in tactics)])
@@ -695,6 +773,7 @@ def to_sympy(e):
     if k == "add": return to_sympy(a[0]) + to_sympy(a[1])
     if k == "mul": return to_sympy(a[0]) * to_sympy(a[1])
     if k == "neg": return -to_sympy(a[0])
+    if k == "cbrt": return to_sympy(a[0]) ** sp.Rational(1, 3)
     if k == "pow": return to_sympy(a[0]) ** sp.Rational(a[1].numerator, a[1].denominator)
     if k == "apow": return sp.Rational(a[0].numerator, a[0].denominator) ** to_sympy(a[1])
     if k == "fun":
@@ -713,6 +792,8 @@ def from_sympy(s):
         out = args[0]
         for a in args[1:]: out = E("add" if s.is_Add else "mul", out, a)
         return out
+    if s.is_Pow and s.base.is_Rational and s.base > 0 and s.exp.has(X):
+        return E("apow", Fr(int(s.base.p), int(s.base.q)), from_sympy(s.exp))
     if s.is_Pow and s.exp.is_Rational and s.exp.q <= 2:
         return E("pow", from_sympy(s.base), Fr(int(s.exp.p), int(s.exp.q)))
     if s.is_Function and len(s.args) == 1:
@@ -732,6 +813,7 @@ def numeric(e, x=0.0):
     if k == "add": return numeric(a[0], x) + numeric(a[1], x)
     if k == "mul": return numeric(a[0], x) * numeric(a[1], x)
     if k == "neg": return -numeric(a[0], x)
+    if k == "cbrt": return numeric(a[0], x) ** (1 / 3)
     if k == "pow": return numeric(a[0], x) ** float(a[1])
     if k == "apow": return float(a[0]) ** numeric(a[1], x)
     f = {"sin": math.sin, "cos": math.cos, "tan": math.tan, "exp": math.exp, "log": math.log, "Abs": abs,
@@ -755,8 +837,68 @@ class _Timeout:
     def __exit__(self, *_): signal.alarm(0)
 
 
+def wave_square(s):
+    """∫(Σ a·sin kx)² dx (or cos), by the product formulas"""
+    if not (s.is_Pow and s.exp == 2 and s.base.is_Add): return None
+    terms = []
+    for t in s.base.args:
+        a, w = t.as_independent(X)
+        if w.func not in (sp.sin, sp.cos) or not (w.args[0] / X).is_number: return None
+        terms.append((a, w.func, w.args[0] / X))
+    if len({f for _, f, _ in terms}) != 1: return None
+    sign = -1 if terms[0][1] == sp.sin else 1
+    total = sp.Integer(0)
+    for a, _, m in terms:
+        for b, _, n in terms:
+            total += a * b / 2 * (X if m == n else sp.sin((m - n) * X) / (m - n)) + sign * a * b / 2 * sp.sin((m + n) * X) / (m + n)
+    return total
+
+
+def insight(s):
+    """antiderivatives of the integrands in families/insight.rs that sympy does not find"""
+    F = wave_square(s)
+    if F is not None: yield F
+    k = sp.simplify(s * (1 + sp.cos(X) ** 2) / sp.sin(X)) if s.has(sp.pi ** 3) else X
+    if k.is_number: yield -k * sp.atan(sp.cos(X))
+    x2 = X ** 2 + 1
+    L = sp.log(X + 1)
+    if s.has(L) and s.has(1 / x2 ** 2):
+        a = sp.expand(s).coeff(L)
+        k = sp.cancel(a * x2 ** 2 / (X ** 2 + 2 * X - 1))
+        rest = sp.simplify(sp.expand(s).coeff(L, 0) * x2 ** 2)
+        if k.is_number and k != 0 and rest.is_polynomial(X):
+            yield k * (sp.atan(X) - (X + 1) * L / x2) + sp.integrate(sp.expand(rest).coeff(X, 0) / x2, X) - rest.expand().coeff(X, 1) / (2 * x2)
+    if s.has(sp.sqrt(sp.sin(X))):
+        h = sp.sin(X / 2), sp.cos(X / 2)
+        k = sp.simplify(s / ((h[0] + h[1]) * sp.sqrt(sp.sin(X))))
+        if k.is_number: yield k * ((h[0] - h[1]) * sp.sqrt(sp.sin(X)) + sp.asin(h[0] - h[1]))
+    roots = [t for t in s.atoms(sp.Pow) if t.exp in (sp.Rational(1, 2), sp.Rational(-1, 2)) and t.base.is_polynomial(X) and t.has(X)]
+    if len(roots) == 2 and all(sp.degree(t.base, X) == 1 for t in roots) and {t.exp for t in roots} == {sp.Rational(1, 2), sp.Rational(-1, 2)}:
+        u, w = (next(t.base for t in roots if t.exp == e) for e in (sp.Rational(1, 2), sp.Rational(-1, 2)))
+        k = sp.simplify(s * sp.sqrt(w) / sp.sqrt(u))
+        if k.is_number and u.coeff(X) == 1 and w.coeff(X) == -1:
+            yield k * ((u + w) * sp.atan(sp.sqrt(u) / sp.sqrt(w)) - sp.sqrt(u) * sp.sqrt(w))
+    if len(roots) == 1 and roots[0].exp == sp.Rational(1, 2):
+        # x^(mn)·√(x^(m-2) - x^(2m-2)) with w = x^m
+        p = sp.Poly(roots[0].base, X)
+        mono = sorted(p.monoms())
+        m = mono[0][0] + 2
+        k = sp.cancel(s / roots[0])
+        if len(mono) == 2 and mono[1][0] == 2 * m - 2 and p.coeff_monomial(X ** (m - 2)) == 1 and p.coeff_monomial(X ** (2 * m - 2)) == -1 and k.is_polynomial(X):
+            n = sp.Rational(sp.degree(k, X), m)
+            if n.is_Integer and n > 0 and sp.cancel(k / X ** (m * n)).is_number:
+                w, c = sp.Symbol("w"), sp.symbols(f"c0:{n + 2}")
+                P = sum(c[i] * w ** i for i in range(n + 1))
+                sol = sp.solve(sp.Poly(sp.diff(P, w) * (w - w ** 2) + P * (1 - 2 * w) / 2 + c[n + 1] - w ** (n - 1) * (w - w ** 2), w).coeffs(), c, dict=True)[0]
+                yield sp.cancel(k / X ** (m * n)) / m * (P.subs(sol).subs(w, X ** m) * X * roots[0] + sol[c[n + 1]] * sp.asin(2 * X ** m - 1))
+    # (x·h)' for the sum of the integrals of f and its inverse
+    for h in [*s.atoms(sp.exp), *(t for t in s.atoms(sp.Pow) if t.has(X) and (t.base.is_number or t.exp == sp.Rational(1, 2)))]:
+        if s.is_Add and sp.simplify(sp.diff(X * h, X) - s) == 0: yield X * h
+
+
 def candidates(s):
     """antiderivatives to try, simplest source first"""
+    yield from insight(s)
     k, c = sp.Wild("k", exclude=[X]), sp.Wild("c", exclude=[X])
     ratio = sp.simplify(s / (sp.exp(X) * sp.log(sp.exp(2 * X) + 1))) if s.has(sp.log) and s.has(sp.exp) else X
     if ratio.is_number: yield ratio * (sp.exp(X) * sp.log(sp.exp(2 * X) + 1) - 2 * sp.exp(X) + 2 * sp.atan(sp.exp(X)))
@@ -1073,10 +1215,18 @@ class Interval(Proof):
         if self.a >= 0:
             try: p = sp.Poly(sp.expand(to_sympy(e)), X)
             except (sp.PolynomialError, Unsupported): p = None
+            if p and self.a == 0 and abs(self.b - 1) < 1e-12 and not closed and len(p.monoms()) == 2 and p.degree() >= 4:
+                (j,), (i,) = p.monoms()
+                if i > 0 and p.LC() < 0 and p.LC() + p.coeff_monomial(X ** i) == 0:
+                    return f"by nlinarith [mul_pos (pow_pos x0 {i}) (sub_pos.2 (pow_lt_one₀ x0.le h2 (by norm_num : {j - i} ≠ 0)))]"
             if p and p.degree() == 4 and not p.coeff_monomial(X) and not p.coeff_monomial(X**3):
                 return f"by nlinarith [h1, h2, mul_nonneg (sub_nonneg.2 (mul_self_le_mul_self (show (0:ℝ) ≤ {self.lo} by cnum) h1)) (sub_nonneg.2 (mul_self_le_mul_self x0{'' if self.a == 0 and closed else '.le'} h2))]"
         angles = {u for kind, u in self.parts(e) if kind == "trig"}
         if len(angles) != 1: return None
+        if e.kind == "add" and not closed and abs(self.a + math.pi) < 1e-9 and abs(self.b - math.pi) < 1e-9 and lean(e) in ("((1:ℝ) + Real.cos (x))", "(Real.cos (x) + (1:ℝ))"):
+            half = "((1/2:ℝ) * x)"
+            return (f"by have h := Real.cos_pos_of_mem_Ioo (x := {half}) ⟨by linarith, by linarith⟩; have t := Real.cos_two_mul {half}; "
+                    f"rw [show 2 * {half} = x by ring] at t; nlinarith [mul_pos h h]")
         t = angles.pop()
         T, vals = lean(t), [numeric(t, self.a + (self.b - self.a) * j / 60) for j in range(61)]
         tac = "by linarith [Real.pi_pos]"
@@ -1153,11 +1303,25 @@ class Const(Algebra):
             rep[s] = sp.sqrt(int(m[1]))
         return sp.expand(p.subs(rep))
 
+    def cancel_pi(self, p):
+        """π·(cπ)⁻¹ = 1/c"""
+        pi = self.atoms.get("Real.pi")
+        for v, i, *_ in self.inv:
+            if pi is None or i not in p.free_symbols or pi not in p.free_symbols: continue
+            c = sp.cancel(v / pi)
+            if not c.is_Rational: continue
+            out = sp.Integer(0)
+            for (a, b), k in sp.Poly(p, pi, i).terms():
+                m = min(a, b)
+                out += k * pi ** (a - m) * i ** (b - m) / c ** m
+            p = sp.expand(out)
+        return p
+
     def eq(self, e):
         """(value, name of the lemma lean(e) = show(value))"""
         if e not in self.done:
             raw = self.raw(e)
-            p = self.tidy(raw)
+            p = self.cancel_pi(self.tidy(raw))
             self.done[e] = (p, self.lemma(f"{lean(e)} = {self.show(p)}", [self.certificate(raw, p)]))
         return self.done[e]
 
@@ -1168,6 +1332,11 @@ class Const(Algebra):
     def raw(self, e):
         if e.kind == "int": return self.integrals[e]
         if e.kind == "pi": return self.catom("Real.pi", math.pi)
+        if e.kind == "apow" and e.args[1].kind == "pow":
+            t = lean(e)
+            if t in self.atoms: return self.atoms[t]
+            p, n = self.eq(e.args[1])
+            if p.is_Integer and p >= 0: return self.equal(self.atom(t), sp.Rational(e.args[0].numerator, e.args[0].denominator) ** p, [f"rw [{n}]", "norm_num"])
         if e.kind == "pow":
             b, q = e.args
             node = E("pow", b, Fr(1, 2)) if q.denominator == 2 else b
@@ -1495,6 +1664,7 @@ def parse_any(text, var="x"):
 
 
 def lean_int(e):
+    if e.kind == "int" and e.args[0].kind == "inverse": return f"(∫ x in ({lean(e.args[1])})..({lean(e.args[2])}), g x)"
     if e.kind == "int": return f"(∫ x in ({lean(e.args[1])})..({lean(e.args[2])}), {lean(e.args[0])})"
     if e.kind in ("add", "mul"): return f"({lean_int(e.args[0])} {'+' if e.kind == 'add' else '*'} {lean_int(e.args[1])})"
     if e.kind == "pow" and any(isinstance(a, E) and has_int(a) for a in e.args):
@@ -1599,6 +1769,29 @@ def perfect_squares(f, lo, hi):
     return found
 
 
+def arcsin_roots(f, F, lo, hi):
+    """1 - u² = W² for each arcsin u in F, with W = k·xʲ·√U and √U in the integrand"""
+    roots, args, found = [], [], {}
+
+    def walk(e, out, test):
+        if test(e) and e not in out: out.append(e)
+        for t in e.args:
+            if isinstance(t, E): walk(t, out, test)
+    walk(f, roots, lambda e: e.kind == "pow" and e.args[1] == Fr(1, 2) and has_var(e))
+    walk(F, args, lambda e: e.kind == "fun" and e.args[0] == "arcsin" and has_var(e))
+    pts = [lo + (hi - lo) * t for t in (0.11, 0.29, 0.47, 0.68, 0.91)]
+    for a in args:
+        inner = num(1) + num(-1) * E("pow", a.args[1], Fr(2))
+        for R in roots:
+            trig = R.args[0].kind == "fun"
+            for W in ([R] if trig else [E("var", "x") * R]):
+                q = [numeric(inner, p) / numeric(W, p) ** 2 for p in pts]
+                if max(q) - min(q) > 1e-9 * abs(q[0]) or q[0] <= 0: continue
+                k = sp.sqrt(sp.nsimplify(q[0], rational=True, tolerance=1e-10))
+                if k.is_Rational: found[inner] = W if k == 1 else from_sympy(k) * W
+    return found
+
+
 def replace_roots(e, squares):
     if e.kind == "pow" and e.args[1].denominator == 2 and e.args[0] in squares:
         w = E("fun", "Abs", squares[e.args[0]])
@@ -1606,18 +1799,20 @@ def replace_roots(e, squares):
     return E(e.kind, *(replace_roots(a, squares) if isinstance(a, E) else a for a in e.args))
 
 
-def smooth_block(f, lo, hi, con, name):
+def smooth_block(f, lo, hi, con, name, F=None):
     """`have name : ∫ … = value := by …` with one antiderivative"""
     a, b = numeric(lo), numeric(hi)
     rev = a > b
     small, large = (hi, lo) if rev else (lo, hi)
+    small_n, large_n = min(a, b), max(a, b)
     squares = perfect_squares(f, a, b)
     g = replace_roots(f, squares) if squares else f
     g = signed(g, (a + b) / 2) if has_abs(g) else g
     if not rev and has_var(f) and a > 0 and abs(a * b - 1) < 1e-9 and not has_abs(f):
         try: return king_block(f, lo, hi, con, name)
         except Unsupported: pass
-    try: F = antiderivative(g, a, b) if has_var(g) else g * E("var", "x")
+    if F is None and not rev and king_first(f, lo, hi): return (reciprocal_block if reciprocal(f, lo, hi) else king_block)(f, lo, hi, con, name)
+    try: F = F or (antiderivative(g, a, b) if has_var(g) else g * E("var", "x"))
     except Unsupported:
         if rev or has_abs(f): raise
         return king_block(f, lo, hi, con, name)
@@ -1629,7 +1824,7 @@ def smooth_block(f, lo, hi, con, name):
     iv.closed = True
     cF, cf = iv.cont(F), iv.cont(f)
     iv.closed = False
-    iv.squares = {U: signed(E("fun", "Abs", w), (a + b) / 2) for U, w in squares.items()}
+    iv.squares = {**arcsin_roots(f, F, small_n, large_n), **{U: signed(E("fun", "Abs", w), (a + b) / 2) for U, w in squares.items()}}
     d, term = iv.diff(F)
     eq = equality(iv, d, f)
     conds = iv.lines()
@@ -1651,6 +1846,94 @@ def product(es):
     out = None
     for e in es: out = e if out is None else out * e
     return out or num(1)
+
+
+def polynomial_pair(fs, y):
+    """(K, rest) when the polynomial factors P of f satisfy P(x) + P(φ(x)) = K, a constant"""
+    ps, rest = [], []
+    for w in fs:
+        try: ok = has_var(w) and to_sympy(w).is_polynomial(X)
+        except Unsupported: ok = False
+        (ps if ok else rest).append(w)
+    if len(ps) < 2: return None
+    P = to_sympy(product(ps))
+    K = sp.expand(P + P.subs(X, to_sympy(y)))
+    return None if K.has(X) else (from_sympy(K), product(rest))
+
+
+def reciprocal(f, lo, hi):
+    """(u, K, F) for f = c·cos u or c/(u² + d²) with u = x - K/x, K = lo·hi; F' = f·(1 + K/x²)"""
+    K = sp.expand(to_sympy(lo) * to_sympy(hi))
+    if numeric(lo) <= 0: return None
+    u = X - K / X
+    try: s = to_sympy(f)
+    except Unsupported: return None
+    x = E("var", "x")
+    for w in walk_all(f):
+        try: same = w.kind == "add" and sp.expand(to_sympy(w) - u) == 0
+        except Unsupported: continue
+        if not same: continue
+        c = sp.simplify(s / sp.cos(u))
+        if c.is_number: return w, from_sympy(K), from_sympy(c) * E("fun", "sin", w)
+        inv = sp.expand(sp.simplify(1 / s) if not s.has(sp.cos) else X)
+        for d in (1, 2, 3):
+            c = sp.simplify(s * (u ** 2 + d ** 2))
+            if c.is_number: return w, from_sympy(K), from_sympy(c / d) * E("fun", "arctan", num(Fr(1, d)) * w)
+    return None
+
+
+def walk_all(e):
+    yield e
+    for t in e.args:
+        if isinstance(t, E): yield from walk_all(t)
+
+
+def king_first(f, lo, hi):
+    """the integrands whose own antiderivative is not worth searching for"""
+    try: s = to_sympy(f)
+    except Unsupported: return False
+    a, b = to_sympy(lo), to_sympy(hi)
+    if s.is_Add: return False
+    if a == 0 and b == 1 and s.has(sp.log(X + 1)) and s.has(1 / (X ** 2 + 1) ** 2): return True
+    if a == 0 and b == sp.pi and any(w.kind == "add" and to_sympy(w) == 3 * sp.pi - 2 * X for w in walk_all(f)): return True
+    if s.has(sp.sqrt(sp.sin(X))) and sp.simplify(s / sp.sqrt(sp.sin(X)) / sp.sin(X / 2)).is_number | sp.simplify(s / sp.sqrt(sp.sin(X)) / sp.cos(X / 2)).is_number: return True
+    if a == -b and s.has(sp.exp) and s.has(sp.sqrt(sp.cos(X) + 1)): return True
+    return reciprocal(f, lo, hi) is not None
+
+
+def reciprocal_block(f, lo, hi, con, name):
+    """x ↦ K/x with K = lo·hi swaps the end points, and u = x - K/x changes only its sign"""
+    u, K, F = reciprocal(f, lo, hi)
+    x = E("var", "x")
+    inv = E("pow", x, Fr(-1))
+    y, jac = K * inv, K * E("pow", inv, Fr(2))
+    g = f * (num(1) + jac)
+    block, p = smooth_block(g, lo, hi, con, name + "g", F)
+    iv = interval(con, lo, hi)
+    iv.closed = True
+    cf = iv.cont(f)
+    total = con.tidy(p / 2)
+    A, B, k = lean(lo), lean(hi), lean(K)
+    val = "by first | (norm_num; done) | (field_simp; done) | (field_simp; ring)"
+    out = [f"have {name} : (∫ x in ({A})..({B}), {lean(f)}) = {con.show(total)} := by",
+           f"  have hab : ({A}) ≤ ({B}) := by {order_proof(con, lo, hi)}",
+           f"  have h0 : 0 < ({A}) := by cnum", f"  have h1 : 0 < ({B}) := by cnum",
+           f"  have hK : {k} = ({A}) * ({B}) := by first | (norm_num; done) | ring",
+           f"  have px : ∀ x ∈ Set.Icc ({A}) ({B}), 0 < x := fun x hx => lt_of_lt_of_le h0 hx.1",
+           *("  " + t for t in iv.lines()),
+           f"  have s : ∀ x ∈ Set.Icc ({A}) ({B}), {lean(f)} + {lean(subst(f, y))} * {lean(jac)} = {lean(g)} := by",
+           "    intro x hx", "    have x0 := (px x hx).ne'",
+           f"    have r : {lean(subst(u, y))} = -{lean(u)} := by field_simp; ring",
+           "    rw [r]; simp only [Real.cos_neg, neg_sq]; ring",
+           f"  have e := king_map (f := fun x : ℝ => {lean(f)}) (g := fun x : ℝ => {lean(g)}) (φ := fun x : ℝ => {lean(y)}) (ψ := fun x : ℝ => {lean(jac)}) hab ({val}) ({val})",
+           "    (fun x hx => by", "      have x0 := px x hx", f"      show {k} * x⁻¹ ∈ _", "      rw [← div_eq_mul_inv]",
+           "      constructor", "      · rw [le_div_iff₀ x0]; have t := mul_le_mul_of_nonneg_left hx.2 h0.le; linarith",
+           "      · rw [div_le_iff₀ x0]; have t := mul_le_mul_of_nonneg_left hx.1 h1.le; linarith)",
+           "    (fun x hx => ((hasDerivAt_inv (px x hx).ne').const_mul _).congr_deriv (by first | (ring; done) | (field_simp; done) | (field_simp; ring)))",
+           "    (continuousOn_const.mul ((continuousOn_inv₀.mono (fun x hx => (px x hx).ne')).pow 2))",
+           f"    {cf} s {name}g",
+           f"  exact e.trans (by {con.certificate(sp.expand(p / 2), total)})"]
+    return block + out, total
 
 
 def king_block(f, lo, hi, con, name):
@@ -1683,6 +1966,22 @@ def king_block(f, lo, hi, con, name):
                 K = sp.nsimplify(K[0], rational=True, tolerance=1e-10)
                 g = num(0) if K == 1 else product([E("fun", "log", from_sympy(K))] + rest)
                 options.append((g, (w, from_sympy(K))))
+        for i, w in enumerate(fs):
+            if w.kind != "fun" or w.args[0] != "log" or not king_first(f, lo, hi): continue
+            # both logarithms stay: f + f∘φ·|φ'| = (R - R')·log u + R'·log K
+            R = product(fs[:i] + fs[i + 1:])
+            R1 = subst(R, y) if jac is None else subst(R, y) * jac
+            try: K = numeric(w.args[1], pts[0]) * numeric(w.args[1], numeric(y, pts[0]))
+            except (ValueError, ZeroDivisionError): continue
+            K = from_sympy(sp.nsimplify(K, rational=True, tolerance=1e-10))
+            q0, q1 = (sp.factor(sp.cancel(sp.together(t))) for t in (to_sympy(R) - to_sympy(R1), to_sympy(R1)))
+            options.append((from_sympy(q0) * w + from_sympy(q1) * E("fun", "log", K), (w, K)))
+        pair = polynomial_pair(fs, y) if jac is None and king_first(f, lo, hi) else None
+        if pair: options.append((product([pair[0]] + factors(pair[1])), None))
+        if jac is None and king_first(f, lo, hi) and to_sympy(f).has(sp.sqrt(sp.sin(X))):
+            half = E("fun", "sin", num(Fr(1, 2)) * x) + E("fun", "cos", num(Fr(1, 2)) * x)
+            root = E("pow", E("fun", "sin", x), Fr(1, 2))
+            options.append((from_sympy(sp.nsimplify(numeric(f, pts[1]) / numeric(root, pts[1]) / max(1e-9, numeric(next(t for t in walk_all(f) if t.kind == "fun" and t.args[0] in ("sin", "cos") and t.args[1] != x), pts[1])), rational=True, tolerance=1e-9)) * half * root, None))
         if jac is None:
             sc = E("fun", "sin", x) * E("fun", "cos", x)
             try:
@@ -1735,6 +2034,7 @@ def king_block(f, lo, hi, con, name):
 
 def integral_block(node, con, name):
     f, lo, hi = node.args
+    if f.kind == "inverse": return inverse_block(node, con, name)
     if has_int(f) or has_var(lo) or has_var(hi): raise Unsupported("nested integral")
     a, b = numeric(lo), numeric(hi)
     if abs(a - b) < 1e-12: raise Unsupported("empty interval")
@@ -1762,6 +2062,104 @@ def integral_block(node, con, name):
                     f"  {con.certificate(total + p, new)}"]
             total, have = new, last
     return out, total
+
+
+def exact_point(f, value, lo, hi):
+    """t in [lo, hi] with f(t) = value (f increasing)"""
+    a, b = lo, hi
+    for _ in range(200):
+        m = (a + b) / 2
+        if numeric(f, m) < value: a = m
+        else: b = m
+    r = (a + b) / 2
+    t = Fr(r).limit_denominator(60)
+    if abs(float(t) - r) < 1e-11: return num(t)
+    q = Fr(r / math.pi).limit_denominator(12)
+    if abs(float(q) - r / math.pi) < 1e-11: return num(q) * E("pi")
+    n = round(math.exp(r))
+    if n > 1 and abs(math.log(n) - r) < 1e-11: return E("fun", "log", num(n))
+    raise Unsupported("end point of the inverse function")
+
+
+def change_of_variable(f, p, q, al, be, inverse_at, con):
+    """The arguments of integral_inverse up to the last one, the conditions and f' """
+    iv = interval(con, p, q)
+    iv.closed = True
+    d, term = iv.diff(f)
+    fp = from_sympy(sp.diff(to_sympy(f), X))
+    if f.kind == "apow": fp = f * E("fun", "log", num(f.args[0])) * from_sympy(sp.diff(to_sympy(f.args[1]), X))
+    eq = equality(iv, d, fp)
+    conds = iv.lines()
+    nn = interval(con, p, q)
+    nn.closed = True
+    try: pos, posl = f"{nn.pos(fp)}.le", nn.lines()
+    except Unsupported: pos, posl = None, []
+    if pos is None:
+        if lean(fp) == lean(E("fun", "cos", E("var", "x"))):
+            pos = "(Real.cos_nonneg_of_mem_Icc ⟨by linarith [hx.1, Real.pi_pos], by linarith [hx.2, Real.pi_pos]⟩)"
+        elif "Real.exp" in lean(fp) and "⁻¹" not in lean(fp) and numeric(p) == 0 and not to_sympy(fp).is_Mul:
+            pos = "(by have := Real.exp_le_exp.2 (show (-1:ℝ) * x ≤ x by linarith [hx.1]); linarith)"
+        elif numeric(p) >= 0: pos = "(by have x0 : 0 ≤ x := le_trans (by norm_num) hx.1; positivity)"
+        else: raise Unsupported("sign of the derivative")
+    ends = []
+    for t, u in ((p, al), (q, be)):
+        l, r_ = con.raw(subst(f, t)), con.raw(u)
+        ends.append(f"(by show {lean(subst(f, t))} = {lean(u)}; {con.certificate(l, r_)})")
+    lines = [f"have hab : ({lean(p)}) ≤ ({lean(q)}) := by {order_proof(con, p, q)}", *conds, *(t.replace("have H", "have P") for t in posl)]
+    call = f"integral_inverse (f := fun x : ℝ => {lean(f)}) (f' := fun x : ℝ => {lean(fp)}) hab (fun x hx => ?_) (fun x hx => {pos.replace('(H', '(P')}) {inverse_at} {ends[0]} {ends[1]}"
+    derivative = [f"· have h : HasDerivAt (fun x : ℝ => {lean(f)}) ({lean2(d)}) x := {term}", "  refine h.congr_deriv ?_", *("  " + t for t in eq)]
+    return lines, call, derivative, fp
+
+
+def inverse_block(node, con, name):
+    """∫ f⁻¹(x) dx by the substitution x = f(t); f⁻¹ is a function g with g(f t) = t"""
+    f, dlo, dhi = node.args[0].args
+    al, be = node.args[1:]
+    p, q = (exact_point(f, numeric(t), numeric(dlo), numeric(dhi)) for t in (al, be))
+    lines, call, derivative, fp = change_of_variable(f, p, q, al, be, "(fun t ht => hg t ⟨?_, ?_⟩)", con)
+    block, v = smooth_block(E("var", "x") * fp, p, q, con, name + "t")
+    out = [f"have {name} : (∫ x in ({lean(al)})..({lean(be)}), g x) = {con.show(v)} := by",
+           *("  " + t for t in lines), f"  refine {call} {name}t", *("  " + t for t in derivative),
+           f"  · have := ht.1; have o : ({lean(dlo)}) ≤ ({lean(p)}) := by {order_proof(con, dlo, p)}", "    linarith",
+           f"  · have := ht.2; have o : ({lean(q)}) ≤ ({lean(dhi)}) := by {order_proof(con, q, dhi)}", "    linarith"]
+    return block + out, v
+
+
+def prove_pair(name, c):
+    """∫_a^b f dx + ∫_{f(a)}^{f(b)} g dx = ∫_a^b (x f)' dx for the inverse g of f"""
+    total, value = parse_any(c["expr"]), parse_any(c["value"])
+    if total.kind != "add" or any(t.kind != "int" for t in total.args): raise Unsupported("not a sum of two integrals")
+    (f, a, b), (g, al, be) = sorted((t.args for t in total.args), key=lambda t: "Real.log" in lean(t[0]) or "3⁻¹" in lean(t[0]))
+    con = Const()
+    con.integrals = {}
+    con.den = exp_units([value, subst(f, a), subst(f, b), al, be])
+    x = E("var", "x")
+    x0 = "(le_trans (by norm_num) ht.1 : (0:ℝ) ≤ t)"
+    at = lean(subst(g, f)).replace("x", "t").replace("Real.etp", "Real.exp")
+    if f.kind == "fun": how = f"rw [Real.log_exp, Real.sqrt_sq {x0}]"
+    elif f.kind == "apow": how = f"rw [Real.log_rpow (by norm_num), Real.sqrt_mul (sq_nonneg t), Real.sqrt_sq {x0}, mul_assoc, mul_inv_cancel₀ (Real.sqrt_pos.2 (Real.log_pos (by norm_num))).ne', mul_one]"
+    else: how = (f"have t0 := {x0}; rw [Real.sq_sqrt (by positivity)]; "
+                 "(first | rw [show t ^ 3 + 1 + -1 = t ^ 3 by ring] | rw [show -1 + (t ^ 3 + 1) = t ^ 3 by ring]); "
+                 "rw [← Real.rpow_natCast, ← Real.rpow_mul t0]; norm_num")
+    lines, call, derivative, fp = change_of_variable(f, a, b, al, be, f"(fun t ht => by show {at} = t; {how})", con)
+    whole = f + x * fp
+    block, v = smooth_block(whole, a, b, con, "I0", x * f)
+    iv = interval(con, a, b)
+    iv.closed = True
+    c1, c2 = iv.cont(f), iv.cont(x * fp)
+    area = f"(∫ x in ({lean(a)})..({lean(b)}), {lean(x * fp)})"
+    out = [*block, f"have I1 : (∫ x in ({lean(al)})..({lean(be)}), {lean(g)}) = {area} := by",
+           *("  " + t for t in lines), f"  refine {call} rfl", *("  " + t for t in derivative),
+           f"have hab : ({lean(a)}) ≤ ({lean(b)}) := by {order_proof(con, a, b)}", *iv.lines(),
+           f"have i1 : IntervalIntegrable (fun x : ℝ => {lean(f)}) MeasureTheory.volume ({lean(a)}) ({lean(b)}) :=",
+           f"  ContinuousOn.intervalIntegrable (by rw [Set.uIcc_of_le hab]; exact {c1})",
+           f"have i2 : IntervalIntegrable (fun x : ℝ => {lean(x * fp)}) MeasureTheory.volume ({lean(a)}) ({lean(b)}) :=",
+           f"  ContinuousOn.intervalIntegrable (by rw [Set.uIcc_of_le hab]; exact {c2})",
+           f"have e : (∫ x in ({lean(a)})..({lean(b)}), {lean(f)}) + (∫ x in ({lean(al)})..({lean(be)}), {lean(g)}) = {con.show(v)} := by",
+           "  rw [I1, ← intervalIntegral.integral_add i1 i2]; exact I0",
+           *([] if total.args[0].args[0] == f else ["rw [add_comm]"]),
+           f"exact e.trans (by {con.certificate(v, con.raw(value))})"]
+    return "\n".join([f"theorem {name} :", f"    {lean_int(total)} = {lean(value)} := by"] + ["  " + t for t in con.lines_ + out])
 
 
 def exp_units(exprs):
@@ -1794,7 +2192,13 @@ def prove_value(name, expr, value):
     walk(expr)
     if not nodes: raise Unsupported("no integral")
     ends = [value]
+    given = ""
     for n in nodes:
+        if n.args[0].kind == "inverse":
+            f, a, b = n.args[0].args
+            given = f" (g : ℝ → ℝ) (hg : ∀ x ∈ Set.Icc ({lean(a)}) ({lean(b)}), g ({lean(f)}) = x)"
+            ends += [f, n.args[1], n.args[2]]
+            continue
         ends += [subst(n.args[0], n.args[1]), subst(n.args[0], n.args[2])]
     con.den = exp_units(ends)
     blocks = []
@@ -1806,7 +2210,7 @@ def prove_value(name, expr, value):
         con.integrals[n] = s
         blocks += block
     final = con.certificate(con.raw(expr), con.raw(value))
-    lines = [f"theorem {name} :", f"    {lean_int(expr)} = {lean(value)} := by"]
+    lines = [f"theorem {name}{given} :", f"    {lean_int(expr)} = {lean(value)} := by"]
     return "\n".join(lines + ["  " + t for t in con.lines_ + blocks + [final]])
 
 
@@ -1815,7 +2219,7 @@ def prove_def(name, c):
     return prove_value(name, node, parse_any(c["value"]))
 
 
-PROVERS = {"anti": prove_anti, "def": prove_def}
+PROVERS = {"anti": prove_anti, "def": prove_def, "val": prove_pair}
 
 
 def build(job):

@@ -10,10 +10,12 @@ variants and levels. This script checks that:
   cost, and the combo bonus of any operation used with another operation of
   weight >= combination.partner_min_weight. The main route must score lowest;
   alternatives (別解) are shown but never lower the level;
-- no integrand and no answer uses an inverse trig function, and the word "arc"
+- no integrand and no answer uses an inverse trig function (the check of an
+  inverse-function example may, in "expression", which is not shown), and "arc"
   (arcsin, arctan, ...) appears nowhere in the rendered list, the README or
   the docs;
-- a problem is only the integral: an example has no statement of its own;
+- a problem is only the integral: an example has no statement of its own,
+  except in the family of inverse functions, where the statement defines f;
 - trig functions are sin, cos and tan only: no example uses the names of their
   reciprocals or of the hyperbolic functions (those are written with e^x), and
   neither do the rendered list, the README or the docs;
@@ -181,7 +183,7 @@ def example_errors(data):
                         errors.append(f"{name}: {key} uses a function other than sin, cos, tan (write 1/cos x, or e^x for the hyperbolic ones): {ex[key]}")
                     if key in ex and parse(ex[key]).has(*inverse_trig):
                         errors.append(f"{name}: {key} contains an inverse trig function: {ex[key]}")
-                if "statement" in ex:
+                if ("statement" in ex or ex["type"] == "value") and family["id"] != "inverse_function_integral":
                     errors.append(f"{name}: the problem is only the integral; put guidance in the hint")
                 if ex["type"] == "definite" and improper(parse(ex["integrand"]), parse(ex["lower"]), parse(ex["upper"])):
                     errors.append(f"{name}: improper integral of {ex['integrand']} on [{ex['lower']}, {ex['upper']}]")
@@ -214,6 +216,14 @@ def example_errors(data):
                     numeric = mpmath.quad(f, points)
                     if not close(numeric, evaluate(value)):
                         errors.append(f"{name}: integral {mpmath.nstr(numeric, 20)} differs from {ex['value']}")
+                elif ex["type"] == "value":
+                    for node in parse(ex["expression"]).atoms(sp.Integral):
+                        (var, lower, upper), = node.limits
+                        if improper(node.function.subs(var, x), lower, upper):
+                            errors.append(f"{name}: improper integral {node}")
+                    numeric = evaluate(parse(ex["expression"]))
+                    if not close(numeric, evaluate(parse(ex["value"]))):
+                        errors.append(f"{name}: {ex['expression']} = {numeric} differs from {ex['value']}")
                 else:
                     errors.append(f"{name}: unknown example type {ex['type']}")
             except Exception as exc:  # report and keep checking the rest
@@ -244,6 +254,8 @@ def example_tex(variant):
     if ex["type"] == "definite":
         formula = f"$\\int_{{{tex(ex['lower'])}}}^{{{tex(ex['upper'])}}} {integrand(ex['integrand'])}\\,dx={tex(ex['value'])}$"
         return formula + hint
+    if ex["type"] == "value":
+        return f"{ex['statement']}、値は ${tex(ex['value'])}$"
     raise ValueError(ex["type"])
 
 

@@ -21,10 +21,10 @@ pub fn defs() -> Vec<Def> {
 
 // ---------- helpers ----------
 
-fn simp(e: Expr) -> Expr {
+pub fn simp(e: Expr) -> Expr {
     tidy(&expand(&e))
 }
-fn int(lo: &Expr, hi: &Expr, body: &str, v: &str) -> String {
+pub fn int(lo: &Expr, hi: &Expr, body: &str, v: &str) -> String {
     format!("\\int_{{{}}}^{{{}}} {body}\\,d{v}", tex(lo), tex(hi))
 }
 fn cn(c: i128) -> String {
@@ -39,10 +39,10 @@ fn scaled(c: &Expr, body: &str) -> String {
     if c.is_empty() { body.to_string() } else { format!("{c}\\left({body}\\right)") }
 }
 /// The angle range (in units of π/12) of interval code iv.
-fn angles(iv: i128) -> (i128, i128) {
+pub fn angles(iv: i128) -> (i128, i128) {
     [(0, 2), (0, 3), (0, 4), (2, 3), (3, 4), (2, 4)][iv as usize]
 }
-fn theta_range(a: i128, b: i128) -> String {
+pub fn theta_range(a: i128, b: i128) -> String {
     format!("$\\theta$ は ${}$ から ${}$ まで", tex(&pik(a)), tex(&pik(b)))
 }
 /// ∫dt/(t²+1) over tan(a), tan(b) as a step.
