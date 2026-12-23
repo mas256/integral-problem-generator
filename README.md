@@ -3,12 +3,12 @@
 積分の演習問題を難易度別に生成するエンジンを作るためのリポジトリです。漸化式の問題生成（[recurrence-equation-generator](https://github.com/mas256/recurrence-equation-generator)）と同じ構成を目指します。
 
 1. 生成エンジンが、乱数の種から問題・解法・別解をまとめて作る。
-2. 全問を検証する（最終的にはLean）。
+2. 全問を検証する（数値と記号計算による検査、Lean による証明）。
 3. [数学書の本棚](https://github.com/mas256/math-textbooks) の静的ページで出題する。
 
 ## 現在の状態
 
-**生成エンジンの第1版と、独立したブラウザー版の画面があります。** Leanによる検証、問題バンク、数学書の本棚への統合はまだありません。
+**生成エンジンの第1版と、独立したブラウザー版の画面があります。** Lean による証明は、不定積分・定積分・微分方程式・近似の和に対応しています（極限と、文字を含む等式は未対応）。問題バンクと、数学書の本棚への統合はまだありません。
 
 - 公開ページ：<https://mas256.github.io/integral-problem-generator/>（GitHub Pages の設定後）
 - 42系統・210細分類（Lv1〜5）の全てに生成規則を登録し、係数の組 4,596通りから出題します。Lv6の固定問題（13分野）は未作成です。
@@ -30,6 +30,8 @@
 | [`scripts/engine_audit.py`](scripts/engine_audit.py) | 全問の主張を sympy・mpmath で検査し直し、登録表の作例と照合する |
 | [`scripts/check_steps.py`](scripts/check_steps.py) | 途中式の各行の等式を数値で確かめる（両辺を点での値・数値積分・2点での差で比べる） |
 | [`scripts/lint_display.py`](scripts/lint_display.py) | 全問の問題文・途中式・答えの書き方を検査する（未定義の TeX 命令、約分していない分数、係数の 1、両辺が同じ式など） |
+| [`lean/`](lean) | Lean 4.19.0 と mathlib の設定、証明で使う補題（`IntegralLab.lean`） |
+| [`scripts/lean_proofs.py`](scripts/lean_proofs.py) | 問題ごとの主張の Lean の証明を作り、Lean で検査する。使った公理も調べる |
 | [`site/`](site) | 独立したブラウザー版の画面。`scripts/build_site.py` でエンジンを WebAssembly にして `site/engine/` に置く |
 
 ## 確認
@@ -45,6 +47,11 @@ cargo build --release --bin integral-cli
 python3 scripts/lint_display.py                # 途中式を含む表示の検査
 python3 scripts/check_steps.py                 # 途中式の等式を数値で検査する（並列で30秒ほど）
 python3 scripts/engine_audit.py                # sympy・mpmath による独立の検査（並列で1分ほど）
+
+# Lean（初回だけ mathlib のキャッシュを取得する）
+(cd lean && lake exe cache get)
+python3 scripts/lean_proofs.py --types anti,def,val,ode,quadrature --per-variant 1   # 各細分類1件ずつ
+python3 scripts/lean_proofs.py --types anti,def,val,ode,quadrature                   # 全件（4並列で2時間ほど）
 
 rustup target add wasm32-unknown-unknown
 cargo install wasm-bindgen-cli --version 0.2.105 --locked

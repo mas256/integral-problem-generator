@@ -1,0 +1,1990 @@
+#!/usr/bin/env python3
+"""Write and check Lean 4 (mathlib) proofs of the claims made by the generator.
+
+P1: for every antiderivative claim, `HasDerivAt F (f x) x` at every x of the domain.
+P2, P3: for every definite integral, `∫ x in a..b, f x = value`, by an
+    antiderivative (found by sympy, checked by Lean), by splitting the interval
+    at the zeros of an absolute value, by a substitution that swaps the end
+    points (King property), or by x = f(t) for the integral of an inverse
+    function.
+P4: for every initial value problem, the solution satisfies the equation at
+    every x, and the initial condition.
+P6: for every trapezoid / Simpson claim, the rational value of the finite sum.
+
+Not covered: identities with a parameter (`same`), limits (`riemann`,
+`point_limit`) and the uniqueness of the solutions.
+
+The proof terms follow the structure of F.  The last equality (derivative as
+computed = integrand) is a polynomial identity in atoms (x, sin x, eˣ, √u,
+u⁻¹, …) modulo relations such as sin² + cos² = 1 and u·u⁻¹ = 1.  Python finds
+the coefficients; Lean's `linear_combination` verifies them, so a mistake here
+can only make a proof fail.
+"""
+from __future__ import annotations
+
+import argparse
+import collections
+import concurrent.futures
+import json
+import math
+import multiprocessing
+import os
+import re
+import signal
+import subprocess
+import sys
+from fractions import Fraction as Fr
+from pathlib import Path
+
+import sympy as sp
+
+ROOT = Path(__file__).resolve().parent.parent
+LEAN = Path(os.environ.get("INTEGRAL_LEAN_DIR", ROOT / "lean"))
+ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
+
+
+class Unsupported(Exception):
+    pass
+
+
+# ---------- expressions: the text printed by the engine, without simplifying ----------
+
+class E:
+    """kind: num var pi add mul pow apow fun; args: tuple"""
+    __slots__ = ("kind", "args")
+
+    def __init__(self, kind, *args):
+        self.kind, self.args = kind, args
+
+    def __add__(self, o): return E("add", self, o)
+    def __mul__(self, o): return E("mul", self, o)
+
+    def __pow__(self, o):
+        if o.kind == "num":
+            return E("pow", self, o.args[0])
+        if self.kind == "num":
+            return E("apow", self.args[0], o)
+        raise Unsupported("power with a variable exponent")
+
+    def key(self): return (self.kind,) + tuple(a.key() if isinstance(a, E) else a for a in self.args)
+    def __eq__(self, o): return isinstance(o, E) and self.key() == o.key()
+    def __hash__(self): return hash(self.key())
+
+
+def num(v): return E("num", Fr(v))
+
+
+class _Fun:
+    def __init__(self, name): self.name = name
+    def __call__(self, u): return E("fun", self.name, u)
+
+
+def _unsupported(*_):
+    raise Unsupported("integral or inverse function")
+
+
+NAMES = {
+    "Integer": num, "Rational": lambda a, b: num(Fr(a, b)), "pi": E("pi"),
+    **{n: _Fun(n) for n in ("sin", "cos", "tan", "exp", "log", "Abs")},
+    "Integral": _unsupported, "InverseOf": _unsupported,
+}
+
+
+def parse(text, var):
+    # only text printed by our own engine
+    return eval(text, {"__builtins__": {}}, {**NAMES, var: E("var", var)})  # noqa: S307
+
+
+def has_var(e):
+    return e.kind == "var" or any(has_var(a) for a in e.args if isinstance(a, E))
+
+
+def lean_num(v):
+    v = Fr(v)
+    return f"({v.numerator}:ℝ)" if v.denominator == 1 else f"({v.numerator}/{v.denominator}:ℝ)"
+
+
+FUN = {"sin": "Real.sin", "cos": "Real.cos", "tan": "Real.tan", "exp": "Real.exp", "log": "Real.log", "arctan": "Real.arctan", "arcsin": "Real.arcsin"}
+
+
+def lean(e):
+    k, a = e.kind, e.args
+    if k == "num": return lean_num(a[0])
+    if k == "var": return "x"
+    if k == "pi": return "Real.pi"
+    if k == "add": return f"({lean(a[0])} + {lean(a[1])})"
+    if k == "mul": return f"({lean(a[0])} * {lean(a[1])})"
+    if k == "neg": return f"(-{lean(a[0])})"
+    if k == "apow": return f"({lean_num(a[0])} ^ {lean(a[1])})"
+    if k == "fun":
+        return f"|{lean(a[1])}|" if a[0] == "Abs" else f"{FUN[a[0]]} ({lean(a[1])})"
+    if k == "pow":
+        b, p = a
+        s = lean(b)
+        if p.denominator == 2:
+            s = f"√({s})"
+        elif p.denominator != 1:
+            raise Unsupported("root of order above 2")
+        n = p.numerator
+        if n < 0:
+            s = f"({s})⁻¹"
+        return f"({s} ^ {abs(n)})" if abs(n) != 1 else f"({s})"
+    raise Unsupported(k)
+
+
+def positive(e):
+    """Structurally positive, so that `positivity` proves it."""
+    k, a = e.kind, e.args
+    if k == "num": return a[0] > 0
+    if k in ("pi", "apow"): return True
+    if k == "fun": return a[0] == "exp"
+    if k == "add": return (positive(a[0]) and nonneg(a[1])) or (nonneg(a[0]) and positive(a[1]))
+    if k == "mul": return positive(a[0]) and positive(a[1])
+    if k == "pow": return positive(a[0])
+    return False
+
+
+def nonneg(e):
+    k, a = e.kind, e.args
+    if positive(e) or (k == "num" and a[0] >= 0): return True
+    if k == "fun": return a[0] == "Abs"
+    if k == "add" or k == "mul": return nonneg(a[0]) and nonneg(a[1])
+    if k == "pow": return nonneg(a[0]) or a[1].denominator == 2 or (a[1].denominator == 1 and a[1].numerator % 2 == 0)
+    return False
+
+
+# ---------- one proof ----------
+
+class Proof:
+    def __init__(self):
+        self.hyps = {}      # E -> (name, "pos" | "ne")
+        self.order = []
+
+    # domain ---------------------------------------------------------------
+    def need(self, e, how):
+        if not has_var(e) or positive(e):
+            return
+        old = self.hyps.get(e)
+        if old is None:
+            self.hyps[e] = [f"h{len(self.hyps)}", how]
+            self.order.append(e)
+        elif how == "pos":
+            old[1] = "pos"
+
+    def domain(self, e):
+        k, a = e.kind, e.args
+        if k == "pow":
+            if a[1].denominator != 1: self.need(a[0], "pos")
+            elif a[1] < 0: self.need(a[0], "ne")
+        if k == "fun" and a[0] == "log":
+            u = a[1]
+            if u.kind == "fun" and u.args[0] == "Abs": self.need(u.args[1], "ne")
+            elif not self.pos_term(u): self.need(u, "pos")
+        if k == "fun" and a[0] == "Abs": self.need(a[1], "ne")
+        if k == "fun" and a[0] == "tan":
+            self.need(E("fun", "cos", a[1]), "ne")
+        for b in a:
+            if isinstance(b, E): self.domain(b)
+
+    def pos_term(self, e, collect=True):
+        """0 < e for products of even powers and |u|^n; the factors are required to be nonzero."""
+        k, a = e.kind, e.args
+        if k == "mul":
+            l, r = self.pos_term(a[0]), self.pos_term(a[1])
+            return f"(mul_pos {l} {r})" if l and r else None
+        if k == "fun" and a[0] == "Abs":
+            self.need(a[1], "ne")
+            return f"(abs_pos.2 {self.ne(a[1])})"
+        if k == "pow" and a[1].denominator == 1:
+            n = abs(a[1].numerator)
+            if n % 2 == 0:
+                self.need(a[0], "ne")
+                t = f"(Even.pow_pos (by decide : Even {n}) {self.ne(a[0])})"
+            else:
+                t = self.pos_term(a[0])
+                if not t: return None
+                if n > 1: t = f"(pow_pos {t} {n})"
+            if a[1] < 0:
+                # the inverse is written (u⁻¹)^n
+                t = f"(by have h := {t}; simpa using inv_pos.2 h)"
+            return t
+        return None
+
+    def pos(self, e):
+        h = self.hyps.get(e)
+        if h and h[1] == "pos": return h[0]
+        t = self.pos_term(e) if has_var(e) and not positive(e) else None
+        if t: return t
+        if positive(e) or not has_var(e): return "(by positivity)"
+        raise Unsupported("positivity of " + lean(e))
+
+    def ne(self, e):
+        h = self.hyps.get(e)
+        if h: return h[0] + ".ne'" if h[1] == "pos" else h[0]
+        if has_var(e) and not positive(e):
+            t = self.pos_term(e)
+            if t: return t + ".ne'"
+        if e.kind == "pow" and e.args[1] == Fr(1, 2):
+            return f"(Real.sqrt_pos.2 {self.pos(e.args[0])}).ne'"
+        if e.kind == "fun" and e.args[0] == "log" and e.args[1].kind == "num":
+            return "(Real.log_pos (by norm_num)).ne'"
+        if positive(e): return "(by positivity)"
+        if not has_var(e): return "(by norm_num)"
+        raise Unsupported("nonzero " + lean(e))
+
+    # derivative: (expression, proof term) -----------------------------------
+    def diff(self, e):
+        k, a = e.kind, e.args
+        if not has_var(e): return num(0), f"(d_const ({lean(e)}))"
+        if k == "var": return num(1), "d_id"
+        if k == "add":
+            (d1, p1), (d2, p2) = self.diff(a[0]), self.diff(a[1])
+            return d1 + d2, f"(d_add {p1} {p2})"
+        if k == "mul":
+            (d1, p1), (d2, p2) = self.diff(a[0]), self.diff(a[1])
+            return d1 * a[1] + a[0] * d2, f"(d_mul {p1} {p2})"
+        if k == "apow":
+            d, p = self.diff(a[1])
+            return e * E("fun", "log", num(a[0])) * d, f"(d_rpow {lean_num(a[0])} (by norm_num) {p})"
+        if k == "fun":
+            name, u = a
+            if name == "log" and u.kind == "fun" and u.args[0] == "Abs":
+                w = u.args[1]
+                d, p = self.diff(w)
+                return d * E("pow", w, Fr(-1)), f"(d_logabs {p} {self.ne(w)})"
+            d, p = self.diff(u)
+            if name == "Abs": return e * E("pow", u, Fr(-1)) * d, f"(d_abs {p} {self.ne(u)})"
+            if name == "log": return d * E("pow", u, Fr(-1)), f"(d_log {p} {self.ne(u)})"
+            if name == "exp": return e * d, f"(d_exp {p})"
+            if name == "sin": return E("fun", "cos", u) * d, f"(d_sin {p})"
+            if name == "cos": return E("neg", E("fun", "sin", u)) * d, f"(d_cos {p})"
+            if name == "tan":
+                c = E("fun", "cos", u)
+                return E("pow", c, Fr(-2)) * d, f"(d_tan {p} {self.ne(c)})"
+            if name == "arctan": return E("pow", num(1) + E("pow", u, Fr(2)), Fr(-1)) * d, f"(d_arctan {p})"
+            raise Unsupported("derivative of " + name)
+        if k == "pow":
+            b, q = a
+            base = b
+            d, p = self.diff(b)
+            if q.denominator == 2:
+                base = E("pow", b, Fr(1, 2))
+                d, p = d * E("pow", base, Fr(-1)) * num(Fr(1, 2)), f"(d_sqrt {p} {self.pos(b)})"
+            n = q.numerator
+            if n < 0:
+                inv = E("pow", base, Fr(-1))
+                d, p = E("neg", d) * E("pow", base, Fr(-2)), f"(d_inv {p} {self.ne(base)})"
+                base = inv
+            n = abs(n)
+            if n > 1:
+                if q.denominator == 2 and q.numerator > 0: lower = E("ipow", b, n - 1)
+                else: lower = E("ipow0", base, n - 1)
+                d, p = num(n) * lower * d, f"(d_pow {p} {n - 1} {lean_num(n)} (by norm_num))"
+            return d, p
+        raise Unsupported(k)
+
+
+def lean2(e):
+    """lean(), and the shapes that only derivatives have (u^1, √u^(even), u⁻¹^n)."""
+    k, a = e.kind, e.args
+    if k == "ipow0": return f"({lean(a[0])} ^ {a[1]})"
+    if k == "ipow": return f"(√({lean(a[0])}) ^ {a[1]})"
+    if k in ("add", "mul"): return f"({lean2(a[0])} {'+' if k == 'add' else '*'} {lean2(a[1])})"
+    if k == "neg": return f"(-{lean2(a[0])})"
+    if k == "pow" and a[0].kind == "pow" and a[0].args[1] == Fr(1, 2) and a[1] < 0:
+        s = f"(√({lean(a[0].args[0])}))⁻¹"
+        return f"({s} ^ {-a[1].numerator})" if a[1] != -1 else f"({s})"
+    return lean(e)
+
+
+# ---------- the last equality ----------
+
+TAC = "by linarith [Real.pi_pos]"
+TRIG_NAMES = "Real.sin_neg, Real.cos_neg, Real.sin_add, Real.cos_add, Real.sin_pi_div_two, Real.cos_pi_div_two, Real.sin_pi_div_three, Real.cos_pi_div_three, Real.sin_pi_div_four, Real.cos_pi_div_four, Real.sin_pi_div_six, Real.cos_pi_div_six, Real.sin_zero, Real.cos_zero, sin_pi_div_12, cos_pi_div_12"
+
+
+def trig_value(alg, k, name):
+    """sin or cos of kπ/12, and the angle written as a sum of standard angles"""
+    v = alg.surd((sp.sin if name == "sin" else sp.cos)(sp.Rational(k, 12) * sp.pi).rewrite(sp.sqrt).expand(func=True))
+    q, rem = divmod(abs(k), 6)
+    parts = ["Real.pi / 2"] * q + {0: [], 1: ["Real.pi / 12"], 2: ["Real.pi / 6"], 3: ["Real.pi / 4"], 4: ["Real.pi / 3"], 5: ["Real.pi / 6", "Real.pi / 4"]}[rem]
+    total = " + ".join(parts) or "0"
+    return v, f"-({total})" if k < 0 else total
+
+
+
+DONE = "first | done | ring1"
+
+
+class Algebra:
+    """Turns expressions into polynomials in atoms and finds linear_combination coefficients.
+
+    raw(e) has one symbol for every function value as it is written; `equals`
+    holds proved equations  raw symbol = polynomial in canonical symbols.
+    """
+
+    def __init__(self, proof):
+        self.pr = proof
+        self.atoms, self.text = {}, {}      # Lean text <-> symbol
+        self.inv = []       # (raw base, inverse symbol, proof, Lean text of base)
+        self.roots = []     # (symbol, raw base, proof of √u ^ 2 = u)
+        self.trig = {}      # argument -> (sin symbol, cos symbol)
+        self.equals = {}    # raw symbol -> (canonical polynomial, lemma name)
+        self.canonical = {}  # (kind, argument polynomial) -> symbol, raw argument
+        self.lines_, self.count, self.prefix = [], 0, "e"
+        self.base = {}
+
+    def atom(self, text):
+        if text not in self.atoms:
+            s = sp.Symbol(f"a{len(self.atoms)}")
+            self.atoms[text], self.text[s] = s, text
+        return self.atoms[text]
+
+    def lemma(self, statement, body):
+        self.count += 1
+        name = f"{self.prefix}{self.count}"
+        self.lines_.append(f"have {name} : {statement} := by")
+        self.lines_ += ["  " + b for b in body]
+        return name
+
+    def equal(self, sym, target, body):
+        """records the lemma  text of sym = target"""
+        name = self.lemma(f"{self.text[sym]} = {self.show(target)}", body)
+        self.equals[sym] = (sp.expand(target), name)
+        return sym
+
+    def canon(self, p):
+        p = sp.expand(p)
+        for s in p.free_symbols & set(self.equals): p = p.subs(s, self.equals[s][0])
+        return sp.expand(p)
+
+    def split(self, p):
+        """p = canon(p) + Σ Q·(symbol − value); returns the pairs (Q, lemma)"""
+        p, out = sp.expand(p), []
+        for s in sorted(p.free_symbols & set(self.equals), key=str):
+            v, name = self.equals[s]
+            q = sp.expand(p.subs(s, v))
+            out.append((sp.expand(sp.cancel((p - q) / (s - v))), name))
+            p = q
+        return p, out
+
+    # sin(nB), cos(nB), exp(nB) are written with one base argument B
+    def prepare(self, exprs):
+        args = {"trig": {}, "exp": {}}
+
+        def walk(e):
+            if e.kind == "fun" and e.args[0] in ("sin", "cos", "tan", "exp"):
+                args["exp" if e.args[0] == "exp" else "trig"][e.args[1]] = True
+            for b in e.args:
+                if isinstance(b, E): walk(b)
+        for e in exprs: walk(e)
+        for kind, table in args.items():
+            groups = []
+            for e in table:
+                p = sp.expand(self.plain(e))
+                if p == 0 or (kind == "trig" and p.free_symbols == {sp.Symbol("PI"), sp.Symbol("X")}): continue
+                for g in groups:
+                    r = sp.cancel(p / g[0][1])
+                    if r.is_Rational:
+                        g.append((e, p, Fr(int(r.p), int(r.q))))
+                        break
+                else:
+                    groups.append([(e, p, Fr(1))])
+            for g in groups:
+                if len(g) == 1: continue
+                unit = Fr(math.gcd(*[abs(r.numerator) for *_, r in g]), math.lcm(*[r.denominator for *_, r in g]))
+                b, sign = min(((e, r / unit) for e, _, r in g if abs(r) == unit), key=lambda t: len(lean(t[0])), default=(None, 1))
+                unit *= sign
+                btext = lean(b) if b else f"({lean_num(unit)} * {lean(g[0][0])})"
+                for e, _, r in g:
+                    if lean(e) != btext: self.base[(kind, e)] = (btext, int(r / unit))
+
+    def plain(self, e):
+        k, a = e.kind, e.args
+        if k == "num": return sp.Rational(a[0].numerator, a[0].denominator)
+        if k == "var": return sp.Symbol("X")
+        if k == "pi": return sp.Symbol("PI")
+        if k == "add": return self.plain(a[0]) + self.plain(a[1])
+        if k == "mul": return self.plain(a[0]) * self.plain(a[1])
+        if k == "neg": return -self.plain(a[0])
+        if k == "pow" and a[1].denominator == 1: return self.plain(a[0]) ** a[1].numerator
+        return sp.Symbol("T_" + re.sub(r"\W", "_", lean(e)))
+
+    def shifted(self, arg, which):
+        """sin or cos of  kπ/12 + (multiple of x)  by the addition theorem"""
+        t = lean(arg)
+        sym = self.atom(f"Real.{which} ({t})")
+        if sym in self.equals: return sym
+        p = sp.expand(self.plain(arg))
+        k, m = p.coeff(sp.Symbol("PI"), 1) * 12, p.coeff(sp.Symbol("X"), 1)
+        sub = m < 0
+        m = abs(m)
+        y = E("var", "x") if m == 1 else num(Fr(int(m.p), int(m.q))) * E("var", "x")
+        s, c = self.sincos(y, "sin"), self.sincos(y, "cos")
+        names = []
+        vals = []
+        for f in ("sin", "cos"):
+            key = ("angle", int(k), f)
+            if key not in self.canonical:
+                v, total = trig_value(self, int(k), f)
+                self.canonical[key] = (v, self.lemma(f"Real.{f} ({total}) = {self.show(v)}", [f"simp only [{TRIG_NAMES}]", DONE]), total)
+            vals.append(self.canonical[key][0]); names.append(self.canonical[key][1]); total = self.canonical[key][2]
+        sk, ck = vals
+        if sub: s_ = -s
+        else: s_ = s
+        v = sk * c + ck * s_ if which == "sin" else ck * c - sk * s_
+        return self.equal(sym, self.canon(v), [f"rw [show ({t} : ℝ) = ({total}) {'-' if sub else '+'} {lean(y)} by ring, Real.{which}_{'sub' if sub else 'add'}, {', '.join(names)}]", self.certificate(v, self.canon(v))])
+
+    def sincos(self, arg, which):
+        t = lean(arg)
+        if has_var(arg) and not isinstance(self, Const):
+            p = sp.expand(self.plain(arg))
+            if p.free_symbols == {sp.Symbol("PI"), sp.Symbol("X")} and (12 * p.coeff(sp.Symbol("PI"), 1)).is_Integer: return self.shifted(arg, which)
+        b, m = self.base.get(("trig", arg), (t, 1))
+        if b not in self.trig: self.trig[b] = (self.atom(f"Real.sin ({b})"), self.atom(f"Real.cos ({b})"))
+        s, c = self.trig[b]
+        if b == t: return s if which == "sin" else c
+        sym = self.atom(f"Real.{which} ({t})")
+        if sym in self.equals: return sym
+        S, C = sp.Integer(0), sp.Integer(1)
+        for _ in range(abs(m)): S, C = sp.expand(S * c + C * s), sp.expand(C * c - S * s)
+        v = (S if m > 0 else -S) if which == "sin" else C
+        total = " + ".join([b] * abs(m))
+        total = f"-({total})" if m < 0 else total
+        return self.equal(sym, v, [f"rw [show ({t} : ℝ) = {total} by ring]",
+                                   "try simp only [Real.sin_neg, Real.cos_neg, Real.sin_add, Real.cos_add]", DONE])
+
+    def same(self, kind, text, arg, body=()):
+        """a function value; equal arguments written differently give one canonical symbol"""
+        new = text not in self.atoms
+        s = self.atom(text)
+        if not new: return s, False
+        raw = self.raw(arg)
+        key = (kind, self.canon(raw))
+        if key not in self.canonical:
+            self.canonical[key] = (s, raw)
+            return s, True
+        first, raw1 = self.canonical[key]
+        self.equal(s, first, [*body, "all_goals congr 1", f"all_goals first | done | ({self.certificate(raw, raw1)})"])
+        return s, False
+
+    def raw(self, e):
+        k, a = e.kind, e.args
+        if k == "num": return sp.Rational(a[0].numerator, a[0].denominator)
+        if k == "var": return self.atom("x")
+        if k == "pi": return self.atom("Real.pi")
+        if k == "add": return self.raw(a[0]) + self.raw(a[1])
+        if k == "mul": return self.raw(a[0]) * self.raw(a[1])
+        if k == "neg": return -self.raw(a[0])
+        if k == "ipow0": return self.raw(a[0]) ** a[1]
+        if k == "ipow": return self.root(a[0]) ** a[1]
+        if k == "apow": return self.same("apow", lean(e), a[1])[0]
+        if k == "pow":
+            b, q = a
+            node = E("pow", b, Fr(1, 2)) if q.denominator == 2 else b
+            n = q.numerator
+            if n > 0 or node.kind == "num": return (self.root(b) if q.denominator == 2 else self.raw(b)) ** n
+            return self.inverse(node) ** (-n)
+        if k == "fun":
+            name, u = a
+            if name in ("sin", "cos"): return self.sincos(u, name)
+            if name == "tan":
+                t = self.atom(f"Real.tan ({lean(u)})")
+                if t not in self.equals:
+                    v = self.canon(self.sincos(u, "sin") * self.inverse(E("fun", "cos", u)))
+                    self.equal(t, v, ["rw [Real.tan_eq_sin_div_cos, div_eq_mul_inv]",
+                                      f"first | done | ({self.certificate(self.sincos(u, 'sin') * self.inverse(E('fun', 'cos', u)), v)})"])
+                return t
+            if name == "exp" and ("exp", u) in self.base: return self.exp_multiple(u)
+            if name == "log" and u.kind == "fun" and u.args[0] == "Abs":
+                return self.same("log", lean(e), u.args[1], ["simp only [Real.log_abs]"])[0]
+            if name == "log": return self.same("log", lean(e), u, ["try simp only [Real.log_abs]"])[0]
+            if name == "Abs" and has_var(u) and isinstance(self.pr, Interval):
+                s = self.atom(lean(e))
+                if s not in self.equals:
+                    n = self.pr.ne(u)
+                    pos = n.endswith(".ne'")
+                    self.equal(s, self.canon(self.raw(u) if pos else -self.raw(u)),
+                               [f"rw [abs_of_{'pos' if pos else 'neg'} {n[:-4] if pos else n[:-3]}]", f"first | done | ({self.certificate(self.raw(u) if pos else -self.raw(u), self.canon(self.raw(u) if pos else -self.raw(u)))})"])
+                return s
+            return self.same(name, lean(e), u)[0]
+        raise Unsupported(k)
+
+    def exp_multiple(self, u):
+        b, m = self.base[("exp", u)]
+        t, n = lean(u), abs(m)
+        s = self.atom(f"Real.exp ({t})")
+        if s in self.equals: return s
+        x = self.atom(f"Real.exp ({b})")
+        if m > 0: v, arg, lem = x ** n, f"(({n}:ℕ):ℝ) * {b}", "exp_mul_nat"
+        else: v, arg, lem = self.exp_inverse(b, x) ** n, f"-((({n}:ℕ):ℝ) * {b})", "exp_neg_mul_nat"
+        return self.equal(s, v, [f"rw [show ({t} : ℝ) = {arg} by push_cast; ring, {lem}]", DONE])
+
+    def exp_inverse(self, b, x):
+        i = self.atom(f"(Real.exp ({b}))⁻¹")
+        if not any(j == i for _, j, *_ in self.inv):
+            self.inv.append((x, i, f"mul_inv_cancel₀ (Real.exp_pos ({b})).ne'", f"Real.exp ({b})"))
+        return i
+
+    def root(self, b):
+        text = f"√({lean(b)})"
+        if text not in self.atoms:
+            w = getattr(self.pr, "squares", {}).get(b)
+            if w is not None:
+                s = self.atom(text)
+                v = self.canon(self.raw(w))
+                return self.equal(s, v, [f"rw [show {lean(b)} = {lean(w)} ^ 2 by {self.certificate(self.raw(b), self.raw(w) ** 2)}]",
+                                         f"rw [Real.sqrt_sq {self.pr.pos(w)}.le]", f"first | done | ({self.certificate(self.raw(w), v)})"])
+            u = self.canon(self.raw(b))
+            for s0, raw0, _ in self.roots:
+                k = sp.cancel(u / self.canon(raw0))
+                if k.is_Rational and k > 0 and k != 1 and sp.sqrt(k).is_Rational:
+                    k = sp.sqrt(k)
+                    return self.equal(self.atom(text), k * s0, [f"rw [sqrt_scale (q := {self.show(k)}) (r := {self.text[s0][2:-1]}) (by norm_num) (by {self.certificate(self.raw(b), k ** 2 * raw0)})]", DONE])
+        s, new = self.same("sqrt", text, b)
+        if new: self.roots.append((s, self.raw(b), f"Real.sq_sqrt ({self.pr.pos(b)} : (0:ℝ) < {lean(b)}).le"))
+        return s
+
+    def inverse(self, node):
+        text = lean(node)
+        s, new = self.same("inv", f"({text})⁻¹", node)
+        if new: self.inv.append((self.raw(node), s, f"mul_inv_cancel₀ ({self.pr.ne(node)} : {text} ≠ 0)", text))
+        return s
+
+    def poly(self, e): return self.canon(self.raw(e))
+
+    def sqrt_atom(self, p):
+        t = f"√({lean_num(p)})"
+        new = t not in self.atoms
+        s = self.atom(t)
+        if isinstance(self, Const): self.val[s] = math.sqrt(p)
+        if new: self.roots.append((s, sp.Integer(p), f"Real.sq_sqrt (by norm_num : (0:ℝ) ≤ {lean_num(p)})"))
+        return s
+
+    def surd(self, s):
+        """sympy number with square roots of rationals → polynomial in √p"""
+        out = sp.Integer(0)
+        for term in sp.Add.make_args(sp.expand(sp.radsimp(sp.expand(s)))):
+            v = sp.Integer(1)
+            for f in sp.Mul.make_args(term):
+                if f.is_Rational: v *= f
+                elif f.is_Pow and f.exp == sp.Rational(1, 2) and f.base.is_Rational:
+                    c = sp.Rational(1, f.base.q)
+                    for p, k in sp.factorint(int(f.base.p * f.base.q)).items():
+                        c *= sp.Integer(p) ** (k // 2) * (self.sqrt_atom(p) if k % 2 else 1)
+                    v *= c
+                else: raise Unsupported("constant " + str(f))
+            out += v
+        return sp.expand(out)
+
+    def show(self, p):
+        p = sp.expand(p)
+        if p == 0: return "(0:ℝ)"
+        syms = sorted(p.free_symbols, key=lambda s: int(s.name[1:]))
+        if not syms: return lean_num(Fr(int(p.p), int(p.q)))
+        out = []
+        for mono, c in sp.Poly(p, *syms).terms():
+            fs = [lean_num(Fr(int(c.p), int(c.q)))] if c != 1 or not any(mono) else []
+            fs += [self.wrap(s) if n == 1 else f"{self.wrap(s)} ^ {n}" for s, n in zip(syms, mono) if n]
+            out.append(" * ".join(fs))
+        return "(" + " + ".join(out) + ")"
+
+    def wrap(self, s):
+        t = self.text[s]
+        return t if re.fullmatch(r"\w+", t) else f"({t})"
+
+    def certificate(self, left, right):
+        """linear_combination proving left = right (raw polynomials)"""
+        p, eqs = self.split(left - right)
+        parts = [(sp.Integer(1), q, n) for q, n in eqs]
+
+        def relation(front, q, proof, raw, sign):
+            """front·q·(relation with the canonical base), from the relation with the raw base"""
+            parts.append((front, q, proof))
+            for q2, n in self.split(raw)[1]: parts.append((front, sp.expand(sign * q * q2), n))
+
+        front = sp.Integer(1)
+        for u0, i, proof, _ in sorted(self.inv, key=lambda t: -len(t[3])):
+            if p == 0: break
+            n = sp.degree(p, i) if p.has(i) else 0
+            if n == 0: continue
+            u = self.canon(u0)
+            coef = {m[0]: c for m, c in sp.Poly(p, i).terms()}
+            rest, nxt = sp.Integer(0), sp.Integer(0)
+            for k, a in coef.items():
+                nxt += a * u ** (n - k)
+                rest += a * i ** k * sum((u * i) ** m for m in range(n - k))
+            nxt, rest = sp.expand(nxt), sp.expand(rest)
+            if rest != 0: relation(-front, rest, proof, u0, -i)
+            front, p = front * i ** n, nxt
+        if p != 0:
+            gens, rels, proofs = [], [], []
+            for s, u, pr in sorted(self.roots, key=lambda t: -len(self.text[t[0]])):
+                gens.append(s); rels.append(s ** 2 - self.canon(u)); proofs.append((pr, u))
+            for t, (s, c) in self.trig.items():
+                gens += [c, s]; rels.append(c ** 2 + s ** 2 - 1); proofs.append((f"Real.cos_sq_add_sin_sq ({t})", sp.Integer(0)))
+            if not rels: raise Unsupported("the two sides do not agree")
+            gens += sorted(p.free_symbols.union(*[r.free_symbols for r in rels]) - set(gens), key=str)
+            qs, r = sp.reduced(p, rels, *gens, order="lex")
+            if sp.expand(r) != 0: raise Unsupported("the two sides do not agree")
+            for q, (pr, u) in zip(qs, proofs):
+                if q != 0: relation(front, sp.expand(q), pr, u, sp.Integer(1))
+        parts = [t for t in parts if t[1] != 0]
+        if not parts: return "ring"
+        return "linear_combination " + " + ".join(f"{self.show(f)} * {self.show(q)} * ({pr})" for f, q, pr in parts)
+
+
+def equality(pr, left, right, prepare=None):
+    """Tactic lines proving lean2(left) = lean(right)."""
+    alg = Algebra(pr)
+    alg.prepare([left, right])
+    if prepare: prepare(alg)
+    l, r = alg.raw(left), alg.raw(right)
+    cert = alg.certificate(l, r)
+    return alg.lines_ + [cert]
+
+
+def prove_anti(name, c):
+    F, f = parse(c["F"], c["v"]), parse(c["f"], c["v"])
+    pr = Proof()
+    pr.domain(F); pr.domain(f)
+    hyps = "".join(f" ({pr.hyps[e][0]} : {'0 < ' + lean(e) if pr.hyps[e][1] == 'pos' else lean(e) + ' ≠ 0'})" for e in pr.order)
+    d, term = pr.diff(F)
+    tactics = equality(pr, d, f)
+    return "\n".join([
+        f"theorem {name} (x : ℝ){hyps} :",
+        f"    HasDerivAt (fun x : ℝ => {lean(F)}) ({lean(f)}) x := by",
+        f"  have h : HasDerivAt (fun x : ℝ => {lean(F)}) ({lean2(d)}) x := {term}",
+        "  refine h.congr_deriv ?_",
+        *("  " + t for t in tactics)])
+
+
+# ---------- definite integrals (P2) ----------
+
+X = sp.Symbol("x", real=True)
+UNITS = {2: (1, 1), 3: (2, 1), 5: (2, 1), 6: (5, 2), 7: (8, 3), 10: (3, 1), 13: (18, 5)}
+
+
+def to_sympy(e):
+    k, a = e.kind, e.args
+    if k == "num": return sp.Rational(a[0].numerator, a[0].denominator)
+    if k == "var": return X
+    if k == "pi": return sp.pi
+    if k == "add": return to_sympy(a[0]) + to_sympy(a[1])
+    if k == "mul": return to_sympy(a[0]) * to_sympy(a[1])
+    if k == "neg": return -to_sympy(a[0])
+    if k == "pow": return to_sympy(a[0]) ** sp.Rational(a[1].numerator, a[1].denominator)
+    if k == "apow": return sp.Rational(a[0].numerator, a[0].denominator) ** to_sympy(a[1])
+    if k == "fun":
+        return {"sin": sp.sin, "cos": sp.cos, "tan": sp.tan, "exp": sp.exp, "log": sp.log, "Abs": sp.Abs,
+                "arctan": sp.atan, "arcsin": sp.asin}[a[0]](to_sympy(a[1]))
+    raise Unsupported(k)
+
+
+def from_sympy(s):
+    if s.is_Rational: return num(Fr(int(s.p), int(s.q)))
+    if s == sp.pi: return E("pi")
+    if s == X: return E("var", "x")
+    if s == sp.E: return E("fun", "exp", num(1))
+    if s.is_Add or s.is_Mul:
+        args = [from_sympy(a) for a in s.args]
+        out = args[0]
+        for a in args[1:]: out = E("add" if s.is_Add else "mul", out, a)
+        return out
+    if s.is_Pow and s.exp.is_Rational and s.exp.q <= 2:
+        return E("pow", from_sympy(s.base), Fr(int(s.exp.p), int(s.exp.q)))
+    if s.is_Function and len(s.args) == 1:
+        u = s.args[0]
+        if s.func == sp.asinh: return E("fun", "log", from_sympy(u + sp.sqrt(u ** 2 + 1)))
+        if s.func == sp.log: return E("fun", "log", E("fun", "Abs", from_sympy(u)))
+        n = {sp.sin: "sin", sp.cos: "cos", sp.tan: "tan", sp.exp: "exp", sp.atan: "arctan", sp.asin: "arcsin", sp.Abs: "Abs"}.get(s.func)
+        if n: return E("fun", n, from_sympy(u))
+    raise Unsupported(f"antiderivative with {type(s).__name__}")
+
+
+def numeric(e, x=0.0):
+    k, a = e.kind, e.args
+    if k == "num": return float(a[0])
+    if k == "var": return x
+    if k == "pi": return math.pi
+    if k == "add": return numeric(a[0], x) + numeric(a[1], x)
+    if k == "mul": return numeric(a[0], x) * numeric(a[1], x)
+    if k == "neg": return -numeric(a[0], x)
+    if k == "pow": return numeric(a[0], x) ** float(a[1])
+    if k == "apow": return float(a[0]) ** numeric(a[1], x)
+    f = {"sin": math.sin, "cos": math.cos, "tan": math.tan, "exp": math.exp, "log": math.log, "Abs": abs,
+         "arctan": math.atan, "arcsin": lambda t: math.asin(max(-1.0, min(1.0, t)))}
+    return f[a[0]](numeric(a[1], x))
+
+
+def subst(e, c):
+    if e.kind == "var": return c
+    return E(e.kind, *(subst(a, c) if isinstance(a, E) else a for a in e.args))
+
+
+class _Timeout:
+    def __init__(self, seconds): self.seconds = seconds
+
+    def __enter__(self):
+        def stop(*_): raise Unsupported("sympy ran out of time")
+        signal.signal(signal.SIGALRM, stop)
+        signal.alarm(self.seconds)
+
+    def __exit__(self, *_): signal.alarm(0)
+
+
+def candidates(s):
+    """antiderivatives to try, simplest source first"""
+    k, c = sp.Wild("k", exclude=[X]), sp.Wild("c", exclude=[X])
+    m = s.match(c * X / (1 + sp.sin(X)))
+    if m: yield m[c] * (-X * sp.cos(X) / (1 + sp.sin(X)) + sp.log(1 + sp.sin(X)))
+    if s.is_rational_function(X) and not s.is_polynomial(X):
+        q = sp.cancel((1 + X ** 2) / s)
+        if q.is_polynomial(X) and sp.degree(q, X) == 4:
+            _, c3, c2, c1, c0 = (q / sp.LC(q, X)).as_poly(X).all_coeffs()
+            if (c3, c1, c0) == (0, 0, 1) and c2 > -2:
+                w = sp.sqrt(c2 + 2)
+                yield sp.atan((X - 1 / X) / w) / w / sp.LC(q, X)
+    A, B = sp.Wild("A", exclude=[X]), sp.Wild("B", exclude=[X])
+    m = (1 / s).match(A * sp.cos(X) ** 2 + B * sp.sin(X) ** 2)
+    if m and m[A].is_positive and m[B].is_positive: yield sp.atan(sp.sqrt(m[B] / m[A]) * sp.tan(X)) / sp.sqrt(m[A] * m[B])
+    ratio = sp.cancel(s * (1 + X ** 4) / (1 + X ** 2))
+    if ratio.is_number: yield ratio * sp.sqrt(2) / 2 * (sp.atan(sp.sqrt(2) * X - 1) + sp.atan(sp.sqrt(2) * X + 1))
+    m = s.match(c * X * sp.sin(X) / (1 + sp.sin(X)))
+    if m: yield m[c] * (X ** 2 / 2 + X * sp.cos(X) / (1 + sp.sin(X)) - sp.log(1 + sp.sin(X)))
+    m = s.match(c / (1 + sp.sin(X)))
+    if m: yield -m[c] * sp.cos(X) / (1 + sp.sin(X))
+    m = s.match(c / (X * sp.sqrt(X ** 2 - k)))
+    if m and m[k].is_positive: yield m[c] / sp.sqrt(m[k]) * sp.atan(sp.sqrt(X ** 2 - m[k]) / sp.sqrt(m[k]))
+    for g in (s, sp.expand(s), sp.expand_trig(sp.expand(s))):
+        try:
+            with _Timeout(40): F = sp.integrate(g, X)
+        except (Unsupported, TypeError, ValueError, NotImplementedError): continue
+        F = F.replace(sp.floor, lambda *_: sp.Integer(0))
+        F = F.replace(lambda t: t.is_Pow and t.is_number and t.exp.is_Rational and t.exp.q == 2, lambda t: sp.radsimp(sp.sqrtdenest(t)))
+        if F.has(sp.Piecewise): F = sp.piecewise_fold(F).args[-1][0] if sp.piecewise_fold(F).is_Piecewise else F
+        if not F.has(sp.Integral, sp.Piecewise, sp.I, sp.RootSum): yield F
+    # forms that sympy returns only with complex numbers or not at all
+    m = s.match(c * X ** 2 * sp.sqrt(k - X ** 2))
+    if m: yield m[c] * (X * (2 * X ** 2 - m[k]) * sp.sqrt(m[k] - X ** 2) / 8 + m[k] ** 2 * sp.asin(X / sp.sqrt(m[k])) / 8)
+    m = s.match(c / (sp.exp(X) + sp.exp(-X)))
+    if m: yield m[c] * sp.atan(sp.exp(X))
+
+
+def antiderivative(f, lo, hi):
+    """An elementary antiderivative that is smooth on the interval; Lean checks it."""
+    s = to_sympy(f)
+    a, b = sorted((lo, hi))
+    pts = [a + (b - a) * t for t in (0.13, 0.37, 0.61, 0.83)]
+    last = "no elementary antiderivative found"
+    for F in candidates(s):
+        F = sp.expand_mul(F) if not F.has(sp.tan) else F
+        try:
+            if sp.count_ops(F) > 120:
+                last = "the antiderivative is too long"
+                continue
+            e = from_sympy(F)
+            h = 1e-5 * max(1.0, b - a)
+            if any(abs((numeric(e, p + h) - numeric(e, p - h)) / (2 * h) - numeric(f, p)) > 1e-4 * (1 + abs(numeric(f, p))) for p in pts):
+                last = "the antiderivative is not valid on the interval"
+                continue
+            if max(abs(numeric(e, a)), abs(numeric(e, b))) > 1e8: raise ValueError
+            return signed(e, (a + b) / 2, keep_log=True)
+        except (ValueError, ZeroDivisionError, OverflowError, TypeError):
+            last = "the antiderivative is not defined on the interval"
+        except Unsupported as exc: last = str(exc)
+    raise Unsupported(last)
+
+
+def quadratic(e):
+    """coefficients of a quadratic polynomial in x with rational coefficients"""
+    try: p = sp.Poly(sp.expand(to_sympy(e)), X)
+    except (sp.PolynomialError, Unsupported): return None
+    if p.degree() != 2 or any(c.has(sp.pi, sp.exp, sp.log) for c in p.all_coeffs()): return None
+    return p.all_coeffs()
+
+
+class Interval(Proof):
+    """Conditions are proved for all x of the interval, open or closed."""
+
+    def __init__(self, lo, hi, a, b, facts):
+        super().__init__()
+        self.lo, self.hi, self.a, self.b, self.facts = lo, hi, a, b, facts   # texts, floats
+        self.closed = False
+        self.used = set()
+        self.squares = {}      # U -> W with U = W² and W > 0
+
+    def use(self, e):
+        name, how, on_closed = self.hyps[e]
+        self.used.add(name)
+        if self.closed and not on_closed: raise Unsupported("a condition fails at an end point: " + lean(e))
+        at = "hx" if self.closed or not on_closed else "(Set.Ioo_subset_Icc_self hx)"
+        return f"({name} x {at})", how
+
+    def need(self, e, how):
+        if not has_var(e) or positive(e) or e in self.hyps: return
+        n = 60
+        vals = [numeric(e, self.a + (self.b - self.a) * i / n) for i in range(n + 1)]
+        inner = vals[1:-1]
+        if min(inner) > 0: sign = "pos"
+        elif max(inner) < 0 and how == "ne": sign = "neg"
+        else: raise Unsupported("condition fails on the interval: " + lean(e))
+        ends = min(abs(vals[0]), abs(vals[-1])) > 1e-9
+        self.hyps[e] = [f"H{len(self.hyps)}", sign, ends]
+        self.order.append(e)
+
+    def sign(self, e):
+        """1 or -1 when e has a constant sign inside the interval, else 0"""
+        v = [numeric(e, self.a + (self.b - self.a) * i / 60) for i in range(1, 60)]
+        return 1 if min(v) > 0 else -1 if max(v) < 0 else 0
+
+    def nonneg(self, e):
+        """a proof of 0 ≤ e from the shape of e, or None"""
+        if positive(e) or (e.kind == "pow" and e.args[1].denominator == 1 and e.args[1] % 2 == 0): return f"(by positivity : (0:ℝ) ≤ {lean(e)})"
+        if e.kind == "mul":
+            a, b = map(self.nonneg, e.args)
+            return f"(mul_nonneg {a} {b})" if a and b else None
+        if e.kind == "pow" and e.args[1] < 0 and self.sign(e.args[0]) > 0: return f"{self.pos(e)}.le"
+        try: linear = sp.Poly(to_sympy(e), X).degree() <= 1
+        except (sp.PolynomialError, Unsupported): linear = False
+        if linear and min(numeric(e, self.a), numeric(e, self.b)) > -1e-12: return f"(by linarith [hx.1, hx.2] : (0:ℝ) ≤ {lean(e)})"
+        return None
+
+    def pos(self, e):
+        if e.kind == "fun" and e.args[0] == "Abs" and has_var(e): return f"(abs_pos.2 {self.ne(e.args[1])})"
+        if not has_var(e): return f"(by cnum : (0:ℝ) < {lean(e)})"
+        if positive(e): return f"(by positivity : (0:ℝ) < {lean(e)})"
+        if e.kind == "mul":
+            s = [self.sign(t) for t in e.args]
+            if s == [1, 1]: return f"(mul_pos {self.pos(e.args[0])} {self.pos(e.args[1])})"
+            if s == [-1, -1]: return f"(mul_pos_of_neg_of_neg {self.neg(e.args[0])} {self.neg(e.args[1])})"
+        if e.kind == "pow" and e.args[1] == -1 and self.sign(e.args[0]) > 0: return f"(inv_pos.2 {self.pos(e.args[0])})"
+        if e.kind == "add" and "⁻¹" in lean(e):
+            for i in sorted((0, 1), key=lambda i: has_var(e.args[i])):
+                if self.sign(e.args[i]) > 0:
+                    b = self.nonneg(e.args[1 - i])
+                    if b and i == 0: return f"(add_pos_of_pos_of_nonneg {self.pos(e.args[0])} {b})"
+                    if b: return f"(add_pos_of_nonneg_of_pos {b} {self.pos(e.args[1])})"
+        if e.kind == "pow" and e.args[1] == Fr(1, 2): return f"(Real.sqrt_pos.2 {self.pos(e.args[0])})"
+        if e.kind == "pow" and e.args[1] == Fr(-1, 2): return f"(inv_pos.2 (Real.sqrt_pos.2 {self.pos(e.args[0])}))"
+        if e not in self.hyps: self.need(e, "pos")
+        t, how = self.use(e)
+        if how != "pos": raise Unsupported("positivity of " + lean(e))
+        return t
+
+    def neg(self, e):
+        if not has_var(e): return f"(by cnum : {lean(e)} < 0)"
+        if e.kind == "mul":
+            s = [self.sign(t) for t in e.args]
+            if s == [1, -1]: return f"(mul_neg_of_pos_of_neg {self.pos(e.args[0])} {self.neg(e.args[1])})"
+            if s == [-1, 1]: return f"(mul_neg_of_neg_of_pos {self.neg(e.args[0])} {self.pos(e.args[1])})"
+        if e not in self.hyps: self.need(e, "ne")
+        t, how = self.use(e)
+        if how != "neg": raise Unsupported("sign of " + lean(e))
+        return t
+
+    def ne(self, e):
+        if e.kind == "pow" and e.args[1] == Fr(1, 2): return f"(Real.sqrt_pos.2 {self.pos(e.args[0])}).ne'"
+        if e.kind == "fun" and e.args[0] == "Abs" and has_var(e): return f"(abs_ne_zero.2 {self.ne(e.args[1])})"
+        if positive(e): return f"(by positivity : {lean(e)} ≠ 0)"
+        if not has_var(e): return "(ne_of_gt (by cnum))" if numeric(e) > 0 else "(ne_of_lt (by cnum))"
+        s = self.sign(e)
+        if not s: raise Unsupported("condition fails on the interval: " + lean(e))
+        return self.pos(e) + ".ne'" if s > 0 else self.neg(e) + ".ne"
+
+    def cont(self, e):
+        k, a = e.kind, e.args
+        if not has_var(e): return "continuousOn_const"
+        if k == "var": return "continuous_id'.continuousOn"
+        if k in ("add", "mul"): return f"(c_{k} {self.cont(a[0])} {self.cont(a[1])})"
+        if k == "apow": return f"(c_rpow {lean_num(a[0])} (by norm_num) {self.cont(a[1])})"
+        if k == "pow":
+            b, q = a
+            t, node = self.cont(b), b
+            if q.denominator == 2: t, node = f"(c_sqrt {t})", E("pow", b, Fr(1, 2))
+            if q < 0: t = f"(c_inv {t} (fun x hx => {self.ne(node)}))"
+            n = abs(q.numerator)
+            return t if n == 1 else f"(c_pow {t} {n})"
+        if k == "fun":
+            name, u = a
+            if name == "log" and u.kind == "fun" and u.args[0] == "Abs":
+                return f"(c_logabs {self.cont(u.args[1])} (fun x hx => {self.ne(u.args[1])}))"
+            t = self.cont(u)
+            if name == "log": return f"(c_log {t} (fun x hx => {self.ne(u)}))"
+            if name == "tan": return f"(c_tan {t} (fun x hx => {self.ne(E('fun', 'cos', u))}))"
+            return f"(c_{name.lower()} {t})"
+        raise Unsupported(k)
+
+    def diff(self, e):
+        if e.kind == "fun" and e.args[0] == "arcsin" and has_var(e):
+            u = e.args[1]
+            inner = num(1) + num(-1) * E("pow", u, Fr(2))
+            self.need(inner, "pos")
+            d, p = Proof.diff(self, u)
+            return E("pow", inner, Fr(-1, 2)) * d, f"(d_arcsin' {p} {self.pos(inner)})"
+        return Proof.diff(self, e)
+
+    def lines(self):
+        """The proofs of the conditions."""
+        out = []
+        for e in self.order:
+            name, sign, closed = self.hyps[e]
+            if name not in self.used: continue
+            set_ = "Icc" if closed else "Ioo"
+            goal = f"0 < {lean(e)}" if sign == "pos" else f"{lean(e)} < 0"
+            out.append(f"have {name} : ∀ x ∈ Set.{set_} ({self.lo}) ({self.hi}), {goal} := by")
+            out.append("  rintro x ⟨h1, h2⟩")
+            hints = ["h1", "h2"]
+            first = []
+            if self.a >= 0:
+                strict = self.a > 0 or not closed
+                out.append(f"  have x0 : 0 {'<' if strict else '≤'} x := by {'linarith' if self.a == 0 else 'first | linarith | exact lt_of_lt_of_le (by cnum) h1 | exact lt_trans (by cnum) h1'}")
+                hints.append("x0")
+            q = quadratic(e)
+            if q:
+                a_, b_, c_ = q
+                if a_ > 0: first.append(f"sq_nonneg (x + {lean(from_sympy(sp.nsimplify(b_ / (2 * a_))))})")
+                first += [f"Real.sq_sqrt (show (0:ℝ) ≤ {n} by norm_num)" for n in (2, 3, 5) if any(c.has(sp.sqrt(n)) for c in q)]
+                first.append("mul_nonneg (sub_nonneg.2 h1) (sub_nonneg.2 h2)" if closed else "mul_pos (sub_pos.2 h1) (sub_pos.2 h2)")
+            for i, (kind, u) in enumerate(self.parts(e)):
+                t, vals = lean(u), [numeric(u, self.a + (self.b - self.a) * j / 60) for j in range(61)]
+                if not closed: vals = vals[1:-1]
+                if kind == "exp":
+                    hints.append(f"Real.exp_pos ({t})")
+                    up = numeric(u, self.b) > numeric(u, self.a)
+                    for end, (q, h) in enumerate((("lo", "h1"), ("hi", "h2"))):
+                        c = self.facts["loE" if q == "lo" else "hiE"]
+                        val = E("fun", "exp", subst(u, c))
+                        left, right = (lean(subst(u, c)), t) if (q == "lo") == up else (t, lean(subst(u, c)))
+                        try: name2 = self.facts["value"](val)
+                        except Unsupported: continue
+                        rel = "≤" if closed else "<"
+                        lem = "Real.exp_le_exp" if closed else "Real.exp_lt_exp"
+                        out.append(f"  have m{i}{end} : Real.exp ({left}) {rel} Real.exp ({right}) := {lem}.2 (by linarith)")
+                        if name2: out.append(f"  rw [{name2}] at m{i}{end}")
+                        hints.append(f"m{i}{end}")
+                elif kind == "sqrt":
+                    hints.append(f"Real.sqrt_nonneg ({t})")
+                    if u.kind and min(numeric(u, self.a + (self.b - self.a) * j / 60) for j in range(61)) > -1e-12:
+                        out.append(f"  have r{i} : √({t}) ^ 2 = {t} := Real.sq_sqrt (by first | positivity | nlinarith [h1, h2])")
+                        hints.append(f"r{i}")
+                else:
+                    lo, hi = min(vals), max(vals)
+                    eps = 1e-9
+                    # values at the end points, where sin, cos or tan is monotone
+                    for f, m0, m1 in (("sin", -0.5, 0.5), ("cos", 0, 1), ("tan", -0.5, 0.5)):
+                        if f != "tan" and kind == "tan" or f == "tan" and kind != "tan": continue
+                        if lo < m0 * math.pi - eps or hi > m1 * math.pi + eps: continue
+                        for end, h_ in (("loE", "h1"), ("hiE", "h2")):
+                            w = subst(u, self.facts[end])
+                            if f == "tan" and abs(numeric(w)) > math.pi / 2 - eps: continue
+                            try: nm = self.facts["value"](E("fun", f, w))
+                            except Unsupported: continue
+                            W = lean(w)
+                            le = numeric(w) < (lo + hi) / 2
+                            p_, q_ = (W, t) if le else (t, W)
+                            if f == "sin": pr = f"Real.sin_le_sin_of_le_of_le_pi_div_two (x := {p_}) (y := {q_}) ({TAC}) ({TAC}) ({TAC})"
+                            elif f == "cos": pr = f"Real.cos_le_cos_of_nonneg_of_le_pi (x := {p_}) (y := {q_}) ({TAC}) ({TAC}) ({TAC})"
+                            else: pr = f"Real.strictMonoOn_tan.monotoneOn (a := {p_}) (b := {q_}) ⟨{TAC}, {TAC}⟩ ⟨{TAC}, {TAC}⟩ ({TAC})"
+                            nm2 = f"v{i}{f}{end}"
+                            out.append(f"  have {nm2} := {pr}")
+                            if nm: out.append(f"  rw [{nm}] at {nm2}")
+                            hints.append(nm2)
+                    tac = "by linarith [Real.pi_pos]"
+                    if lo >= -eps and hi <= math.pi + eps:
+                        strict = lo > eps and hi < math.pi - eps
+                        out.append(f"  have s{i} : 0 {'<' if strict else '≤'} Real.sin ({t}) := " + (f"Real.sin_pos_of_pos_of_lt_pi ({tac}) ({tac})" if strict else f"Real.sin_nonneg_of_nonneg_of_le_pi ({tac}) ({tac})"))
+                        hints.append(f"s{i}")
+                    if lo >= -math.pi / 2 - eps and hi <= math.pi / 2 + eps:
+                        strict = lo > -math.pi / 2 + eps and hi < math.pi / 2 - eps
+                        out.append(f"  have c{i} : 0 {'<' if strict else '≤'} Real.cos ({t}) := " + (f"Real.cos_pos_of_mem_Ioo ⟨{tac}, {tac}⟩" if strict else f"Real.cos_nonneg_of_mem_Icc ⟨{tac}, {tac}⟩"))
+                        hints.append(f"c{i}")
+                        if strict and lo >= -eps and kind == "tan":
+                            out.append(f"  have t{i} : 0 ≤ Real.tan ({t}) := Real.tan_nonneg_of_nonneg_of_le_pi_div_two ({tac}) ({tac})")
+                            hints.append(f"t{i}")
+                    if lo >= math.pi - eps and hi <= 2 * math.pi + eps:
+                        out.append(f"  have s{i} : Real.sin ({t}) {'<' if lo > math.pi + eps and hi < 2 * math.pi - eps else '≤'} 0 := by")
+                        lem = "Real.sin_pos_of_pos_of_lt_pi" if lo > math.pi + eps and hi < 2 * math.pi - eps else "Real.sin_nonneg_of_nonneg_of_le_pi"
+                        out.append(f"    have h := {lem} (x := {t} - Real.pi) ({tac}) ({tac}); rw [Real.sin_sub_pi] at h; linarith")
+                        hints.append(f"s{i}")
+                    if lo >= -math.pi - eps and hi <= eps:
+                        st = lo > -math.pi + eps and hi < -eps
+                        out.append(f"  have s{i} : Real.sin ({t}) {'<' if st else '≤'} 0 := {'Real.sin_neg_of_neg_of_neg_pi_lt' if st else 'Real.sin_nonpos_of_nonnpos_of_neg_pi_le'} ({tac}) ({tac})")
+                        hints.append(f"s{i}")
+                    if lo >= math.pi / 2 - eps and hi <= 3 * math.pi / 2 + eps:
+                        st = lo > math.pi / 2 + eps and hi < 3 * math.pi / 2 - eps
+                        out.append(f"  have c{i} : Real.cos ({t}) {'<' if st else '≤'} 0 := {'Real.cos_neg_of_pi_div_two_lt_of_lt' if st else 'Real.cos_nonpos_of_pi_div_two_le_of_le'} ({tac}) ({tac})")
+                        hints.append(f"c{i}")
+                    if lo >= 3 * math.pi / 2 - eps and hi <= 5 * math.pi / 2 + eps and not closed:
+                        out.append(f"  have c{i} : 0 < Real.cos ({t}) := by")
+                        out.append(f"    have h := Real.cos_pos_of_mem_Ioo (x := {t} - 2 * Real.pi) ⟨{tac}, {tac}⟩; rwa [Real.cos_sub_two_pi] at h")
+                        hints.append(f"c{i}")
+                    if not closed or lo > eps:
+                        for lem, l_, h_ in (("sin_pos_int", 0, 1), ("sin_neg_int", -1, 0), ("cos_pos_int", -0.5, 0.5), ("cos_neg_int", 0.5, 1.5)):
+                            k = round((lo + hi - (l_ + h_) * math.pi) / (4 * math.pi))
+                            m = eps if closed else -eps
+                            if k and lo > (2 * k + l_) * math.pi + m and hi < (2 * k + h_) * math.pi - m:
+                                hints.append(f"{lem} {k} (t := {t}) (by push_cast; linarith [Real.pi_pos]) (by push_cast; linarith [Real.pi_pos])")
+                    for lem, l_, h_ in (("sin_lt_cos", -3, 1), ("cos_lt_sin", 1, 5), ("sin_add_cos_pos", -1, 3), ("sin_add_cos_neg", 3, 7)):
+                        m = eps if closed else -eps
+                        if lo > l_ * math.pi / 4 + m and hi < h_ * math.pi / 4 - m:
+                            hints.append(f"{lem} (t := {t}) ({tac}) ({tac})")
+                    hints += [f"Real.sin_sq_add_cos_sq ({t})", f"Real.sin_le_one ({t})", f"Real.neg_one_le_sin ({t})", f"Real.cos_le_one ({t})", f"Real.neg_one_le_cos ({t})"]
+            h = ", ".join(hints)
+            consts = "Real.pi_gt_d2, Real.pi_lt_d2, b2.1, b2.2, b3.1, b3.2, b5.1, b5.2, Real.exp_one_gt_d9"
+            sq = "sq_nonneg x, sq_nonneg (x - 1), sq_nonneg (x + 1)"
+            pre = f"nlinarith [{', '.join(first)}] | " if first else ""
+            out.append(f"  first | positivity | linarith [{h}, {consts}] | {pre} nlinarith [{h}] | nlinarith [{h}, {sq}, {consts}]")
+        return out
+
+    def parts(self, e):
+        found = {}
+
+        def walk(n):
+            if n.kind == "fun" and has_var(n) and n.args[0] in ("sin", "cos", "tan", "exp"):
+                k = n.args[0] if n.args[0] in ("exp", "tan") else "trig"
+                found.setdefault((k, n.args[1]))
+            if n.kind == "pow" and n.args[1].denominator == 2 and has_var(n): found.setdefault(("sqrt", n.args[0]))
+            for b in n.args:
+                if isinstance(b, E): walk(b)
+        walk(e)
+        return list(found)
+
+
+class Const(Algebra):
+    """Exact values of constants: every sin(kπ/12), log, √, arctan … gets a lemma line."""
+
+    def __init__(self):
+        super().__init__(self)
+        self.prefix, self.val, self.done = "k", {}, {}
+
+    # used as the "proof" object of Algebra
+    def ne(self, e): return "(ne_of_gt (by cnum))" if numeric(e) > 0 else "(ne_of_lt (by cnum))"
+    def pos(self, e): return "(by cnum)"
+
+    def catom(self, text, v):
+        s = self.atom(text)
+        self.val[s] = v
+        return s
+
+    def value_of(self, p):
+        p = sp.sympify(p)
+        return float(p.subs({s: self.val[s] for s in p.free_symbols}))
+
+    def sign(self, p): return "(ne_of_gt (by cnum))" if self.value_of(p) > 0 else "(ne_of_lt (by cnum))"
+
+    def tidy(self, p):
+        p = self.canon(p)
+        for s, u, _ in self.roots:
+            if s in p.free_symbols:
+                p = sp.expand(sum(c * u ** (m // 2) * s ** (m % 2) for (m,), c in sp.Poly(p, s).terms()))
+        return p
+
+    def back(self, p):
+        """polynomial in √p → sympy number, or None"""
+        rep = {}
+        for s in p.free_symbols:
+            m = re.fullmatch(r"√\(\((\d+):ℝ\)\)", self.text[s])
+            if not m: return None
+            rep[s] = sp.sqrt(int(m[1]))
+        return sp.expand(p.subs(rep))
+
+    def eq(self, e):
+        """(value, name of the lemma lean(e) = show(value))"""
+        if e not in self.done:
+            raw = self.raw(e)
+            p = self.tidy(raw)
+            self.done[e] = (p, self.lemma(f"{lean(e)} = {self.show(p)}", [self.certificate(raw, p)]))
+        return self.done[e]
+
+    def fact(self, e):
+        """canonical value of a function application"""
+        return self.tidy(self.raw(e))
+
+    def raw(self, e):
+        if e.kind == "int": return self.integrals[e]
+        if e.kind == "pi": return self.catom("Real.pi", math.pi)
+        if e.kind == "pow":
+            b, q = e.args
+            node = E("pow", b, Fr(1, 2)) if q.denominator == 2 else b
+            n = q.numerator
+            if n < 0: return self.inverse(node) ** (-n)
+            if q.denominator == 2 and q != Fr(1, 2): return self.raw(node) ** n
+        if e.kind == "fun" or (e.kind == "pow" and e.args[1] == Fr(1, 2)):
+            t = lean(e)
+            if t in self.atoms: return self.atoms[t]
+            p, body = self.apply(e)
+            s = self.atom(t)
+            if body is None or p == s:
+                self.val[s] = numeric(e)
+                return s
+            return self.equal(s, p, body)
+        return super().raw(e)
+
+    def inverse(self, node):
+        t = f"({lean(node)})⁻¹"
+        if t in self.atoms: return self.atoms[t]
+        v, n = self.eq(node)
+        if v == 0: raise Unsupported("division by zero")
+        b = self.back(v)
+        if b is not None:
+            w = self.surd(1 / b)
+            return self.equal(self.atom(t), w, [f"rw [{n}]", f"exact inv_eq_of_mul_eq_one_right (by {self.certificate(v * w, sp.Integer(1))})"])
+        text = self.show(v)
+        c = f"({text})⁻¹"
+        new = c not in self.atoms
+        i = self.catom(c, 1 / self.value_of(v))
+        if new: self.inv.append((v, i, f"mul_inv_cancel₀ ({self.sign(v)} : {text} ≠ 0)", text))
+        return i if c == t else self.equal(self.atom(t), i, [f"rw [{n}]"])
+
+    def rational_log(self, q):
+        """(polynomial, lemma name or None) of log q"""
+        q = Fr(q)
+        key = ("log", q)
+        if key in self.done: return self.done[key]
+        f = sp.factorint(q.numerator) if q.denominator == 1 else None
+        t = f"Real.log {lean_num(q)}"
+        if q == 1: r = (sp.Integer(0), self.lemma(f"{t} = 0", ["exact Real.log_one"]))
+        elif f and len(f) == 1 and list(f.values()) == [1]: r = (self.catom(f"Real.log ({lean_num(q)})", math.log(q)), None)
+        elif q.denominator != 1:
+            (a, na), (b, nb) = self.rational_log(q.numerator), self.rational_log(q.denominator)
+            p = sp.expand(a - b)
+            rw = "".join(f", {n}" for n in dict.fromkeys((na, nb)) if n)
+            r = (p, self.lemma(f"{t} = {self.show(p)}", [f"rw [log_div_val (a := {lean_num(q.numerator)}) (b := {lean_num(q.denominator)}) (by norm_num) (by norm_num) (by norm_num){rw}]", DONE]))
+        else:
+            pr, k = next(iter(f.items()))
+            rest = q.numerator // pr ** k
+            (a, _), (b, nb) = self.rational_log(pr), self.rational_log(rest)
+            p = sp.expand(k * a + b)
+            r = (p, self.lemma(f"{t} = {self.show(p)}", [f"rw [log_step (p := {lean_num(pr)}) (r := {lean_num(rest)}) {k} (by norm_num) (by norm_num) (by norm_num){', ' + nb if nb else ''}]", "push_cast", DONE]))
+        self.done[key] = r
+        return r
+
+    def apply(self, e):
+        """(value, tactic lines for lean(e) = value)"""
+        if e.kind == "pow": return self.sqrt(e.args[0])
+        name, u = e.args
+        if name == "log" and u.kind == "fun" and u.args[0] == "Abs":
+            w = u.args[1]
+            if numeric(w) < 0: w = E("mul", num(-1), w)
+            v = self.raw(E("fun", "log", w))
+            c = self.tidy(v)
+            step = "rw [Real.log_abs]" if w is u.args[1] else f"rw [Real.log_abs, ← Real.log_neg_eq_log, show -({lean(u.args[1])}) = {lean(w)} by ring]"
+            return c, [step, f"first | done | ({self.certificate(v, c)})"]
+        if name == "log" and "Real.exp" in lean(u) and u.kind == "mul" and numeric(u.args[0]) > 0:
+            v = sum(self.raw(E("fun", "log", t)) for t in u.args)
+            return self.tidy(v), [f"rw [Real.log_mul {self.ne(u.args[0])} {self.ne(u.args[1])}]", self.certificate(v, self.tidy(v))]
+        if name == "log" and "Real.exp" in lean(u) and u.kind == "pow" and u.args[1] == -1:
+            v = -self.raw(E("fun", "log", u.args[0]))
+            return self.tidy(v), ["rw [Real.log_inv]", self.certificate(v, self.tidy(v))]
+        if name == "log" and u.kind == "fun" and u.args[0] == "exp":
+            p, n = self.eq(u.args[1])
+            return p, [f"rw [Real.log_exp, {n}]"]
+        if name == "tan":
+            s, c = (self.raw(E("fun", f, u)) for f in ("sin", "cos"))
+            sv, cv = self.back(self.tidy(s)), self.back(self.tidy(c))
+            if sv is None or cv is None: raise Unsupported("tan of a constant")
+            v = self.surd(sp.radsimp(sv / cv))
+            return v, [f"rw [Real.tan_eq_sin_div_cos, div_eq_iff {self.ne_by(c)}]", self.certificate(s, v * c)]
+        p, n = self.eq(u)
+        if name in ("sin", "cos"): return self.special(name, p, n)
+        if name == "exp": return self.exp(p, n)
+        if name == "Abs":
+            up = self.value_of(p) >= 0
+            return (p if up else sp.expand(-p)), [f"rw [{n}, abs_of_{'nonneg' if up else 'nonpos'} (by cnum)]", DONE]
+        if name == "log": return self.log(p, n)
+        if name in ("arctan", "arcsin"):
+            v = self.value_of(p)
+            k = (math.atan(v) if name == "arctan" else math.asin(max(-1, min(1, v)))) * 12 / math.pi
+            if abs(k - round(k)) > 1e-9 and name == "arctan" and abs(2 * k - round(2 * k)) < 1e-9 and v > 0:
+                pi = self.catom("Real.pi", math.pi)
+                r = sp.Rational(round(2 * k), 24) * pi
+                b = self.back(p)
+                if b is None: raise Unsupported(f"arctan of {lean(u)}")
+
+                def known(q):
+                    e = E("fun", "arctan", from_sympy(self.back(q)))
+                    return self.lemma(f"Real.arctan {self.show(q)} = {self.show(self.fact(e))}", [f"have h := {self.lemma(f'{lean(e.args[1])} = {self.show(q)}', [self.certificate(self.raw(e.args[1]), q)])}", "rw [← h]", self.certificate(self.raw(e), self.fact(e))])
+                if v > 1:
+                    q = self.surd(1 / b)
+                    return r, [f"rw [{n}, arctan_compl (t := {self.show(p)}) (s := {self.show(q)}) (by cnum) (by {self.certificate(p * q, sp.Integer(1))}) {known(q)}]", DONE]
+                q = self.surd(sp.radsimp(2 * b / (1 - b ** 2)))
+                return r, [f"rw [{n}]", f"exact arctan_half (t := {self.show(p)}) (u := {self.show(q)}) (by cnum) (by cnum) (by {self.certificate(q * (1 - p ** 2), 2 * p)}) (by rw [{known(q)}]; ring)"]
+            if abs(k - round(k)) > 1e-9: raise Unsupported(f"{name} of {lean(u)}")
+            k = round(k)
+            r = sp.Rational(k, 12) * self.catom("Real.pi", math.pi)
+            th = num(Fr(k, 12)) * E("pi")
+            s, c = self.raw(E("fun", "sin", th)), self.raw(E("fun", "cos", th))
+            b = "(by linarith [Real.pi_pos]) (by linarith [Real.pi_pos])"
+            if name == "arctan":
+                return r, [f"rw [{n}]", f"have h := arctan_val (t := {self.show(p)}) (θ := {lean(th)}) {b} rfl rfl {self.ne_by(c)} (by {self.certificate(p * c, s)})", "rw [h]", DONE]
+            return r, [f"rw [{n}]", f"have h := arcsin_val (t := {self.show(p)}) (θ := {lean(th)}) {b} (by {self.certificate(s, p)})", "rw [h]", DONE]
+        raise Unsupported(f"{name} of a constant")
+
+    def ne_by(self, raw):
+        """raw symbol ≠ 0 through its value"""
+        if raw not in self.equals: return self.sign(raw)
+        v, name = self.equals[raw]
+        return f"(by rw [{name}]; exact {self.sign(v)})"
+
+    def sqrt(self, b):
+        p, n = self.eq(b)
+        v = self.back(p)
+        if v is None:
+            # a perfect square such as π²/4 or e²
+            c, fs = sp.factor_list(p)
+            if all(m % 2 == 0 for _, m in fs) and sp.sqrt(c).is_Rational:
+                r = sp.expand(sp.sqrt(c) * sp.prod(g ** (m // 2) for g, m in fs))
+                if self.value_of(r) < 0: r = -r
+                return r, [f"rw [{n}]", "refine sqrt_sq_val (by cnum) ?_", self.certificate(p, r ** 2)]
+            t = f"√({self.show(p)})"
+            new = t not in self.atoms
+            s = self.catom(t, math.sqrt(self.value_of(p)))
+            if new: self.roots.append((s, p, "Real.sq_sqrt (by cnum)"))
+            return s, [f"rw [{n}]"]
+        if v == 0: return sp.Integer(0), [f"rw [{n}]; exact Real.sqrt_zero"]
+        if not v.is_Rational:
+            r = self.surd(sp.sqrtdenest(sp.sqrt(v)))
+            if self.value_of(r) < 0: r = -r
+            return r, [f"rw [{n}]", "refine sqrt_sq_val (by cnum) ?_", self.certificate(p, r ** 2)]
+        r = self.surd(sp.sqrt(v))
+        if r.is_Rational: return r, [f"rw [{n}]; exact sqrt_sq_val (by norm_num) (by norm_num)"]
+        c, rest = r.as_coeff_Mul()[0], 1
+        for x in r.free_symbols: rest *= int(re.search(r"\d+", self.text[x])[0])
+        body = [f"rw [{n}]"]
+        if c != 1: body.append(f"rw [sqrt_val (q := {self.show(c)}) (r := {lean_num(rest)}) (by norm_num) (by norm_num)]")
+        for pr in list(sp.factorint(rest))[:-1]:
+            body.append(f"rw [sqrt_mul_val (t := {lean_num(rest)}) (a := {lean_num(pr)}) (b := {lean_num(rest // pr)}) (by norm_num) (by norm_num)]")
+            rest //= pr
+        return r, body + ([DONE] if len(body) > 1 else [])
+
+    def special(self, name, p, n):
+        r = sp.expand(p / self.catom("Real.pi", math.pi))
+        if not r.is_Rational or (12 * r).q != 1:
+            x = self.value_of(p)
+            if x < 0:
+                q = sp.expand(-p)
+                m = self.lemma(f"{self.show(q)} = {self.show(q)}", ["rfl"])
+                v, body = self.special(name, q, m)
+                k = self.lemma(f"Real.{name} {self.show(q)} = {self.show(v)}", body)
+                return (-v if name == "sin" else v), [f"rw [{n}, show ({self.show(p)} : ℝ) = -{self.show(q)} by ring, Real.{name}_neg, {k}]", DONE]
+            t = self.show(p)
+            if t not in self.trig: self.trig[t] = (self.catom(f"Real.sin ({t})", math.sin(x)), self.catom(f"Real.cos ({t})", math.cos(x)))
+            return self.trig[t][0 if name == "sin" else 1], [f"rw [{n}]"]
+        k = int(12 * r)
+        v, total = trig_value(self, k, name)
+        names = TRIG_NAMES
+        return v, [f"rw [{n}, show ({self.show(p)} : ℝ) = {total} by ring]", f"simp only [{names}]", DONE]
+
+    def exp(self, p, n):
+        rest, val, texts, rws = p, sp.Integer(1), [], []
+        for s in sorted(p.free_symbols, key=str):
+            m = re.fullmatch(r"Real\.log \(\((\d+):ℝ\)\)", self.text[s])
+            if not m: continue
+            c, b = p.coeff(s, 1), int(m[1])
+            base = f"({b}:ℝ)"
+            if c.is_Rational and c.q == 1:
+                k = abs(int(c))
+                val *= sp.Rational(b) ** int(c)
+                rws.append(f"exp_log_{'val' if c > 0 else 'neg'} (t := {self.show(c * s)}) (p := {base}) {k} (by norm_num) (by push_cast; ring)")
+            elif c == sp.Rational(1, 2):
+                val *= self.sqrt_atom(b) if sp.isprime(b) else self.surd(sp.sqrt(b))
+                rws.append(f"exp_log_half (t := {self.show(c * s)}) (p := {base}) (by norm_num) (by ring)")
+            elif c.is_Rational and c.q == 2 and c > 0:
+                w = self.surd(sp.sqrt(b))
+                val *= w ** int(c.p)
+                rws.append(f"exp_log_halves (t := {self.show(c * s)}) (p := {base}) {int(c.p)} (by norm_num) (by push_cast; ring)")
+            elif c == -sp.Rational(1, 2):
+                w = self.surd(1 / sp.sqrt(b))
+                val *= w
+                rws.append(f"show Real.exp {self.show(c * s)} = {self.show(w)} by rw [show ({self.show(c * s)} : ℝ) = -(1 / 2 * Real.log {base}) by ring, Real.exp_neg, exp_log_half (p := {base}) (by norm_num) rfl]; exact inv_eq_of_mul_eq_one_right (by {self.certificate(self.surd(sp.sqrt(b)) * w, sp.Integer(1))})")
+            else: raise Unsupported("exp of " + self.show(p))
+            rest = sp.expand(rest - c * s)
+            texts.append(self.show(c * s))
+        if p == 0: return sp.Integer(1), [f"rw [{n}]; exact Real.exp_zero"]
+        if rest != 0:
+            pi = self.catom("Real.pi", math.pi)
+            unit, kind = (pi, "pi") if rest.has(pi) else (sp.Integer(1), "one")
+            c, d = sp.expand(rest / unit), self.den[kind]
+            if not c.is_Rational or (c * d).q != 1: raise Unsupported("exp of " + self.show(p))
+            b = self.show(unit / d)
+            at = self.catom(f"Real.exp ({b})", math.exp((math.pi if kind == "pi" else 1.0) / d))
+            m = int(c * d)
+            if m > 0: v, arg, lem = at ** m, f"(({m}:ℕ):ℝ) * {b}", "exp_mul_nat"
+            else:
+                i = self.exp_inverse(b, at)
+                self.val[i] = 1 / self.val[at]
+                v, arg, lem = i ** (-m), f"-((({-m}:ℕ):ℝ) * {b})", "exp_neg_mul_nat"
+            val *= v
+            texts.append(self.show(rest))
+            if m != 1: rws.append(f"show ({self.show(rest)} : ℝ) = {arg} by push_cast; ring, {lem}")
+        raw = sp.expand(val)
+        val = self.tidy(raw)
+        head = [n] if len(texts) == 1 else [n, f"show ({self.show(p)} : ℝ) = {' + '.join(texts)} by ring"] + ["Real.exp_add"] * (len(texts) - 1)
+        return val, [f"rw [{', '.join(head + rws)}]", "first | done | (norm_num; done) | ring1 | (norm_num; ring1)" + (f" | ({self.certificate(raw, val)})" if raw != val else "")]
+
+    def log_raw(self, c):
+        """symbol of log c for a rational c"""
+        f = Fr(int(c.p), int(c.q))
+        v, name = self.rational_log(f)
+        if name is None: return v
+        s = self.atom(f"Real.log {lean_num(f)}")
+        self.val[s] = math.log(f)
+        self.equals[s] = (v, name)
+        return s
+
+    def log_of(self, p):
+        """raw symbol of log(show p), proved separately"""
+        t = f"Real.log ({self.show(p)})"
+        if t in self.atoms: return self.atoms[t]
+        n = self.lemma(f"{self.show(p)} = {self.show(p)}", ["rfl"])
+        v, body = self.log(p, n)
+        s = self.atom(t)
+        if v == s: return s
+        return self.equal(s, v, body)
+
+    def log(self, p, n):
+        v = self.back(p)
+        if v is not None and v.is_Rational:
+            q, k = self.rational_log(Fr(int(v.p), int(v.q)))
+            return q, [f"rw [{n}{', ' + k if k else ''}]"]
+
+        c, q = p.as_content_primitive() if v is not None else (sp.Integer(1), p)
+        if c != 1:
+            lq = self.rational_log(Fr(int(c.p), int(c.q)))
+            a = self.log_of(q)
+            return self.tidy(lq[0] + a), [f"rw [{n}, show {self.show(p)} = {lean_num(Fr(int(c.p), int(c.q)))} * {self.show(q)} by ring, Real.log_mul (by norm_num) (ne_of_gt (by cnum))]", self.certificate(self.log_raw(c) + a, self.tidy(lq[0] + a))]
+
+        def by_unit(power, fr, w, wlog, k):
+            """log p from p^power = fr·w^k"""
+            lhs, rhs = (p ** power, fr * w ** k) if k >= 0 else (p ** power * w ** (-k), sp.sympify(fr))
+            if self.tidy(lhs - rhs) != 0: return None
+            if sp.sympify(fr).is_Rational: lq = self.rational_log(Fr(int(sp.Rational(fr).p), int(sp.Rational(fr).q)))
+            else: lq = None
+            q = lq[0] if lq else self.log_of(fr)
+            r = self.tidy((q + k * wlog[0]) / power)
+            body = [f"rw [{n}]", f"refine log_val (q := {self.show(fr)}) (w := {self.show(w)}) {power} (by norm_num) (by cnum) (by cnum) (by cnum) {max(k, 0)} {max(-k, 0)} (by {self.certificate(lhs, rhs)}) ?_"]
+            names = [x for x in ((lq[1] if lq else self.equals.get(q, (0, None))[1]), wlog[1]) if x]
+            return r, body + [f"rw [{x}]" for x in names] + ["push_cast", DONE]
+
+        one = self.atoms.get("Real.exp ((1:ℝ))")
+        if v is None and one is not None:
+            i = self.atoms.get("(Real.exp ((1:ℝ)))⁻¹")
+            for k in [*range(-12, 0), *range(1, 13)]:
+                q = p
+                if k < 0 and i is not None and p.has(i) and sp.degree(p, i) == -k:
+                    q = sp.expand(sum(c * one ** (-k - m) for (m,), c in sp.Poly(p, i).terms()))
+                    if i in q.free_symbols: continue
+                elif k > 0 and (i is None or not p.has(i)) and one in p.free_symbols and sp.rem(p, one ** k, one) == 0 and sp.rem(p, one ** (k + 1), one) != 0:
+                    q = sp.expand(sp.cancel(p / one ** k))
+                else: continue
+                c = p * one ** (-k) if k < 0 else p
+                if "log_exp" not in self.done: self.done["log_exp"] = self.lemma("Real.log (Real.exp ((1:ℝ))) = 1", ["exact Real.log_exp 1"])
+                w = self.done["log_exp"]
+                lhs = p * one ** (-k) if k < 0 else p
+                rhs = q if k < 0 else q * one ** k
+                lq = self.rational_log(Fr(int(q.p), int(q.q))) if q.is_Rational else None
+                ql = lq[0] if lq else self.log_of(q)
+                r = self.tidy(ql + k)
+                nm = [x for x in ((lq[1] if lq else self.equals.get(ql, (0, None))[1]), w) if x]
+                del c
+                return r, [f"rw [{n}]", f"refine log_val (q := {self.show(q)}) (w := Real.exp ((1:ℝ))) 1 (by norm_num) (by cnum) (by cnum) (Real.exp_pos _) {max(k, 0)} {max(-k, 0)} (by {self.certificate(lhs, rhs)}) ?_",
+                           *[f"rw [{x}]" for x in nm], "push_cast", DONE]
+        sq = self.tidy(p ** 2)
+        if v is not None and sq.is_Rational: return by_unit(2, sq, sp.Integer(1), (sp.Integer(0), None), 0)
+        if v is not None and len(p.free_symbols) == 1:
+            s = next(iter(p.free_symbols))
+            d = int(re.search(r"\d+", self.text[s])[0])
+            b, a = p.coeff(s, 1), p.coeff(s, 0)
+            if a == 0:
+                return by_unit(2, sp.Rational(b ** 2 * d), sp.Integer(1), (sp.Integer(0), None), 0)
+            if d in UNITS:
+                ua, ub = UNITS[d]
+                w = ua + ub * s
+                if sp.expand(p - w) == 0: return self.catom(f"Real.log ({self.show(w)})", math.log(self.value_of(w))), [f"rw [{n}]"]
+                at = self.catom(f"Real.log ({self.show(w)})", math.log(ua + ub * math.sqrt(d)))
+                for power in (1, 2):
+                    for k in range(-8, 9):
+                        q = self.value_of(p) ** power / (ua + ub * math.sqrt(d)) ** k
+                        fr = Fr(q).limit_denominator(2000)
+                        if fr > 0 and abs(float(fr) - q) < 1e-10 and not (power == 1 and k == 1 and fr == 1):
+                            r = by_unit(power, sp.Rational(fr.numerator, fr.denominator), w, (at, None), k)
+                            if r: return r
+        # an irreducible constant such as log(e + 1): kept, with its argument in normal form
+        return self.catom(f"Real.log ({self.show(p)})", math.log(self.value_of(p))), [f"rw [{n}]"]
+
+
+def parse_any(text, var="x"):
+    names = {**NAMES, "Integral": lambda f, t: E("int", f, t[1], t[2]),
+             "InverseOf": lambda f, t, lo, hi, x: E("inverse", f, lo, hi)}
+    for v in "xtuy": names[v] = E("var", v)
+    names["theta"] = E("var", "theta")
+    return eval(text, {"__builtins__": {}}, names)  # noqa: S307
+
+
+def lean_int(e):
+    if e.kind == "int" and e.args[0].kind == "inverse": return f"(∫ x in ({lean(e.args[1])})..({lean(e.args[2])}), g x)"
+    if e.kind == "int": return f"(∫ x in ({lean(e.args[1])})..({lean(e.args[2])}), {lean(e.args[0])})"
+    if e.kind in ("add", "mul"): return f"({lean_int(e.args[0])} {'+' if e.kind == 'add' else '*'} {lean_int(e.args[1])})"
+    if e.kind == "pow" and any(isinstance(a, E) and has_int(a) for a in e.args):
+        raise Unsupported("power of an integral")
+    if e.kind == "fun" and has_int(e.args[1]): raise Unsupported("function of an integral")
+    return lean(e)
+
+
+def has_int(e): return e.kind == "int" or any(has_int(a) for a in e.args if isinstance(a, E))
+
+
+def has_abs(e):
+    return (e.kind == "fun" and e.args[0] == "Abs" and has_var(e)) or any(has_abs(a) for a in e.args if isinstance(a, E))
+
+
+def signed(e, x, keep_log=False):
+    """|u| replaced by ±u, with the sign it has at x"""
+    if keep_log and e.kind == "fun" and e.args[0] == "log" and e.args[1].kind == "fun" and e.args[1].args[0] == "Abs":
+        return E("fun", "log", E("fun", "Abs", signed(e.args[1].args[1], x, True)))
+    if e.kind == "fun" and e.args[0] == "Abs" and has_var(e):
+        u = signed(e.args[1], x, keep_log)
+        return u if numeric(e.args[1], x) > 0 else E("mul", num(-1), u)
+    return E(e.kind, *(signed(a, x, keep_log) if isinstance(a, E) else a for a in e.args))
+
+
+def breaks(f, lo, hi):
+    """points inside the interval where some |u| changes its form"""
+    a, b, found = numeric(lo), numeric(hi), {}
+
+    def walk(e):
+        if e.kind == "fun" and e.args[0] == "Abs" and has_var(e):
+            vals = [numeric(e.args[1], a + (b - a) * i / 400) for i in range(1, 400)]
+            if min(vals) > 1e-9 or max(vals) < -1e-9: return
+            with _Timeout(20):
+                roots = sp.solveset(to_sympy(e.args[1]), X, sp.Interval(to_sympy(lo), to_sympy(hi)))
+            if not isinstance(roots, sp.FiniteSet): raise Unsupported("zeros of the absolute value")
+            for r in roots:
+                if a + 1e-9 < float(r) < b - 1e-9: found[round(float(r), 9)] = from_sympy(sp.expand_log(r, force=True))
+        for t in e.args:
+            if isinstance(t, E): walk(t)
+    walk(f)
+    return [found[k] for k in sorted(found)]
+
+
+def order_proof(con, small, large):
+    """tactic for small ≤ large"""
+    tries = ["cnum", "exact Real.log_le_log (by norm_num) (by norm_num)", f"(rw [{con.eq(small)[1]}, {con.eq(large)[1]}]; cnum)"]
+    if small.kind == "fun" and small.args[0] == "log" and small.args[1].kind == "num":
+        tries.append("exact (Real.log_le_sub_one_of_pos (by norm_num)).trans (by norm_num)")
+    try:
+        names = [con.equals[s][1] for s in (con.raw(E("fun", "exp", small)), con.raw(E("fun", "exp", large))) if s in con.equals]
+        if names: tries.append(f"exact Real.exp_le_exp.1 (by rw [{', '.join(dict.fromkeys(names))}]; cnum)")
+    except Unsupported: pass
+    return "first | " + " | ".join(tries)
+
+
+def interval(con, small, large):
+    def value(e):
+        s = con.raw(e)
+        return con.equals[s][1] if s in con.equals else None
+    return Interval(lean(small), lean(large), numeric(small), numeric(large), {"loE": small, "hiE": large, "value": value})
+
+
+def perfect_squares(f, lo, hi):
+    """√U in the integrand with U = W²: the pairs U -> W (W may change its sign)"""
+    a, b, found = min(lo, hi), max(lo, hi), {}
+    pts = [a + (b - a) * t for t in (0.11, 0.29, 0.47, 0.68, 0.91)]
+    x = E("var", "x")
+    one = num(1)
+    s, c = E("fun", "sin", x), E("fun", "cos", x)
+    half = num(Fr(1, 2)) * x
+    exps = [E("fun", "exp", num(k) * x) for k in (2, 3, -1, -2, Fr(1, 2), Fr(-1, 2))]
+    ex, em = E("fun", "exp", x), E("fun", "exp", num(-1) * x)
+    basic = [ex, *exps, ex + em, s, c, s * c, s + c, s + num(-1) * c, E("fun", "sin", half), E("fun", "cos", half), E("pow", c, Fr(-1)), E("pow", s, Fr(-1))]
+
+    def walk(e):
+        if e.kind == "pow" and e.args[1].denominator == 2 and has_var(e.args[0]):
+            U = e.args[0]
+            if U in found: return
+            forms = list(basic)
+            try:
+                n, d = sp.fraction(sp.cancel(sp.together(to_sympy(U))))
+                if n.is_number and n < 0: d = sp.expand(-d)
+                if not n.has(X) and d.has(X): forms.append(E("pow", from_sympy(d), Fr(-1, 2)))
+                r = sp.sqrt(sp.factor(sp.cancel(sp.together(to_sympy(U)))))
+                r = r.replace(sp.Abs, lambda t: t)
+                if r.is_rational_function(X): forms.append(from_sympy(sp.expand(r)))
+            except Unsupported: pass
+            for w in forms:
+                try:
+                    q = [numeric(U, p) / numeric(w, p) ** 2 for p in pts]
+                except (ValueError, ZeroDivisionError, OverflowError): continue
+                if any(isinstance(t, complex) for t in q): continue
+                if max(q) - min(q) > 1e-9 * abs(q[0]) or q[0] <= 0: continue
+                k = sp.sqrt(sp.nsimplify(q[0], rational=True, tolerance=1e-10))
+                if abs(float(k) ** 2 - q[0]) > 1e-9 * q[0]: continue
+                found[U] = w if k == 1 else from_sympy(k) * w
+                return
+        for t in e.args:
+            if isinstance(t, E): walk(t)
+    walk(f)
+    return found
+
+
+def replace_roots(e, squares):
+    if e.kind == "pow" and e.args[1].denominator == 2 and e.args[0] in squares:
+        w = E("fun", "Abs", squares[e.args[0]])
+        return w if e.args[1] == Fr(1, 2) else E("pow", w, e.args[1] * 2)
+    return E(e.kind, *(replace_roots(a, squares) if isinstance(a, E) else a for a in e.args))
+
+
+def smooth_block(f, lo, hi, con, name):
+    """`have name : ∫ … = value := by …` with one antiderivative"""
+    a, b = numeric(lo), numeric(hi)
+    rev = a > b
+    small, large = (hi, lo) if rev else (lo, hi)
+    squares = perfect_squares(f, a, b)
+    g = replace_roots(f, squares) if squares else f
+    g = signed(g, (a + b) / 2) if has_abs(g) else g
+    if not rev and has_var(f) and a > 0 and abs(a * b - 1) < 1e-9 and not has_abs(f):
+        try: return king_block(f, lo, hi, con, name)
+        except Unsupported: pass
+    try: F = antiderivative(g, a, b) if has_var(g) else g * E("var", "x")
+    except Unsupported:
+        if rev or has_abs(f): raise
+        return king_block(f, lo, hi, con, name)
+    Fb, Fa = subst(F, hi), subst(F, lo)
+    raw = con.raw(Fb) - con.raw(Fa)
+    p = con.tidy(raw)
+    v = con.show(p)
+    iv = interval(con, small, large)
+    iv.closed = True
+    cF, cf = iv.cont(F), iv.cont(f)
+    iv.closed = False
+    iv.squares = {U: signed(E("fun", "Abs", w), (a + b) / 2) for U, w in squares.items()}
+    d, term = iv.diff(F)
+    eq = equality(iv, d, f)
+    conds = iv.lines()
+    out = [f"have {name} : (∫ x in ({lean(lo)})..({lean(hi)}), {lean(f)}) = {v} := by",
+           f"  have hab : ({lean(small)}) ≤ ({lean(large)}) := by {order_proof(con, small, large)}"]
+    body = [*conds,
+            f"refine {'integral_eq_rev' if rev else 'integral_eq'} (F := fun x : ℝ => {lean(F)}) hab {cF} (fun x hx => ?_) {cf} ?_",
+            f"· have h : HasDerivAt (fun x : ℝ => {lean(F)}) ({lean2(d)}) x := {term}",
+            "  refine h.congr_deriv ?_", *("  " + t for t in eq),
+            f"· show {lean(Fb)} - {lean(Fa)} = {v}", "  " + con.certificate(raw, p)]
+    return out + ["  " + c for c in body], p
+
+
+def factors(e):
+    return factors(e.args[0]) + factors(e.args[1]) if e.kind == "mul" else [e]
+
+
+def product(es):
+    out = None
+    for e in es: out = e if out is None else out * e
+    return out or num(1)
+
+
+def king_block(f, lo, hi, con, name):
+    """f(x) + f(φ(x))·|φ'(x)| = g(x), where φ swaps the end points and g has an antiderivative
+
+    φ(x) = c - x (King property),  1/x  or  c(c-x)/(c+x).
+    """
+    a, b = numeric(lo), numeric(hi)
+    pts = [a + (b - a) * t for t in (0.13, 0.37, 0.61, 0.83)]
+    x = E("var", "x")
+    cs = sp.expand(to_sympy(lo) + to_sympy(hi))
+    c = from_sympy(cs)
+    maps = [("king", num(-1) * x if cs == 0 else c + num(-1) * x, None)]
+    if a > 0 and abs(a * b - 1) < 1e-9: maps.append(("king_inv", E("pow", x, Fr(-1)), E("pow", E("pow", x, Fr(-1)), Fr(2))))
+    if a == 0:
+        d = E("pow", hi + x, Fr(-1))
+        maps.append(("king_mobius", hi * (hi + num(-1) * x) * d, num(2) * E("pow", hi, Fr(2)) * E("pow", d, Fr(2))))
+    fs = factors(f)
+    found = None
+    for lemma, y, jac in maps:
+        other = subst(f, y) if jac is None else subst(f, y) * jac
+        options = []
+        for i, w in enumerate(fs):
+            rest = fs[:i] + fs[i + 1:]
+            options += [(product(rest), None), (product([c] + rest), None)]
+            if w.kind == "fun" and w.args[0] == "log":
+                try: K = [numeric(w.args[1], p) * numeric(w.args[1], numeric(y, p)) for p in pts]
+                except (ValueError, ZeroDivisionError): continue
+                if max(K) - min(K) > 1e-9: continue
+                K = sp.nsimplify(K[0], rational=True, tolerance=1e-10)
+                g = num(0) if K == 1 else product([E("fun", "log", from_sympy(K))] + rest)
+                options.append((g, (w, from_sympy(K))))
+        if jac is None:
+            sc = E("fun", "sin", x) * E("fun", "cos", x)
+            try:
+                v0, v1 = (numeric(f, p) + numeric(other, p) for p in pts[:2])
+                k = Fr((v1 - v0) / (numeric(sc, pts[1]) - numeric(sc, pts[0]))).limit_denominator(60)
+                m = Fr(v0 - float(k) * numeric(sc, pts[0])).limit_denominator(60)
+                options.append((num(m) + num(k) * sc, None))
+            except (ValueError, ZeroDivisionError): pass
+        for g, log_ in options:
+            try: ok = all(abs(numeric(f, p) + numeric(other, p) - numeric(g, p)) < 1e-9 for p in pts)
+            except (ValueError, ZeroDivisionError): ok = False
+            if ok:
+                found = found or (lemma, y, other, g, log_)
+    if not found: raise Unsupported("no elementary antiderivative found")
+    lemma, y, other, g, log_ = found
+    block, p = smooth_block(g, lo, hi, con, name + "g")
+    iv = interval(con, lo, hi)
+    iv.closed = True
+    cf = iv.cont(f)
+
+    def prepare(alg):
+        """log u(φ(x)) = log K - log u(x)"""
+        if not log_: return
+        w, K = log_
+        v = subst(w, y)
+        l1, l2 = alg.raw(w), alg.raw(v)
+        lk = sp.Integer(0) if K == num(1) else alg.raw(E("fun", "log", K))
+        uv = w.args[1] * v.args[1]
+        alg.equal(l2, alg.canon(lk - l1), [
+            f"have t : {lean(w)} + {lean(v)} = Real.log {lean(K)} := by",
+            f"  rw [← Real.log_mul {iv.ne(w.args[1])} {iv.ne(v.args[1])}]", "  congr 1", "  " + alg.certificate(alg.raw(uv), alg.raw(K)),
+            *(["rw [Real.log_one] at t"] if K == num(1) else []), "linarith"])
+    eq = equality(iv, f + other, g, prepare)
+    total = con.tidy(p / 2)
+    out = [f"have {name} : (∫ x in ({lean(lo)})..({lean(hi)}), {lean(f)}) = {con.show(total)} := by"]
+    common = [f"have hab : ({lean(lo)}) ≤ ({lean(hi)}) := by {order_proof(con, lo, hi)}", *iv.lines(),
+              f"have s : ∀ x ∈ Set.Icc ({lean(lo)}) ({lean(hi)}), {lean(f)} + {lean(other)} = {lean(g)} := by",
+              "  intro x hx", *("  " + t for t in eq)]
+    fg = f"(f := fun x : ℝ => {lean(f)}) (g := fun x : ℝ => {lean(g)})"
+    if lemma == "king":
+        use = [f"have e := king {fg} (c := {lean(c)}) hab (by ring) {cf} (fun x hx => by",
+               f"  have r : ({lean(c)}) - x = {lean(y)} := by ring",
+               "  beta_reduce; rw [r]; exact s x hx)" + f" {name}g"]
+    elif lemma == "king_inv":
+        ab = con.certificate(con.raw(lo) * con.raw(hi), sp.Integer(1))
+        use = [f"have e := king_inv {fg} hab (by cnum) (by {ab}) {cf} s {name}g"]
+    else: use = [f"have e := king_mobius {fg} (c := {lean(hi)}) (by cnum) {cf} s {name}g"]
+    return block + out + ["  " + t for t in [*common, *use, "rw [e]", con.certificate(sp.expand(p / 2), total)]], total
+
+
+def integral_block(node, con, name):
+    f, lo, hi = node.args
+    if f.kind == "inverse": return inverse_block(node, con, name)
+    if has_int(f) or has_var(lo) or has_var(hi): raise Unsupported("nested integral")
+    a, b = numeric(lo), numeric(hi)
+    if abs(a - b) < 1e-12: raise Unsupported("empty interval")
+    squares = perfect_squares(f, a, b)
+    g = replace_roots(f, squares)
+    cuts = breaks(g, lo, hi) if has_abs(g) and a < b else []
+    if not cuts: return smooth_block(f, lo, hi, con, name)
+    pts = [lo, *cuts, hi]
+    iv = interval(con, lo, hi)
+    iv.closed = True
+    cf = iv.cont(f)
+    out = [f"have {name}c : ContinuousOn (fun x : ℝ => {lean(f)}) (Set.Icc ({lean(lo)}) ({lean(hi)})) := by",
+           *("  " + t for t in iv.lines()), f"  exact {cf}"]
+    total, have = sp.Integer(0), None
+    for i in range(len(pts) - 1):
+        block, p = smooth_block(f, pts[i], pts[i + 1], con, f"{name}p{i}")
+        out += block
+        if i == 0: total, have = p, f"{name}p0"
+        else:
+            new = con.tidy(total + p)
+            last = name if i == len(pts) - 2 else f"{name}s{i}"
+            o1, o2, o3 = (order_proof(con, s, t) for s, t in ((lo, pts[i]), (pts[i], pts[i + 1]), (pts[i + 1], hi)))
+            out += [f"have {last} : (∫ x in ({lean(lo)})..({lean(pts[i + 1])}), {lean(f)}) = {con.show(new)} := by",
+                    f"  rw [integral_split (by {o1}) (by {o2}) ({name}c.mono (Set.Icc_subset_Icc le_rfl (by {o3}))) {have} {name}p{i}]",
+                    f"  {con.certificate(total + p, new)}"]
+            total, have = new, last
+    return out, total
+
+
+def exact_point(f, value, lo, hi):
+    """t in [lo, hi] with f(t) = value (f increasing)"""
+    a, b = lo, hi
+    for _ in range(200):
+        m = (a + b) / 2
+        if numeric(f, m) < value: a = m
+        else: b = m
+    r = (a + b) / 2
+    for t in [Fr(r).limit_denominator(60)]:
+        if abs(float(t) - r) < 1e-11: return num(t)
+    q = Fr(r / math.pi).limit_denominator(12)
+    if abs(float(q) - r / math.pi) < 1e-11: return num(q) * E("pi")
+    n = round(math.exp(2 * r))
+    if abs(math.log(max(n, 1)) / 2 - r) < 1e-11:
+        q = math.isqrt(n)
+        return E("fun", "log", num(q)) if q * q == n else num(Fr(1, 2)) * E("fun", "log", num(n))
+    raise Unsupported("end point of the inverse function")
+
+
+def inverse_block(node, con, name):
+    """∫ f⁻¹(x) dx by the substitution x = f(t); f⁻¹ is a function g with g(f t) = t"""
+    f, dlo, dhi = node.args[0].args
+    al, be = node.args[1:]
+    p, q = (exact_point(f, numeric(t), numeric(dlo), numeric(dhi)) for t in (al, be))
+    iv = interval(con, p, q)
+    iv.closed = True
+    d, term = iv.diff(f)
+    fp = from_sympy(sp.diff(to_sympy(f), X))
+    eq = equality(iv, d, fp)
+    block, v = smooth_block(E("var", "x") * fp, p, q, con, name + "t")
+    conds = iv.lines()
+    nn = interval(con, p, q)
+    nn.closed = True
+    try: pos, posl = f"{nn.pos(fp)}.le", nn.lines()
+    except Unsupported: pos, posl = None, []
+    if pos is None:
+        if lean(fp) == lean(E("fun", "cos", E("var", "x"))):
+            pos = "(Real.cos_nonneg_of_mem_Icc ⟨by linarith [hx.1, Real.pi_pos], by linarith [hx.2, Real.pi_pos]⟩)"
+        elif "Real.exp" in lean(fp) and numeric(p) == 0:
+            pos = "(by have := Real.exp_le_exp.2 (show (-1:ℝ) * x ≤ x by linarith [hx.1]); linarith)"
+        else: raise Unsupported("sign of the derivative")
+    ends = []
+    for t, u in ((p, al), (q, be)):
+        l, r_ = con.raw(subst(f, t)), con.raw(u)
+        ends.append(f"(by show {lean(subst(f, t))} = {lean(u)}; {con.certificate(l, r_)})")
+    out = [f"have {name} : (∫ x in ({lean(al)})..({lean(be)}), g x) = {con.show(v)} := by",
+           f"  have hab : ({lean(p)}) ≤ ({lean(q)}) := by {order_proof(con, p, q)}",
+           *("  " + t for t in conds), *("  " + t.replace("have H", "have P") for t in posl),
+           f"  refine integral_inverse (f := fun x : ℝ => {lean(f)}) (f' := fun x : ℝ => {lean(fp)}) hab (fun x hx => ?_) (fun x hx => {pos.replace('(H', '(P')}) (fun t ht => hg t ⟨?_, ?_⟩) {ends[0]} {ends[1]} {name}t",
+           f"  · have h : HasDerivAt (fun x : ℝ => {lean(f)}) ({lean2(d)}) x := {term}",
+           "    refine h.congr_deriv ?_", *("    " + t for t in eq),
+           f"  · have := ht.1; have o : ({lean(dlo)}) ≤ ({lean(p)}) := by {order_proof(con, dlo, p)}", "    linarith",
+           f"  · have := ht.2; have o : ({lean(q)}) ≤ ({lean(dhi)}) := by {order_proof(con, q, dhi)}", "    linarith"]
+    return block + out, v
+
+
+def exp_units(exprs):
+    """common denominators of the exponents rπ and r"""
+    den = {"pi": 1, "one": 1}
+
+    def walk(e):
+        if e.kind == "fun" and e.args[0] == "exp" and not has_var(e):
+            try: s = sp.expand(to_sympy(e.args[1]))
+            except Unsupported: s = sp.Integer(0)
+            for t, k in ((s.coeff(sp.pi, 1), "pi"), (s.subs(sp.pi, 0).as_coeff_Add()[0], "one")):
+                if t.is_Rational: den[k] = math.lcm(den[k], int(t.q))
+        for b in e.args:
+            if isinstance(b, E): walk(b)
+    for e in exprs: walk(e)
+    return den
+
+
+def prove_value(name, expr, value):
+    con = Const()
+    con.integrals = {}
+    nodes = []
+
+    def walk(e):
+        if e.kind == "int":
+            if e not in nodes: nodes.append(e)
+            return
+        for b in e.args:
+            if isinstance(b, E): walk(b)
+    walk(expr)
+    if not nodes: raise Unsupported("no integral")
+    ends = [value]
+    given = ""
+    for n in nodes:
+        if n.args[0].kind == "inverse":
+            f, a, b = n.args[0].args
+            hyp = f" (g : ℝ → ℝ) (hg : ∀ x ∈ Set.Icc ({lean(a)}) ({lean(b)}), g ({lean(f)}) = x)"
+            if given not in ("", hyp): raise Unsupported("two inverse functions")
+            given = hyp
+            ends += [f, n.args[1], n.args[2]]
+        else: ends += [subst(n.args[0], n.args[1]), subst(n.args[0], n.args[2])]
+    con.den = exp_units(ends)
+    blocks = []
+    for i, n in enumerate(nodes):
+        block, p = integral_block(n, con, f"I{i}")
+        s = con.atom(lean_int(n))
+        con.val[s] = con.value_of(p)
+        con.equals[s] = (p, f"I{i}")
+        con.integrals[n] = s
+        blocks += block
+    final = con.certificate(con.raw(expr), con.raw(value))
+    lines = [f"theorem {name}{given} :", f"    {lean_int(expr)} = {lean(value)} := by"]
+    return "\n".join(lines + ["  " + t for t in con.lines_ + blocks + [final]])
+
+
+def prove_def(name, c):
+    node = E("int", parse_any(c["f"]), parse_any(c["a"]), parse_any(c["b"]))
+    return prove_value(name, node, parse_any(c["value"]))
+
+
+def prove_val(name, c):
+    return prove_value(name, parse_any(c["expr"]), parse_any(c["value"]))
+
+
+# ---------- trapezoid and Simpson sums (P6) ----------
+
+def prove_quadrature(name, c):
+    f, value, n = parse(c["f"], "x"), parse_any(c["value"]), c["n"]
+    a, b = Fr(c["a"]), Fr(c["b"])
+    h = (b - a) / n
+    if c["simpson"]: w = [1] + [4 if i % 2 else 2 for i in range(1, n)] + [1]; k = h / 3
+    else: w = [1] + [2] * (n - 1) + [1]; k = h / 2
+    if c.get("error"):
+        g, t = parse_any(c["f"]), num(0)
+        for i, wi in enumerate(w): t = t + num(wi * k) * subst(g, num(a + i * h))
+        whole = E("int", g, num(a), num(b))
+        d = E("add", whole, num(-1) * t)
+        return prove_value(name, d, value)
+    terms = " + ".join(f"{lean_num(wi)} * f ({lean_num(a + i * h)})" for i, wi in enumerate(w))
+    return "\n".join([f"theorem {name} (f : ℝ → ℝ) (hf : ∀ x, f x = {lean(f)}) :",
+                      f"    {lean_num(k)} * ({terms}) = {lean(value)} := by", "  simp only [hf]; norm_num"])
+
+
+# ---------- differential equations (P4) ----------
+
+def prove_ode(name, c):
+    """y' and y satisfy the equation (linear in y' with coefficient 1) for every x, and y(x0) = y0"""
+    y = parse(c["solution"], "x")
+    names = {**NAMES, "x": E("var", "x")}
+
+    def equation(p): return eval(c["equation"], {"__builtins__": {}}, {**names, "p": p, "f": y})  # noqa: S307
+    slope = num(-1) * equation(num(0))
+    pr = Proof()
+    pr.domain(y)
+    if pr.order: raise Unsupported("the solution has a restricted domain")
+    d, term = pr.diff(y)
+    shown = lean(equation(E("pi"))).replace("Real.pi", "p")     # p: the letter for y'
+    if "Real.pi" in lean(equation(num(0))): raise Unsupported("π in the equation")
+    x0, y0 = parse_any(c["x0"]), parse_any(c["y0"])
+    con = Const()
+    start = subst(y, x0)
+    con.den = exp_units([start])
+    cert = con.certificate(con.raw(start), con.raw(y0))
+    return "\n".join([
+        f"theorem {name} :",
+        f"    (∀ x : ℝ, ∃ p : ℝ, HasDerivAt (fun x : ℝ => {lean(y)}) p x ∧ {shown} = 0) ∧",
+        f"    {lean(start)} = {lean(y0)} := by",
+        "  constructor",
+        "  · intro x",
+        f"    refine ⟨{lean(slope)}, ?_, by ring⟩",
+        f"    have h : HasDerivAt (fun x : ℝ => {lean(y)}) ({lean2(d)}) x := {term}",
+        "    refine h.congr_deriv ?_", *("    " + t for t in equality(pr, d, slope)),
+        "  · skip", *("    " + t for t in con.lines_), "    " + cert])
+
+
+PROVERS = {"ode": prove_ode, "anti": prove_anti, "def": prove_def, "val": prove_val, "quadrature": prove_quadrature}
+
+
+def build(job):
+    name, c = job
+    try:
+        return PROVERS[c["type"]](name, c), None
+    except Unsupported as exc:
+        return None, str(exc)
+    except Exception as exc:  # noqa: BLE001
+        return None, f"{type(exc).__name__}: {exc}"
+
+
+def run_lean(job):
+    path, names, timeout = job
+    env = {**os.environ, "PATH": f"{Path.home()}/.elan/bin:" + os.environ["PATH"]}
+    # a new session, so that the time limit also stops the child process of lake
+    p = subprocess.Popen(["lake", "env", "lean", "--tstack=262144", str(path)], cwd=LEAN, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
+    try:
+        log, _ = p.communicate(timeout=timeout)
+        if len(names) == 1 or "axioms" in log: return [(path, names, log)]
+    except subprocess.TimeoutExpired:
+        os.killpg(p.pid, signal.SIGKILL)
+        p.communicate()
+    if len(names) == 1: return [(path, names, "time limit")]
+    # one slow proof must not hide the others: check them one by one
+    out, text = [], path.read_text()
+    head = text[:text.index("\n-- ")]
+    for part in re.split(r"\n(?=-- )", text[len(head):].split("\n#print axioms")[0]):
+        m = re.search(r"^theorem (\w+)", part, re.M)
+        if not m: continue
+        one = path.with_name(f"One_{m[1]}.lean")
+        one.write_text(f"{head}\n{part}\n#print axioms {m[1]}\n")
+        out += run_lean((one, [m[1]], min(timeout, 120)))
+    return out
+
+
+def build_library():
+    env = {**os.environ, "PATH": f"{Path.home()}/.elan/bin:" + os.environ["PATH"]}
+    r = subprocess.run(["lake", "build"], cwd=LEAN, env=env, capture_output=True, text=True)
+    if r.returncode:
+        sys.exit("lean/IntegralLab.lean does not build:\n" + (r.stdout + r.stderr)[-3000:])
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--binary", default=str(ROOT / "target/release/integral-cli"))
+    ap.add_argument("--only", default="", help="family/variant prefix")
+    ap.add_argument("--types", default="anti")
+    ap.add_argument("--per-variant", type=int, default=0, help="at most this many distinct claims of each variant")
+    ap.add_argument("--chunk", type=int, default=60)
+    ap.add_argument("--jobs", type=int, default=os.cpu_count())
+    ap.add_argument("--timeout", type=int, default=600, help="seconds for one Lean file")
+    ap.add_argument("--no-check", action="store_true", help="only write the sources")
+    ap.add_argument("--report", default="", help="write the proved and the total number of claims of each variant")
+    ap.add_argument("--out", default=str(LEAN / "generated"))
+    args = ap.parse_args()
+
+    text = subprocess.run([args.binary, "claims"], capture_output=True, text=True, check=True).stdout
+    claims, where = {}, collections.defaultdict(int)
+    types = set(args.types.split(","))
+    for line in text.splitlines():
+        row = json.loads(line)
+        variant = row["family"] + "/" + row["variant"]
+        if not variant.startswith(args.only): continue
+        for c in row["claims"]:
+            if c["type"] not in types: continue
+            key = json.dumps({k: v for k, v in c.items() if k != "points"}, sort_keys=True)
+            if key in claims: continue
+            if args.per_variant and where[variant] >= args.per_variant: continue
+            where[variant] += 1
+            claims[key] = (variant, c)
+    jobs = [(f"p{i}", c) for i, (_, c) in enumerate(claims.values())]
+    variants = {f"p{i}": v for i, (v, _) in enumerate(claims.values())}
+    with multiprocessing.Pool(args.jobs) as pool:
+        built = pool.map(build, jobs, chunksize=8)
+
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    for old in [*out.glob("Chunk*.lean"), *out.glob("One_*.lean")]: old.unlink()
+    failed, good = {}, []
+    for (name, _), (src, err) in zip(jobs, built):
+        if err: failed[name] = "no proof written: " + err
+        else: good.append((name, src))
+    files = []
+    for i in range(0, len(good), args.chunk):
+        part = good[i:i + args.chunk]
+        path = out / f"Chunk{i // args.chunk:03d}.lean"
+        head = "import IntegralLab\nopen IntegralLab\nset_option linter.all false\nset_option maxHeartbeats 1000000\n"
+        body = "\n\n".join(f"-- {variants[n]}\n{s}" for n, s in part)
+        path.write_text(head + "\n" + body + "\n\n" + "\n".join(f"#print axioms {n}" for n, _ in part) + "\n")
+        files.append((path, [n for n, _ in part], args.timeout))
+    print(f"claims: {len(jobs)}, sources written: {len(good)}")
+    proved = set()
+    if not args.no_check:
+        build_library()
+        with concurrent.futures.ThreadPoolExecutor(args.jobs) as ex:
+            for path, names, log in (t for ts in ex.map(run_lean, files) for t in ts):
+                # a theorem counts only when Lean reports its axioms, all of them allowed
+                found = {}
+                for m in re.finditer(r"'(\w+)' (does not depend on any axioms|depends on axioms: \[([^\]]*)\])", log):
+                    found[m[1]] = {a.strip() for a in (m[3] or "").split(",") if a.strip()}
+                starts = [(n, no) for no, line in enumerate(path.read_text().splitlines(), 1) if (m := re.match(r"theorem (\w+)", line)) for n in [m[1]]]
+                errors = {}
+                for m in re.finditer(r":(\d+):\d+: error: ((?:.|\n)*?)(?=\n\S*:\d+:\d+: |\Z)", log):
+                    owner = [n for n, no in starts if no <= int(m[1])]
+                    if owner: errors.setdefault(owner[-1], m[2][:700])
+                for n in names:
+                    if n in errors or n not in found: failed[n] = errors.get(n, "no result from Lean: " + log[-300:])
+                    elif not found[n] <= ALLOWED_AXIOMS: failed[n] = f"axioms {found[n]}"
+                    else: proved.add(n)
+    by = collections.defaultdict(list)
+    for n, e in failed.items(): by[variants[n]].append((n, e))
+    for v, items in sorted(by.items()):
+        print(f"FAIL {v} ({len(items)}): {items[0][0]}: {items[0][1]}")
+    if args.report:
+        ok = collections.Counter(variants[n] for n in proved)
+        Path(args.report).write_text("variant\tproved\tclaims\n" + "".join(f"{v}\t{ok[v]}\t{n}\n" for v, n in sorted(where.items())))
+    print(f"variants: {len(where)}, proved claims: {len(proved)}")
+    print(f"FAILURES {len(failed)}")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
