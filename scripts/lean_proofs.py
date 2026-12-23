@@ -313,7 +313,7 @@ def trig_value(alg, k, name):
 
 
 
-DONE = "first | done | ring1"
+DONE = "first | done | ring1 | (ring_nf; done)"
 
 
 class Algebra:
@@ -451,7 +451,7 @@ class Algebra:
         v = (S if m > 0 else -S) if which == "sin" else C
         total = " + ".join([b] * abs(m))
         total = f"-({total})" if m < 0 else total
-        return self.equal(sym, v, [f"rw [show ({t} : ℝ) = {total} by ring]",
+        return self.equal(sym, v, [f"refine (congrArg Real.{which} (show ({t} : ℝ) = {total} by ring)).trans ?_",
                                    "try simp only [Real.sin_neg, Real.cos_neg, Real.sin_add, Real.cos_add]", DONE])
 
     def same(self, kind, text, arg, body=()):
@@ -518,7 +518,7 @@ class Algebra:
         x = self.atom(f"Real.exp ({b})")
         if m > 0: v, arg, lem = x ** n, f"(({n}:ℕ):ℝ) * {b}", "exp_mul_nat"
         else: v, arg, lem = self.exp_inverse(b, x) ** n, f"-((({n}:ℕ):ℝ) * {b})", "exp_neg_mul_nat"
-        return self.equal(s, v, [f"rw [show ({t} : ℝ) = {arg} by push_cast; ring, {lem}]", DONE])
+        return self.equal(s, v, [f"refine (congrArg Real.exp (show ({t} : ℝ) = {arg} by push_cast; ring)).trans ?_", f"rw [{lem}]", DONE])
 
     def exp_inverse(self, b, x):
         i = self.atom(f"(Real.exp ({b}))⁻¹")
@@ -742,7 +742,7 @@ def candidates(s):
         q = sp.cancel((1 + X ** 2) / s)
         if q.is_polynomial(X) and sp.degree(q, X) == 4:
             _, c3, c2, c1, c0 = (q / sp.LC(q, X)).as_poly(X).all_coeffs()
-            if (c3, c1, c0) == (0, 0, 1) and c2 > -2:
+            if (c3, c1, c0) == (0, 0, 1) and c2 > -2 and c2 != 2:
                 w = sp.sqrt(c2 + 2)
                 yield sp.atan((X - 1 / X) / w) / w / sp.LC(q, X)
     A, B = sp.Wild("A", exclude=[X]), sp.Wild("B", exclude=[X])
@@ -1321,7 +1321,7 @@ class Const(Algebra):
         raw = sp.expand(val)
         val = self.tidy(raw)
         head = [n] if len(texts) == 1 else [n, f"show ({self.show(p)} : ℝ) = {' + '.join(texts)} by ring"] + ["Real.exp_add"] * (len(texts) - 1)
-        return val, [f"rw [{', '.join(head + rws)}]", "first | done | (norm_num; done) | ring1 | (norm_num; ring1)" + (f" | ({self.certificate(raw, val)})" if raw != val else "")]
+        return val, [f"rw [{', '.join(head + rws)}]", "first | done | (norm_num; done) | ring1 | (norm_num; ring1) | (ring_nf; done)" + (f" | ({self.certificate(raw, val)})" if raw != val else "")]
 
     def log_raw(self, c):
         """symbol of log c for a rational c"""
@@ -1471,12 +1471,12 @@ def breaks(f, lo, hi):
 def order_proof(con, small, large):
     """tactic for small ≤ large"""
     tries = ["cnum", "exact Real.log_le_log (by norm_num) (by norm_num)", f"(rw [{con.eq(small)[1]}, {con.eq(large)[1]}]; cnum)"]
-    if small.kind == "fun" and small.args[0] == "log" and small.args[1].kind == "num":
-        tries.append("exact (Real.log_le_sub_one_of_pos (by norm_num)).trans (by norm_num)")
     try:
         names = [con.equals[s][1] for s in (con.raw(E("fun", "exp", small)), con.raw(E("fun", "exp", large))) if s in con.equals]
         if names: tries.append(f"exact Real.exp_le_exp.1 (by rw [{', '.join(dict.fromkeys(names))}]; cnum)")
     except Unsupported: pass
+    if small.kind == "fun" and small.args[0] == "log" and small.args[1].kind == "num":
+        tries.append("(refine (Real.log_le_sub_one_of_pos (by norm_num)).trans ?_; norm_num; done)")
     return "first | " + " | ".join(tries)
 
 
