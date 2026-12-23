@@ -51,7 +51,7 @@ python3 scripts/engine_audit.py                # sympy・mpmath による独立�
 # Lean（初回だけ mathlib のキャッシュを取得する）
 (cd lean && lake exe cache get)
 python3 scripts/lean_proofs.py --types anti,def,val,ode,quadrature --per-variant 1   # 各細分類1件ずつ
-python3 scripts/lean_proofs.py --types anti,def,val,ode,quadrature                   # 全件（4並列で2時間ほど）
+python3 scripts/lean_proofs.py --types anti,def,val,ode,quadrature --chunk 8 --timeout 400 --record lean/generated/proved.txt   # 全件（4並列で2時間ほど。止めても続きから再開できる）
 
 rustup target add wasm32-unknown-unknown
 cargo install wasm-bindgen-cli --version 0.2.105 --locked
