@@ -7,17 +7,17 @@
   "4": 30,
   "5": 30
  },
- "engine_version": "0.5.0",
- "generated_at": "2026-12-23T16:27:42+00:00",
+ "engine_version": "0.6.0",
+ "generated_at": "2026-12-25T08:47:58+00:00",
  "lean": {
   "proved": 150
  },
  "lean_version": "leanprover/lean4:v4.19.0",
  "per_level": 30,
- "problems_sha256": "5655829c55f4f01c47f38888b8af54cb0b0c2b0fbf06b640c3567d6a8a9ef79d",
- "rules_version": "education-integral-0.9",
+ "problems_sha256": "77014f388ff06810abe5bcafc6cae50737aa576769144ed1cd4381fc93c75412",
+ "rules_version": "education-integral-1.0",
  "schema_version": "integral-bank-1",
- "seed": "12753846808094930838",
- "selection_policy_version": "curriculum-balance-2",
- "theorems": 197
+ "seed": "18145496770658741380",
+ "selection_policy_version": "curriculum-balance-3",
+ "theorems": 185
 }

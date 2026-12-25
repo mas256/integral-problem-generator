@@ -20,6 +20,10 @@ pub struct Band {
     pub min: u32,
     pub max: u32,
     pub summary: String,
+    /// One operation of every list must appear in the route; otherwise the
+    /// route belongs to the band below, whatever its score.
+    #[serde(default)]
+    pub requires: Vec<Vec<String>>,
 }
 #[derive(Deserialize, Debug, Clone)]
 pub struct Route {
@@ -93,8 +97,11 @@ impl Taxonomy {
         }
         score
     }
-    pub fn level(&self, score: u32) -> Option<u8> {
-        self.level_bands.iter().find(|b| b.min <= score && score <= b.max).map(|b| b.level)
+    /// The level of a route, as in scripts/taxonomy.py.
+    pub fn level(&self, score: u32, operations: &[String]) -> Option<u8> {
+        let band = self.level_bands.iter().find(|b| b.min <= score && score <= b.max)?;
+        let complete = band.requires.iter().all(|group| group.iter().any(|op| operations.contains(op)));
+        Some(if complete { band.level } else { band.level - 1 })
     }
     pub fn operation_labels(&self, operations: &[String]) -> Vec<String> {
         operations.iter().map(|op| self.operations[op].label.clone()).collect()

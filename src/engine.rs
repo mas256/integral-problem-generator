@@ -20,7 +20,7 @@ use std::sync::OnceLock;
 pub const SCHEMA_VERSION: &str = "integral-recipe-1";
 pub const ENGINE_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const RNG_VERSION: &str = "rand_chacha-0.3/ChaCha8Rng-v1";
-pub const SELECTION_VERSION: &str = "curriculum-balance-2";
+pub const SELECTION_VERSION: &str = "curriculum-balance-3";
 /// One problem in this many is a definite integral, at a level that has both kinds.
 const DEFINITE_EVERY: usize = 3;
 const CANDIDATES_PER_VARIANT: usize = 24;
@@ -38,10 +38,13 @@ fn spaces() -> &'static Vec<Vec<Params>> {
     CELL.get_or_init(|| defs().iter().map(|d| (d.space)()).collect())
 }
 
+/// Score and level of a route; the smallest one classifies the problem.
+type RouteRank = (u32, Option<u8>);
+
 /// For each (construction, parameters): the displayed key and the lowest
 /// score of its own routes (main and alternatives), without the finite check.
-fn built_info() -> &'static Vec<Vec<Option<(String, u32)>>> {
-    static CELL: OnceLock<Vec<Vec<Option<(String, u32)>>>> = OnceLock::new();
+fn built_info() -> &'static Vec<Vec<Option<(String, RouteRank)>>> {
+    static CELL: OnceLock<Vec<Vec<Option<(String, RouteRank)>>>> = OnceLock::new();
     CELL.get_or_init(|| {
         let tax = taxonomy::get();
         spaces()
@@ -56,10 +59,14 @@ fn built_info() -> &'static Vec<Vec<Option<(String, u32)>>> {
                         let b = (def.build)(p).ok()?;
                         let v = v?;
                         let numeric = numeric_for(tax, d, &b, v.numeric);
-                        let mut best = tax.route_score(&v.operations, numeric);
+                        let rank = |operations: &[String], n: u32| {
+                            let score = tax.route_score(operations, n);
+                            (score, tax.level(score, operations))
+                        };
+                        let mut best = rank(&v.operations, numeric);
                         for alt in &v.alternatives {
                             let n = (alt.numeric as i64 + numeric as i64 - v.numeric as i64).clamp(0, 6) as u32;
-                            best = best.min(tax.route_score(&alt.operations, n));
+                            best = best.min(rank(&alt.operations, n));
                         }
                         Some((b.key(), best))
                     })
@@ -91,7 +98,6 @@ fn index() -> &'static HashMap<String, Vec<(usize, usize)>> {
 pub fn problem_levels() -> &'static Vec<Vec<Option<u8>>> {
     static CELL: OnceLock<Vec<Vec<Option<u8>>>> = OnceLock::new();
     CELL.get_or_init(|| {
-        let tax = taxonomy::get();
         built_info()
             .iter()
             .map(|row| {
@@ -99,7 +105,7 @@ pub fn problem_levels() -> &'static Vec<Vec<Option<u8>>> {
                     .map(|info| {
                         let (key, _) = info.as_ref()?;
                         let best = index()[key].iter().filter_map(|&(d, i)| built_info()[d][i].as_ref().map(|x| x.1)).min()?;
-                        tax.level(best)
+                        best.1
                     })
                     .collect()
             })
@@ -218,7 +224,7 @@ fn routes_for(key: &str, own: (usize, &Params, &Built)) -> Vec<RouteOut> {
             operations: tax.operation_labels(&v.operations),
             numeric,
             score,
-            level: tax.level(score),
+            level: tax.level(score, &v.operations),
             steps: b.steps.clone(),
             complete,
             alternative: false,
@@ -234,14 +240,14 @@ fn routes_for(key: &str, own: (usize, &Params, &Built)) -> Vec<RouteOut> {
                 operations: tax.operation_labels(&alt.operations),
                 numeric: alt_numeric,
                 score,
-                level: tax.level(score),
+                level: tax.level(score, &alt.operations),
                 complete: complete && !steps.is_empty(),
                 steps,
                 alternative: true,
             });
         }
     }
-    out.sort_by_key(|r| (!r.complete, r.score, r.alternative));
+    out.sort_by_key(|r| (!r.complete, r.score, r.level, r.alternative));
     out
 }
 
@@ -384,7 +390,7 @@ pub fn variant_levels() -> &'static Vec<Option<u8>> {
         let tax = taxonomy::get();
         defs()
             .iter()
-            .map(|d| tax.variant(d.family, d.id).and_then(|(_, v)| tax.level(tax.route_score(&v.operations, v.numeric))))
+            .map(|d| tax.variant(d.family, d.id).and_then(|(_, v)| tax.level(tax.route_score(&v.operations, v.numeric), &v.operations)))
             .collect()
     })
 }
@@ -505,23 +511,18 @@ pub fn generate(level: u8, family: Option<&str>, seed: u64, history: &[HistoryIt
         // the wanted kind while it has candidates, then the other one
         let of_kind: Vec<usize> = candidates.iter().copied().filter(|&d| is_definite(d) == want_definite).collect();
         let open = if of_kind.is_empty() { &candidates } else { &of_kind };
-        let min_pattern = open.iter().map(|&d| pattern_count.get(&pattern_of(d)).copied().unwrap_or(0)).min().unwrap();
-        let in_pattern: Vec<usize> = open
-            .iter()
-            .copied()
-            .filter(|&d| pattern_count.get(&pattern_of(d)).copied().unwrap_or(0) == min_pattern)
-            .collect();
-        let patterns: Vec<String> = {
-            let mut v: Vec<String> = in_pattern.iter().map(|&d| pattern_of(d)).collect();
-            v.sort();
-            v.dedup();
-            v
-        };
-        let pattern = &patterns[rng.gen_range(0..patterns.len())];
-        let pool: Vec<usize> = in_pattern.iter().copied().filter(|&d| &pattern_of(d) == pattern).collect();
+        // the least used variants first, so that no kind comes back while
+        // another has not been given; among them the least used pattern
         let count = |d: usize| variant_count.get(&(defs()[d].family.to_string(), defs()[d].id.to_string())).copied().unwrap_or(0);
-        let min_variant = pool.iter().map(|&d| count(d)).min().unwrap();
-        let pool: Vec<usize> = pool.into_iter().filter(|&d| count(d) == min_variant).collect();
+        let min_variant = open.iter().map(|&d| count(d)).min().unwrap();
+        let fresh: Vec<usize> = open.iter().copied().filter(|&d| count(d) == min_variant).collect();
+        let used = |d: usize| pattern_count.get(&pattern_of(d)).copied().unwrap_or(0);
+        let min_pattern = fresh.iter().map(|&d| used(d)).min().unwrap();
+        let mut patterns: Vec<String> = fresh.iter().filter(|&&d| used(d) == min_pattern).map(|&d| pattern_of(d)).collect();
+        patterns.sort();
+        patterns.dedup();
+        let pattern = &patterns[rng.gen_range(0..patterns.len())];
+        let pool: Vec<usize> = fresh.iter().copied().filter(|&d| &pattern_of(d) == pattern).collect();
         let d = pool[rng.gen_range(0..pool.len())];
         let space = &spaces()[d];
         let mut order: Vec<usize> = (0..space.len()).filter(|&i| problem_levels()[d][i] == Some(level)).collect();

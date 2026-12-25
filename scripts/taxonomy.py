@@ -57,10 +57,14 @@ def load():
     return json.loads(SOURCE.read_text(encoding="utf-8"))
 
 
-def level_of(score, bands):
-    for band in bands:
+def level_of(variant, data):
+    """The band of the score; a route without an operation of every list in
+    the band's `requires` belongs to the band below."""
+    score = score_of(variant, data)
+    for band in data["level_bands"]:
         if band["min"] <= score <= band["max"]:
-            return band["level"]
+            complete = all(any(op in variant["operations"] for op in group) for group in band.get("requires", []))
+            return band["level"] if complete else band["level"] - 1
     return None
 
 
@@ -115,7 +119,7 @@ def structural_errors(data):
             lean = variant.get("lean", family["lean"])
             if lean not in data["lean_tiers"]:
                 errors.append(f"{name}: unknown Lean tier {lean}")
-            level = level_of(score_of(variant, data), bands)
+            level = level_of(variant, data)
             if level is None:
                 errors.append(f"{name}: score {score_of(variant, data)} is outside Lv1-5; move it to authored_level6")
             else:
@@ -267,7 +271,7 @@ def render(data):
     for family in data["families"]:
         for variant in family["variants"]:
             score = score_of(variant, data)
-            level = level_of(score, bands)
+            level = level_of(variant, data)
             family_levels[family["id"]].add(level)
             rows[level].append((family, variant, score))
     total = sum(len(f["variants"]) for f in data["families"])
@@ -277,10 +281,11 @@ def render(data):
         "<!-- scripts/taxonomy.py が taxonomy/taxonomy.json から生成する。直接編集しない。 -->",
         "",
         f"規則版 `{data['rules_version']}`。{len(data['families'])}系統・{total}細分類（Lv1〜5）と、Lv6の固定問題で扱う{len(data['authored_level6'])}分野。",
-        "スコアは主解法に登録した操作の重みの和に、数値コストと組み合わせの加点を足した値です。難易度の区間は漸化式の問題生成（規則版 education-2.0）と同じです。決め方は [difficulty.md](difficulty.md) にあります。",
+        "スコアは主解法に登録した操作の重みの和に、数値コストと組み合わせの加点を足した値です。Lv1〜4の区間は漸化式の問題生成（規則版 education-2.0）と同じです。決め方は [difficulty.md](difficulty.md) にあります。",
         "",
         f"- 範囲：{data['scope_rule']}",
         f"- 組み合わせ：{data['combination']['note']}",
+        f"- Lv5の条件：{data['level5_rule']}",
         f"- 逆三角関数：{data['inverse_trig_rule']}",
         f"- 広義積分：{data['improper_rule']}",
         f"- 誘導とヒント：{data['hint_rule']}",
@@ -319,7 +324,7 @@ def render(data):
     for item in data["authored_level6"]:
         out.append(f"| `{item['id']}` | {item['label']} | {item['chapter']} | {item['reason']} |")
     labels = {f"{f['id']}/{v['id']}": f"{f['label']}：{v['label']}" for f in data["families"] for v in f["variants"]}
-    levels = {f"{f['id']}/{v['id']}": level_of(score_of(v, data), bands) for f in data["families"] for v in f["variants"]}
+    levels = {f"{f['id']}/{v['id']}": level_of(v, data) for f in data["families"] for v in f["variants"]}
     for item in data["authored_level6"]:
         labels[f"lv6:{item['id']}"], levels[f"lv6:{item['id']}"] = f"Lv6：{item['label']}", 6
     for item in data["excluded"]:
@@ -375,7 +380,7 @@ def main():
     counts = Counter()
     for family in data["families"]:
         for variant in family["variants"]:
-            counts[level_of(score_of(variant, data), data["level_bands"])] += 1
+            counts[level_of(variant, data)] += 1
     print(f"OK: {len(data['families'])} families, {sum(counts.values())} variants "
           + ", ".join(f"Lv{k}={counts[k]}" for k in sorted(counts)) + f", Lv6 areas={len(data['authored_level6'])}")
 

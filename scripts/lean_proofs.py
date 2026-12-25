@@ -745,7 +745,8 @@ def prove_anti(name, c):
     pr.domain(F); pr.domain(f)
     pr.squares = exp_multiples([F, f])
     # the powers of a root of x + √(x² + m) are read before Lean knows the radicand
-    pr.ascribe = "((x + (√(((x ^ 2)" in lean(F) and "√((x + " in lean(F) or "3⁻¹" in lean(F)
+    pr.ascribe = "((x + (√(((x ^ 2)" in lean(F) and "√((x + " in lean(F) or "3⁻¹" in lean(F) \
+        or bool(re.search(r"Real\.log \(\(x \+ \(√\(\(\(x \^ 2\) \+ \(\d+:ℝ\)\)\)\)\)\) \^ 2", lean(F)))
     hyps = "".join(f" ({pr.hyps[e][0]} : {'0 < ' + lean(e) if pr.hyps[e][1] == 'pos' else lean(e) + ' ≠ 0'})" for e in pr.order)
     d, term = pr.diff(F)
     tactics = equality(pr, d, f)
