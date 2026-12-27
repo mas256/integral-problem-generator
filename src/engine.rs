@@ -379,6 +379,13 @@ pub fn replay(recipe: &Recipe) -> Result<Generated, String> {
     Ok(g)
 }
 
+/// The problem with this id (Generated::id), if it is offered.
+pub fn find(id: &str) -> Result<Generated, String> {
+    let list = index().iter().find(|(key, _)| problem_id(key) == id).map(|(_, l)| l).ok_or("指定された問題は、今の出題範囲にありません")?;
+    let (d, i) = *list.iter().min().ok_or("指定された問題は、今の出題範囲にありません")?;
+    assemble(d, &spaces()[d].params[i], 0)
+}
+
 /// The claims of the problem that a recipe builds.
 pub fn claims(recipe: &Recipe) -> Result<Vec<Claim>, String> {
     let d = find_def(&recipe.family, &recipe.variant).ok_or("この問題の細分類は、今の出題範囲にありません（出題範囲の見直しで外したか、作り直しました）")?;
@@ -625,6 +632,14 @@ mod tests {
         recipe.problem_id = "0000000000000000".into();
         let notice = replay(&recipe).expect("replay").notice.expect("notice");
         assert!(notice.contains("問題か、その式の書き方が変わっています"), "{notice}");
+    }
+
+    #[test]
+    fn find_gives_the_problem_of_an_id() {
+        let g = fresh();
+        let found = find(&g.id).expect("find");
+        assert_eq!((&found.id, found.level), (&g.id, g.level));
+        assert!(find("0000000000000000").is_err());
     }
 
     #[test]

@@ -234,6 +234,9 @@ KINDS = [
         ("log(x)/x", "log(t)", "(1-log(x))*log(log(x)/x)/x^2", "(log(log(x)/x) - 1)*log(x)/x", "t*log(t)", "1", "t*log(t)-t"),
         ("sin(x)/x", "log(t)", "(x*cos(x)-sin(x))*log(sin(x)/x)/x^2", "(log(sin(x)/x) - 1)*sin(x)/x", "t*log(t)", "1", "t*log(t)-t"),
         ("log(x)/x", "t*exp(t)/(t+1)^2", "(1-log(x))*log(x)*exp(log(x)/x)/(x*(x+log(x))^2)", "x*exp(log(x)/x)/(x + log(x))", "-t*exp(t)/(t+1)", "-exp(t)", "exp(t)/(t+1)"),
+        ("exp(x)/x", "log(t)", "(x-1)*(x-log(x))*exp(x)/x^2", "(x-log(x)-1)*exp(x)/x", "t*log(t)", "1", "t*log(t)-t"),
+        ("x*exp(-x)", "log(t)", "(1-x)*(log(x)-x)*exp(-x)", "x*(log(x)-x-1)*exp(-x)", "t*log(t)", "1", "t*log(t)-t"),
+        ("sin(x)/x", "t*exp(t)/(t+1)^2", "(x*cos(x)-sin(x))*sin(x)*exp(sin(x)/x)/(x*(x+sin(x))^2)", "x*exp(sin(x)/x)/(x+sin(x))", "-t*exp(t)/(t+1)", "-exp(t)", "exp(t)/(t+1)"),
     ]),
     ("substitution_parts/reciprocal_parts", "parts", "parts", [
         ("x+1/x", "t*exp(t)", "(x^4-1)*exp(x+1/x)/x^3", "(x - 1 + 1/x)*exp(x + 1/x)", "t*exp(t)", "exp(t)", "(t-1)*exp(t)"),
@@ -243,9 +246,11 @@ KINDS = [
     ]),
     ("substitution_parts/trig_parts", "parts", "parts", [
         ("sin(x)", "2*t*log(t)", "sin(2*x)*log(sin(x))", "log(sin(x))*sin(x)^2 - sin(x)^2/2", "t^2*log(t)", "t", "t^2*log(t)-t^2/2"),
+        ("sin(x)", "2*t*log(t+1)", "sin(2*x)*log(1+sin(x))", "sin(x)-sin(x)^2/2-cos(x)^2*log(1+sin(x))", "(t^2-1)*log(t+1)", "t-1", "(t^2-1)*log(t+1)-t^2/2+t"),
+    ]),
+    ("substitution_parts/sum_parts", "parts", "parts", [
         ("sin(x)+cos(x)", "t*exp(t)", "cos(2*x)*exp(sin(x)+cos(x))", "(sin(x) + cos(x) - 1)*exp(sin(x) + cos(x))", "t*exp(t)", "exp(t)", "(t-1)*exp(t)"),
         ("sin(x)+cos(x)", "t*log(t)", "cos(2*x)*log(sin(x)+cos(x))", "(sin(2*x) + 1)*log(sin(x) + cos(x))/2 - sin(2*x)/4", "t^2*log(t)/2", "t/2", "t^2*log(t)/2-t^2/4"),
-        ("sin(x)", "2*t*log(t+1)", "sin(2*x)*log(1+sin(x))", "sin(x)-sin(x)^2/2-cos(x)^2*log(1+sin(x))", "(t^2-1)*log(t+1)", "t-1", "(t^2-1)*log(t+1)-t^2/2+t"),
     ]),
     ("substitution_parts/tan_parts", "parts", "parts", [
         ("tan(x)", "t*exp(t)", "sin(x)*exp(tan(x))/cos(x)^3", "(tan(x)-1)*exp(tan(x))", "t*exp(t)", "exp(t)", "(t-1)*exp(t)"),
@@ -257,6 +262,10 @@ KINDS = [
         ("2*x+2/x", "(x^2-1)/(2*x^2+5*x+2)^2", "(1-1/x^2)/(2*x+5+2/x)^2", "1/(2*(t+5)^2)", "-x/(2*(2*x^2+5*x+2))", "1/(2*(2*x^2+5*x+2))", "1/(3*(2*x+1))-1/(6*(x+2))", "(x^2-1)*log(x)/(4*x^4+20*x^3+33*x^2+20*x+4)", "log(abs((2*x+1)/(x+2)))/6-x*log(x)/(4*x^2+10*x+4)"),
         ("2*x-2/x", "(x^2+1)/(2*x^2+3*x-2)^2", "(1+1/x^2)/(2*x+3-2/x)^2", "1/(2*(t+3)^2)", "-x/(2*(2*x^2+3*x-2))", "1/(2*(2*x^2+3*x-2))", "1/(5*(2*x-1))-1/(10*(x+2))", "(x^2+1)*log(x)/(2*x^2+3*x-2)^2", "log(abs((2*x-1)/(x+2)))/10-x*log(x)/(4*x^2+6*x-4)"),
         ("x-1/x", "(x^2+1)/(x^2-1)^2", "(1+1/x^2)/(x-1/x)^2", "1/t^2", "-x/(x^2-1)", "1/(x^2-1)", "1/(2*(x-1))-1/(2*(x+1))", "(x^2+1)*log(x)/(x^2-1)^2", "log(abs((x-1)/(x+1)))/2-x*log(x)/(x^2-1)"),
+    ]),
+    ("substitution_parts/log_outside_square", "parts_log", "", [
+        ("x+1/x", "(x-1)/(x+1)^3", "(1-1/x^2)/(x+2+1/x)^2", "1/(t+2)^2", "-x/(x+1)^2", "1/(x+1)^2", "1/(x+1)^2", "(x-1)*log(x)/(x+1)^3", "-x*log(x)/(x+1)^2-1/(x+1)"),
+        ("x+1/x", "(x+1)/(x-1)^3", "(1-1/x^2)/(x-2+1/x)^2", "1/(t-2)^2", "-x/(x-1)^2", "1/(x-1)^2", "1/(x-1)^2", "(x+1)*log(x)/(x-1)^3", "-x*log(x)/(x-1)^2-1/(x-1)"),
     ]),
 ]
 
@@ -309,10 +318,10 @@ def steps(fam, extra):
                 "$dx=\\frac{2}{1+t^{2}}\\,dt$ なので :: [[∫ @f]] = [[∫t @w]]",
                 "step 分母を因数分解して整理すると :: [[@w]] = [[@v]]", LAST]
     if fam == "parts_log":
-        return ["step $\\log x$ に掛かる分数式の分母と分子を $x^{2}$ で割ると :: [[@q]] = [[@d]]",
+        return ["step $\\log x$ に掛かる分数式@h $x^{2}$ で割ると :: [[@q]] = [[@d]]",
                 "step $t=[[@u]]$ とおくと $dt=[[@c]]\\,dx$ なので :: [[∫ @q]] = [[∫t @w]] = [[@V]] + C",
                 "step $\\log x$ 以外の部分は $[[@V]]$ の微分だから、部分積分すると :: [[∫ @f]] = [[(@V)*log(x)]] + [[∫ @R]]",
-                "step 残った積分は、部分分数に分けると :: [[@R]] = [[@v]]",
+                "step 残った積分の式は $[[@v]]$ と書けるので、積分すると :: [[∫ @R]] = [[@N]] + C",
                 "step したがって :: [[∫ @f]] = [[@F]] + C"]
     out = [f"step {UNDO[fam]} :: [[@f]] = [[@a]] \\cdot [[@b]]", SUBSTITUTE + "[[∫ @f]] = [[∫t @w]]"]
     if extra == "decompose":
@@ -365,7 +374,11 @@ def cells(fam, extra, row):
     """The columns of one row of the table."""
     if fam == "parts_log":
         u, q, d, w, V, R, v, p, F = row
-        return dict(p=p, G=F, q=q, d=d, u=u, **derivative(u), w=w, V=V, R=R, v=v)
+        # a numerator of degree 1 is multiplied up first; R = v needs no partial fractions
+        low = sp.degree(sp.numer(parse(q)), x) < 2
+        h = f"は、分母と分子に ${q.split('/(')[1].split(')')[0]}$ を掛けてから" if low else "の分母と分子を"
+        N = text(primitive(parse(R).subs(x, t)).subs(t, x))
+        return dict(p=p, G=F, q=q, d=d, u=u, **derivative(u), w=w, V=V, R=R, v=v, h=h, N=N)
     if fam == "half_angle":
         w, p, F = row
         g = parse(w)

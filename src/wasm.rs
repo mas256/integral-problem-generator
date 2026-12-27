@@ -53,6 +53,15 @@ pub fn tex(recipe: &str, answers: bool) -> String {
     }
 }
 
+/// The problem with this id.
+#[wasm_bindgen]
+pub fn find(id: &str) -> String {
+    match engine::find(id) {
+        Ok(g) => ok(&g),
+        Err(e) => err(e),
+    }
+}
+
 /// Rebuild a problem from its Recipe (JSON).
 #[wasm_bindgen]
 pub fn replay(recipe: &str) -> String {

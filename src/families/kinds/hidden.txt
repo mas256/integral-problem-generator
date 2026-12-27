@@ -134,3 +134,15 @@ F exp(@u)
 step 指数を $t=[[@u]]$ とおくと :: \frac{dt}{dx} = [[@d]]
 step 被積分関数は $e^{t}\frac{dt}{dx}$ の形なので :: [[∫ @f]] = \int e^{t} \, dt = e^{t}+C
 step $t=[[@u]]$ を戻して :: [[∫ @f]] = [[@F]] + C
+
+== hidden_derivative/exp_quotient_square
+table D | E | u | w | q | c | F
+| x*(exp(x)-exp(-x))-(exp(x)+exp(-x)) | x*(exp(x)+exp(-x)) | x/(exp(x)+exp(-x)) | 1/(exp(x)+exp(-x))^2 | (exp(x)-exp(-x))/(4*(exp(x)+exp(-x))) | exp(x)+exp(-x) | -(x+1)/(2*((x-1)*exp(2*x)-x-1))
+| x*(exp(x)+exp(-x))-(exp(x)-exp(-x)) | x*(exp(x)-exp(-x)) | x/(exp(x)-exp(-x)) | 1/(exp(x)-exp(-x))^2 | -(exp(x)+exp(-x))/(4*(exp(x)-exp(-x))) | exp(x)-exp(-x) | -(x+1)/(2*((x-1)*exp(2*x)+x+1))
+key 分母の中の $D=[[@D]]$ を微分すると $[[@E]]$ になることを使い、部分積分する
+f x^2/(@D)^2
+F @F
+step $D=[[@D]]$ とおくと $D'=[[@E]]$ なので :: [[@f]] = [[@u]] \cdot \frac{D'}{D^{2}}
+step $\left([[@u]]\right)'=-\frac{D}{[[(@c)^2]]}$ なので、部分積分すると $D$ が約分できて :: [[∫ @f]] = -[[@u]] \cdot \frac{1}{D} - [[∫ @w]]
+step $(e^{x}+e^{-x})^{2}-(e^{x}-e^{-x})^{2}=4$ より、$[[@q]]$ を微分すると $[[@w]]$ になるので :: [[∫ @w]] = [[@q]] + C
+step $D$ を戻してまとめ、定数の差を $C$ に含めると :: [[∫ @f]] = [[@F]] + C

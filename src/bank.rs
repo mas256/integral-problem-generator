@@ -37,7 +37,7 @@ mod tests {
         let problems = select(3, 12).expect("select");
         for level in LEVELS {
             let definite = problems.iter().filter(|g| g.level == level && g.kind == Kind::Definite).count();
-            assert_eq!(definite, if level == 1 { 0 } else { 4 }, "Lv{level}");
+            assert_eq!(definite, 4, "Lv{level}");
         }
     }
 

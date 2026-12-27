@@ -1215,8 +1215,34 @@ def substitutions(s):
     if m: yield m[c] * (-X ** 2 / (1 + sp.sin(X)) + 2 * (-X * sp.cos(X) / (1 + sp.sin(X)) + sp.log(1 + sp.sin(X))))
 
 
+def quotient_derivatives(s):
+    """(2x-π)·V' for V = sin x/(d ± cos² x), and multiples of the derivative of sinⁿx/(sinⁿx+cosⁿx)"""
+    S, C = sp.sin(X), sp.cos(X)
+
+    def multiple(V):
+        ds = sp.diff(V, X)
+        try: r = [complex((s / ds).subs(X, sp.Float(p))) for p in (0.31, 0.83, 1.27)]
+        except (TypeError, ZeroDivisionError): return None
+        if max(abs(t - r[0]) for t in r) > 1e-9: return None
+        k = sp.nsimplify((r[0] / sp.pi).evalf().as_real_imag()[0], rational=True, tolerance=1e-10) * sp.pi
+        return k if s.has(sp.pi) else sp.nsimplify(r[0].real, rational=True, tolerance=1e-10)
+
+    if s.has(C) and not s.has(sp.exp, sp.log):
+        for n in (3, 4):
+            k = multiple(S ** n / (S ** n + C ** n))
+            if k is not None: yield k * S ** n / (S ** n + C ** n)
+        for d in (1, 3, 4, 9):
+            V = S / (d + (1 if d in (1, 3) else -1) * C ** 2)
+            r = sp.sqrt(d)
+            W = -sp.atan(C / r) / r if d in (1, 3) else -(sp.log(r + C) - sp.log(r - C)) / (2 * r)
+            F = (2 * X - sp.pi) * V - 2 * W
+            k = multiple(F)
+            if k is not None: yield k * (2 * X - sp.pi) * V - 2 * k * W
+
+
 def insight(s):
     """antiderivatives of the integrands in families/insight.rs that sympy does not find"""
+    yield from quotient_derivatives(s)
     F = wave_square(s)
     if F is not None: yield F
     if SPLIT[0]: yield from substitutions(s)
@@ -1586,6 +1612,14 @@ class Interval(Proof):
 
     def quick(self, e, closed):
         """The decisive facts for some shapes that nlinarith does not find in time."""
+        if self.a >= 0 and self.b <= math.pi / 2 + 1e-9:
+            # k(sinⁿx + cosⁿx): one of the two is not 0
+            pts = [math.pi * t for t in (0.07, 0.19, 0.31, 0.46)]
+            try: v = [[numeric(e, p) / (math.sin(p) ** n + math.cos(p) ** n) for p in pts] for n in (3, 4)]
+            except (ValueError, ZeroDivisionError, OverflowError, TypeError): v = []
+            if any(r[0] > 1 + 1e-9 and max(r) - min(r) < 1e-9 for r in v):
+                return ("(by rcases s0.eq_or_lt with h | h <;> first | positivity | (have q := Real.sin_sq_add_cos_sq (x); have r : 0 < Real.cos (x) := "
+                        "lt_of_le_of_ne c0 (fun e => by rw [← h, ← e] at q; norm_num at q); positivity))")
         if ALT[0] and numeric(e, (self.a + self.b) / 2) > 0: return self.direct(e)
         if self.a >= 0:
             try: p = sp.Poly(sp.expand(to_sympy(e)), X)
@@ -2276,6 +2310,10 @@ def king_first(f, lo, hi):
     if a == 0 and b == sp.pi and any(w.kind == "add" and to_sympy(w) == 3 * sp.pi - 2 * X for w in walk_all(f)): return True
     if s.has(sp.sqrt(sp.sin(X))) and sp.simplify(s / sp.sqrt(sp.sin(X)) / sp.sin(X / 2)).is_number | sp.simplify(s / sp.sqrt(sp.sin(X)) / sp.cos(X / 2)).is_number: return True
     if a == -b and s.has(sp.exp) and s.has(sp.sqrt(sp.cos(X) + 1)): return True
+    # x²V' on [0, π] and xV' on [0, π/2]
+    if a == 0 and b == sp.pi and next(quotient_derivatives(s / X ** 2 * sp.pi * (2 * X - sp.pi)), None) is not None: return True
+    if a == 0 and b == sp.pi / 2 and s.has(X) and next(quotient_derivatives(sp.pi * s / X), None) is not None: return True
+    if a == 0 and b == sp.pi / 2 and E("var", "x") in factors(f) and s.has(sp.exp(sp.sin(X))) and s.has(sp.exp(sp.cos(X))): return True
     return reciprocal(f, lo, hi) is not None
 
 
@@ -2344,6 +2382,9 @@ def king_block(f, lo, hi, con, name):
                 K = sp.nsimplify(K[0], rational=True, tolerance=1e-10)
                 g = num(0) if K == 1 else product([E("fun", "log", from_sympy(K))] + rest)
                 options.append((g, (w, from_sympy(K))))
+        if jac is None and E("pow", x, Fr(2)) in fs:     # x² - (c-x)² = c(2x-c)
+            i = fs.index(E("pow", x, Fr(2)))
+            options.append((product([c, num(2) * x + num(-1) * c] + fs[:i] + fs[i + 1:]), None))
         for i, w in enumerate(fs):
             if w.kind != "fun" or w.args[0] != "log" or not king_first(f, lo, hi): continue
             # both logarithms stay: f + f∘φ·|φ'| = (R - R')·log u + R'·log K
