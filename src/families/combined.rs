@@ -11,9 +11,7 @@ pub fn defs() -> Vec<Def> {
         def("interval_reversal", "complementary_cubic", || grid(&[("cos", vec![0, 1]), ("c", vec![1, 2, 4])]), || params(&[("cos", 0), ("c", 1)]), complementary_cubic),
         def("interval_reversal", "x_over_sine", || grid(&[("kind", vec![0, 1]), ("c", vec![1, 2, 3])]), || params(&[("kind", 0), ("c", 1)]), x_over_sine),
         def("interval_reversal", "x_weighted_log", || grid(&[("d", vec![2, 3, 5]), ("c", vec![1, 2])]), || params(&[("d", 2), ("c", 1)]), x_weighted_log),
-        def("parts_with_substitution", "log_quadratic_composed", || grid(&[("kind", vec![0, 1, 2, 3, 4, 5]), ("c", vec![1, 2])]), || params(&[("kind", 0), ("c", 1)]), log_quadratic_composed),
         def("rational_quadratic_factor", "even_power", || grid(&[("den", vec![0, 1, 2, 3]), ("iv", vec![0, 1, 2])]), || params(&[("den", 0), ("iv", 1)]), even_power),
-        def("rational_quadratic_factor", "double_quadratic", || grid(&[("iv", vec![0, 1, 2, 3, 4, 5]), ("c", vec![1, 2])]), || params(&[("iv", 1), ("c", 1)]), double_quadratic),
         def("root_substitution", "root_to_tangent", || grid(&[("iv", vec![0, 1, 2, 3, 4, 5]), ("c", vec![1, 2])]), || params(&[("iv", 1), ("c", 1)]), root_to_tangent),
         def("root_substitution", "x_root_difference", || grid(&[("a", vec![1, 2, 3]), ("iv", vec![3, 4, 5])]), || params(&[("a", 1), ("iv", 3)]), x_root_difference),
     ]
@@ -212,47 +210,6 @@ fn x_weighted_log(p: &Params) -> Result<Built, String> {
     Ok(definite(f, zero(), pi(), value, steps))
 }
 
-// ---------- integration by parts after or before a substitution ----------
-
-fn log_quadratic_composed(p: &Params) -> Result<Built, String> {
-    let (kind, c) = (p.i("kind"), p.i("c"));
-    let half_log = || simp(rat(1, 2) * ln(num(3)));
-    let (f, lo, hi, k0, k1, sub) = match kind {
-        0 => (cos(x()) * ln(add(vec![one(), powi(sin(x()), 2)])), zero(), pik(6), 0, 3, "$t=\\sin x$ とおくと $dt=\\cos x\\,dx$"),
-        1 => (sin(x()) * ln(add(vec![one(), powi(cos(x()), 2)])), zero(), pik(6), 0, 3, "$t=\\cos x$ とおくと $dt=-\\sin x\\,dx$ で、区間の向きが入れかわる"),
-        5 => (num(2) * x() * ln(add(vec![powi(x(), 4), one()])), zero(), one(), 0, 3, "$t=x^2$ とおくと $dt=2x\\,dx$"),
-        k => {
-            let (lo, hi, a, b) = match k {
-                2 => (zero(), half_log(), 3, 4),
-                3 => (simp(-half_log()), zero(), 2, 3),
-                _ => (simp(-half_log()), half_log(), 2, 4),
-            };
-            (exp(x()) * ln(add(vec![exp(num(2) * x()), one()])), lo, hi, a, b, "$t=e^x$ とおくと $dt=e^x\\,dx$")
-        }
-    };
-    let f = num(c) * f;
-    let (t0, t1) = (tan_at(k0), tan_at(k1));
-    let big = add(vec![t() * ln(add(vec![powi(t(), 2), one()])), num(-2) * t()]);
-    let (_, part) = eval_bracket(&big, 't', &t0, &t1);
-    let angle = pik(k1 - k0);
-    let one_value = simp(add(vec![part.clone(), num(2) * angle.clone()]));
-    let value = simp(num(c) * one_value.clone());
-    let main = int(&t0, &t1, "\\log(t^2+1)", "t");
-    let rest = int(&t0, &t1, "\\frac{1}{t^2+1}", "t");
-    let (t0t, t1t) = (tex(&t0), tex(&t1));
-    let mut steps = vec![
-        show(format!("{sub}。$t$ の範囲は ${t0t}$ から ${t1t}$ まで"), format!("{} = {}{main}", integral_tex(&f, &lo, &hi, "x"), cn(c))),
-        show("$1=(t)'$ とみて部分積分する", format!("{main} = \\left[t\\log(t^2+1)\\right]_{{{t0t}}}^{{{t1t}}} - {}", int(&t0, &t1, "\\frac{2t^2}{t^2+1}", "t"))),
-        show("$\\frac{2t^2}{t^2+1}=2-\\frac{2}{t^2+1}$ と分ける", format!("{main} = \\left[t\\log(t^2+1)-2t\\right]_{{{t0t}}}^{{{t1t}}} + 2{rest} = {} + 2{rest}", tex(&part))),
-        tangent_step("t", k0, k1),
-        show("合わせると", format!("{main} = {}", tex(&one_value))),
-    ];
-    if c != 1 {
-        steps.push(show(format!("${c}$ 倍して"), tex(&value)));
-    }
-    Ok(definite(f, lo, hi, value, steps))
-}
-
 // ---------- rational functions ----------
 
 fn even_power(p: &Params) -> Result<Built, String> {
@@ -281,35 +238,6 @@ fn even_power(p: &Params) -> Result<Built, String> {
         show("合わせると", format!("{} = {}", integral_tex(&f, &lo, &hi, "x"), tex(&value))),
     ];
     Ok(definite(f, lo.clone(), hi.clone(), value, steps).claim(Claim::Def { f: one() / g, v: 'x', a: lo, b: hi, value: tan_int }))
-}
-
-/// 1/(1+tan(kπ/12)) with a rational denominator.
-fn recip_one_plus_tan(k: i128) -> Expr {
-    match k {
-        0 => one(),
-        2 => rat(1, 2) * add(vec![num(3), -sqrt(num(3))]),
-        3 => rat(1, 2),
-        _ => rat(1, 2) * add(vec![sqrt(num(3)), num(-1)]),
-    }
-}
-
-fn double_quadratic(p: &Params) -> Result<Built, String> {
-    let (iv, c) = (p.i("iv"), p.i("c"));
-    let (k0, k1) = angles(iv);
-    let (lo, hi) = (tan_at(k0), tan_at(k1));
-    let f = num(c) * x() / (powi(lin(1, 1), 2) * add(vec![powi(x(), 2), one()]));
-    // ∫dx/(x+1)²
-    let part = simp(recip_one_plus_tan(k0) - recip_one_plus_tan(k1));
-    let angle = pik(k1 - k0);
-    let value = simp(nq(q(c, 2)) * add(vec![angle.clone(), -part.clone()]));
-    let ch = coef(&rat(c, 2));
-    let steps = vec![
-        show("$(x+1)^2-(x^2+1)=2x$ に注目して部分分数に分ける", format!("{} = {}", tex(&f), scaled(&rat(c, 2), "\\frac{1}{x^2+1}-\\frac{1}{(x+1)^2}"))),
-        tangent_step("x", k0, k1),
-        show("もう一方は", format!("{} = \\left[-\\frac{{1}}{{x+1}}\\right]_{{{}}}^{{{}}} = {}", int(&lo, &hi, "\\frac{1}{(x+1)^2}", "x"), tex(&lo), tex(&hi), tex(&part))),
-        show("合わせると", format!("{} = {} = {}", integral_tex(&f, &lo, &hi, "x"), if part == rat(1, 2) { scaled(&rat(c, 2), &format!("{} - \\frac{{1}}{{2}}", tex(&angle))) } else if ch.is_empty() { format!("{} - \\left({}\\right)", tex(&angle), tex(&part)) } else { format!("{ch}\\left\\{{{} - \\left({}\\right)\\right\\}}", tex(&angle), tex(&part)) }, tex(&value))),
-    ];
-    Ok(definite(f, lo, hi, value, steps))
 }
 
 // ---------- roots ----------

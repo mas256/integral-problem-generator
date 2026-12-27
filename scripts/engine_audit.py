@@ -101,6 +101,8 @@ def ev(e, env: dict) -> mp.mpf:
     for k, fn in funcs.items():
         if isinstance(e, k):
             return fn(ev(e.args[0], env))
+    if isinstance(e, LogAbs):
+        return mp.log(abs(ev(e.args[0], env)))
     if isinstance(e, sp.atan2):
         return mp.atan2(ev(e.args[0], env), ev(e.args[1], env))
     if isinstance(e, sp.sign):
@@ -115,14 +117,26 @@ def close(a, b, tol=TOL) -> bool:
     return abs(a - b) <= tol * max(1, abs(a), abs(b))
 
 
+class LogAbs(sp.Function):
+    """log|u| as one function, so that sympy does not split |u| into parts."""
+
+    def fdiff(self, argindex=1):
+        return 1 / self.args[0]
+
+
 def check(c: dict) -> str | None:
     kind = c["type"]
     if kind == "anti":
         x = NAMES[c["v"]]
         f, big = parse(c["f"]), parse(c["F"])
-        d = sp.diff(big, x)
+        # LogAbs(u) = log|u| has the derivative u'/u. big is evaluated at every
+        # point too, so that a point outside its domain is reported.
+        d = sp.diff(big.replace(lambda e: isinstance(e, sp.log) and isinstance(e.args[0], sp.Abs),
+                                lambda e: LogAbs(e.args[0].args[0])), x)
         for pt in c["points"]:
             env = {c["v"]: mp.mpf(pt)}
+            if not mp.isfinite(ev(big, env)):
+                return f"F is not defined at {pt}"
             if not close(ev(d, env), ev(f, env)):
                 return f"derivative differs at {pt}"
     elif kind == "def":

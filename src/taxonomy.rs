@@ -13,6 +13,9 @@ pub struct Operation {
     pub weight: u32,
     #[serde(default)]
     pub combo_bonus: u32,
+    /// The transformation that the problem turns on (see Band::requires_key).
+    #[serde(default)]
+    pub key: bool,
 }
 #[derive(Deserialize, Debug, Clone)]
 pub struct Band {
@@ -20,8 +23,12 @@ pub struct Band {
     pub min: u32,
     pub max: u32,
     pub summary: String,
-    /// One operation of every list must appear in the route; otherwise the
-    /// route belongs to the band below, whatever its score.
+    /// The route has to use a key operation.
+    #[serde(default)]
+    pub requires_key: bool,
+    /// One operation of every list must appear in the route. A route that
+    /// misses a requirement goes down to the first band whose requirements it
+    /// meets, whatever its score.
     #[serde(default)]
     pub requires: Vec<Vec<String>>,
 }
@@ -30,14 +37,12 @@ pub struct Route {
     #[serde(default)]
     pub label: String,
     pub operations: Vec<String>,
-    pub numeric: u32,
 }
 #[derive(Deserialize, Debug, Clone)]
 pub struct Variant {
     pub id: String,
     pub label: String,
     pub operations: Vec<String>,
-    pub numeric: u32,
     #[serde(default)]
     pub lean: Option<String>,
     #[serde(default)]
@@ -81,9 +86,9 @@ impl Taxonomy {
         let f = self.family(family)?;
         Some((f, f.variants.iter().find(|v| v.id == id)?))
     }
-    /// Sum of weights + numeric cost + combination bonus, as in scripts/taxonomy.py.
-    pub fn route_score(&self, operations: &[String], numeric: u32) -> u32 {
-        let mut score: u32 = operations.iter().map(|op| self.operations[op].weight).sum::<u32>() + numeric;
+    /// Sum of weights + combination bonus, as in scripts/taxonomy.py.
+    pub fn route_score(&self, operations: &[String]) -> u32 {
+        let mut score: u32 = operations.iter().map(|op| self.operations[op].weight).sum();
         let partner = self.combination.partner_min_weight;
         let mut seen = std::collections::BTreeSet::new();
         for op in operations {
@@ -97,11 +102,26 @@ impl Taxonomy {
         }
         score
     }
-    /// The level of a route, as in scripts/taxonomy.py.
+    /// The level of a route, as in scripts/taxonomy.py. The bands are listed
+    /// from Lv1 upwards.
     pub fn level(&self, score: u32, operations: &[String]) -> Option<u8> {
-        let band = self.level_bands.iter().find(|b| b.min <= score && score <= b.max)?;
-        let complete = band.requires.iter().all(|group| group.iter().any(|op| operations.contains(op)));
-        Some(if complete { band.level } else { band.level - 1 })
+        let at = self.level_bands.iter().position(|b| b.min <= score && score <= b.max)?;
+        let meets = |b: &&Band| {
+            (!b.requires_key || operations.iter().any(|op| self.operations[op].key))
+                && b.requires.iter().all(|group| group.iter().any(|op| operations.contains(op)))
+        };
+        self.level_bands[..=at].iter().rev().find(meets).map(|b| b.level)
+    }
+    /// The score and level of a variant: those of its lowest route.
+    pub fn rank(&self, v: &Variant) -> (u32, Option<u8>) {
+        std::iter::once(&v.operations)
+            .chain(v.alternatives.iter().map(|a| &a.operations))
+            .map(|ops| {
+                let score = self.route_score(ops);
+                (score, self.level(score, ops))
+            })
+            .min()
+            .expect("a variant has a main route")
     }
     pub fn operation_labels(&self, operations: &[String]) -> Vec<String> {
         operations.iter().map(|op| self.operations[op].label.clone()).collect()

@@ -9,6 +9,7 @@ pub mod expr;
 pub mod families;
 pub mod latex;
 pub mod model;
+pub mod parse;
 pub mod quad;
 pub mod taxonomy;
 #[cfg(feature = "browser")]

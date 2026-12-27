@@ -1,0 +1,188 @@
+# 以前の構成を置き換える種類
+
+== trig_odd_power/double_angle_tangent
+table e | w | H
+| 2-cos(2*x) | (3*t^2+1)/(t^2+1) | log(3*t^2+1)/6
+| 3-cos(2*x) | (4*t^2+2)/(t^2+1) | log(2*t^2+1)/8
+| 2+cos(2*x) | (t^2+3)/(t^2+1) | log(t^2+3)/2
+| 3+cos(2*x) | (2*t^2+4)/(t^2+1) | log(t^2+2)/4
+key $t=\tan x$ とおき、$\cos 2x=\frac{1-t^{2}}{1+t^{2}}$ で分母を $t$ の式にする
+f tan(x)/(@e)
+F sub(@H,tan(x))
+step $t=\tan x$ とおくと $\cos 2x=\frac{1-t^{2}}{1+t^{2}}$、$dx=\frac{1}{1+t^{2}}\,dt$ なので、分母は :: [[@e]] = [[@w]]
+step これを代入して整理すると :: [[∫ @f]] = [[∫t t/((@w)*(t^2+1))]]
+step 分子は分母の導関数の定数倍なので、積分して $t$ を戻すと :: [[∫t t/((@w)*(t^2+1))]] = [[@H]] + C = [[@F]] + C
+
+== substitution_rewrite/linear_product
+grid n=3,4,5 a=1,-1,2,-2
+key $t=x+@a$ とおくと、$[[x*(x+@a)^@n]]$ が $t$ のべきの和になる
+f x*(x+@a)^@n
+raw (x+@a)^(@n+2)/(@n+2)-@a*(x+@a)^(@n+1)/(@n+1)
+F (x+@a)^(@n+1)*((@n+1)*x-@a)/((@n+1)*(@n+2))
+step $t=[[x+@a]]$ とおくと $x=[[t-@a]]$ なので :: [[∫ @f]] = [[∫t (t-@a)*t^@n]]
+step 展開して積分すると :: [[∫t (t-@a)*t^@n]] = [[∫t t^(@n+1)-@a*t^@n]] = [[t^(@n+2)/(@n+2)-@a*t^(@n+1)/(@n+1)]] + C
+step $t$ を戻して :: [[∫ @f]] = [[@raw]] + C
+
+== substitution_rewrite/linear_root
+grid a=1,-1,2,3,-3
+table p | g | e | H | G
+| x*sqrt(x+@a) | (t-@a)*sqrt(t) | t^(3/2)-@a*sqrt(t) | 2/5*t^(5/2)-2*@a/3*t^(3/2) | 2/15*(3*x-2*@a)*(x+@a)^(3/2)
+| x/sqrt(x+@a) | (t-@a)/sqrt(t) | sqrt(t)-@a/sqrt(t) | 2/3*t^(3/2)-2*@a*sqrt(t) | 2/3*(x-2*@a)*sqrt(x+@a)
+domain x>@(-a) :: -@a, inf
+key $t=x+@a$ とおくと、根号の中が $t$ だけになる
+f @p
+raw sub(@H,x+@a)
+F @G
+step $t=[[x+@a]]$ とおくと $x=[[t-@a]]$ なので :: [[∫ @f]] = [[∫t @g]]
+step 分けて積分すると :: [[∫t @g]] = [[∫t @e]] = [[@H]] + C
+step $t$ を戻して :: [[∫ @f]] = [[@raw]] + C
+
+== substitution_rewrite/reciprocal_difference
+table e | c | b | T | h | v
+| x^4-x^2+1 | 1 | (1+sqrt(5))/2 | 1 | pi/4 | pi/4
+| x^4-x^2+1 | 1 | (sqrt(3)+sqrt(7))/2 | sqrt(3) | pi/3 | pi/3
+| x^4+1 | 2 | (sqrt(6)+sqrt(2))/2 | sqrt(2) | pi/4 | sqrt(2)*pi/8
+| x^4+x^2+1 | 3 | (1+sqrt(5))/2 | 1 | pi/6 | sqrt(3)*pi/18
+| x^4+x^2+1 | 3 | (sqrt(3)+sqrt(7))/2 | sqrt(3) | pi/4 | sqrt(3)*pi/12
+key 分母と分子を $x^{2}$ で割り、$t=x-\frac{1}{x}$ とおく
+f (x^2+1)/(@e)
+from 1 to @b = @v
+step 分母と分子を $x^{2}$ で割ると :: [[@f]] = \frac{[[1+1/x^2]]}{[[(x-1/x)^2+@c]]}
+step $t=x-\frac{1}{x}$ とおくと $dt=[[(1+1/x^2)]]\,dx$ で、$t$ は $0$ から $[[@T]]$ まで変わるので :: [[∫ 1, @b, @f]] = [[∫t 0, @T, 1/(t^2+@c)]]
+step $t=[[sqrt(@c)*tan(theta)]]$ とおくと :: [[∫t 0, @T, 1/(t^2+@c)]] = \int_{0}^{[[@h]]} [[1/sqrt(@c)]] \, d\theta = [[@v]]
+
+== substitution_rewrite/reciprocal_sum
+table m | p | u | d | G
+| 1 | (x^2-1)/(x^4+x^2+1) | x+1/x | 1-1/x^2 | 1/2*log(abs((x^2-x+1)/(x^2+x+1)))
+| 3 | (x^2-1)/(x^4-7*x^2+1) | x+1/x | 1-1/x^2 | 1/6*log(abs((x^2-3*x+1)/(x^2+3*x+1)))
+| 4 | (x^2-1)/(x^4-14*x^2+1) | x+1/x | 1-1/x^2 | 1/8*log(abs((x^2-4*x+1)/(x^2+4*x+1)))
+| 1 | (x^2+1)/(x^4-3*x^2+1) | x-1/x | 1+1/x^2 | 1/2*log(abs((x^2-x-1)/(x^2+x-1)))
+| 2 | (x^2+1)/(x^4-6*x^2+1) | x-1/x | 1+1/x^2 | 1/4*log(abs((x^2-2*x-1)/(x^2+2*x-1)))
+| 3 | (x^2+1)/(x^4-11*x^2+1) | x-1/x | 1+1/x^2 | 1/6*log(abs((x^2-3*x-1)/(x^2+3*x-1)))
+key 分母と分子を $x^{2}$ で割り、$t=[[@u]]$ とおく
+f @p
+F @G
+step 分母と分子を $x^{2}$ で割ると :: [[@f]] = \frac{[[@d]]}{[[(@u)^2-@m^2]]}
+step $t=[[@u]]$ とおくと $dt=[[(@d)]]\,dx$ なので :: [[∫ @f]] = [[∫t 1/(t^2-@m^2)]]
+step 部分分数に分けて積分し、$t$ を戻すと :: [[∫t 1/(t^2-@m^2)]] = [[1/(2*@m)*log(abs((t-@m)/(t+@m)))]] + C = [[@F]] + C
+
+== parts_with_substitution/log_linear
+grid a=1,-1,2,-2
+domain x>@(-a) :: -@a, inf
+key $x$ の原始関数を $[[(x^2-@a^2)/2]]$ にとると、$\log$ の導関数の分母と約分できる
+f x*log(x+@a)
+F 1/2*(x^2-@a^2)*log(x+@a)-x^2/4+@a*x/2
+step $u=[[log(x+@a)]]$、$v=[[(x^2-@a^2)/2]]$ とおくと $v'=x$ で :: vu' = [[(x^2-@a^2)/(2*(x+@a))]] = [[(x-@a)/2]]
+step 部分積分すると :: [[∫ @f]] = [[(x^2-@a^2)/2*log(x+@a)]] - [[∫ (x-@a)/2]]
+step 残りを積分して :: [[∫ @f]] = [[@F]] + C
+
+== parts_with_substitution/log_over_linear_square
+grid a=1,2,3
+domain x>0 :: 0, inf
+key $\frac{1}{(x+@a)^{2}}$ の原始関数に定数を足して $v=[[x/(@a*(x+@a))]]$ とし、$\log x$ の導関数と約分する
+f log(x)/(x+@a)^2
+F 1/@a*(x*log(x)/(x+@a)-log(x+@a))
+step $v=[[x/(@a*(x+@a))]]$ とおくと :: v' = [[1/(x+@a)^2]]
+step $v\cdot\frac{1}{x}=[[1/(@a*(x+@a))]]$ なので、部分積分すると :: [[∫ @f]] = [[x*log(x)/(@a*(x+@a))]] - [[∫ 1/(@a*(x+@a))]]
+step 残りを積分して :: [[∫ @f]] = [[@F]] + C
+
+== parts_with_substitution/exp_quotient_square
+grid a=1,2,3
+key $\frac{e^{x}}{(e^{x}+@a)^{2}}$ の原始関数に定数を足して $v=[[exp(x)/(@a*(exp(x)+@a))]]$ とし、部分積分する
+f x*exp(x)/(exp(x)+@a)^2
+F 1/@a*(x*exp(x)/(exp(x)+@a)-log(exp(x)+@a))
+step $v=[[exp(x)/(@a*(exp(x)+@a))]]$ とおくと :: v' = [[exp(x)/(exp(x)+@a)^2]]
+step 部分積分すると :: [[∫ @f]] = [[x*exp(x)/(@a*(exp(x)+@a))]] - [[∫ exp(x)/(@a*(exp(x)+@a))]]
+step 残りは分子が分母の導関数の定数倍なので :: [[∫ @f]] = [[@F]] + C
+
+== parts_with_substitution/log_over_exp
+grid a=1,2
+key $e^{-x}$ の原始関数に定数を足して $v=[[-exp(-x)-1/@a]]$ とすると、$\log$ の導関数の分母と約分できる
+f exp(-x)*log(exp(x)+@a)
+F x/@a-(1/@a+exp(-x))*log(exp(x)+@a)
+step $u=[[log(exp(x)+@a)]]$、$v=[[-exp(-x)-1/@a]]$ とおくと $v'=[[exp(-x)]]$ で :: u' = [[exp(x)/(exp(x)+@a)]]
+step $v=[[-(exp(x)+@a)/(@a*exp(x))]]$ なので $vu'=[[-1/@a]]$ となり、部分積分すると :: [[∫ @f]] = [[-(1/@a+exp(-x))*log(exp(x)+@a)]] + \int [[1/@a]] \, dx
+step したがって :: [[∫ @f]] = [[@F]] + C
+
+== parts_with_substitution/log_over_quadratic_square
+table a | c | h | L | G
+| 1 | x>0 | inf | x^2+1 | x^2*log(x)/(2*(x^2+1))-log(x^2+1)/4
+| 4 | x>0 | inf | x^2+4 | x^2*log(x)/(8*(x^2+4))-log(x^2+4)/16
+| -1 | 0<x<1 | 1 | x^2-1 | -x^2*log(x)/(2*(x^2-1))+log(abs(x^2-1))/4
+domain @c :: 0, @h
+key $\frac{x}{(@L)^{2}}$ の原始関数を、定数を足して $v=[[x^2/(2*@a*(x^2+@a))]]$ に選ぶ
+f x*log(x)/(x^2+@a)^2
+F @G
+step $v=[[x^2/(2*@a*(x^2+@a))]]$ とおくと :: v' = [[x/(x^2+@a)^2]]
+step $v\cdot\frac{1}{x}=[[x/(2*@a*(x^2+@a))]]$ なので、部分積分すると :: [[∫ @f]] = [[x^2*log(x)/(2*@a*(x^2+@a))]] - [[∫ x/(2*@a*(x^2+@a))]]
+step 残りは分子が分母の導関数の定数倍なので :: [[∫ @f]] = [[@F]] + C
+
+== parts_with_substitution/log_two_roots
+grid a=1,2,4
+domain x>0 :: 0, inf
+key $\log$ の中身を微分すると簡単になるので、$1$ の原始関数を $[[x+@a/2]]$ にとって部分積分する
+f log(sqrt(x)+sqrt(x+@a))
+F (x+@a/2)*log(sqrt(x)+sqrt(x+@a))-1/2*sqrt(x^2+@a*x)
+step 微分すると、分子が約分できて :: \{[[log(sqrt(x)+sqrt(x+@a))]]\}' = [[1/(2*sqrt(x^2+@a*x))]]
+step $v=[[x+@a/2]]$ とすると $vu'=[[(2*x+@a)/(4*sqrt(x^2+@a*x))]]$ なので :: [[∫ @f]] = [[(x+@a/2)*log(sqrt(x)+sqrt(x+@a))]] - [[∫ (2*x+@a)/(4*sqrt(x^2+@a*x))]]
+step $([[x^2+@a*x]])'=[[2*x+@a]]$ なので :: [[∫ @f]] = [[@F]] + C
+
+== partial_fraction_linear/three_factors
+table p | l | r | e | G
+| 1/(x*(x+1)*(x+2)) | 1/(x*(x+1)) | 1/((x+1)*(x+2)) | 1/x-2/(x+1)+1/(x+2) | 1/2*log(abs(x*(x+2)/(x+1)^2))
+| 1/((x-1)*x*(x+1)) | 1/((x-1)*x) | 1/(x*(x+1)) | 1/(x-1)-2/x+1/(x+1) | 1/2*log(abs((x^2-1)/x^2))
+key 両端の因数の差が定数であることを使って、2つの分数の差に分ける
+f @p
+F @G
+step 2つの分数の差に分けると :: [[@f]] = [[1/2 · @l-@r]]
+step さらに分けると :: [[1/2 · @l-@r]] = [[1/2 · @e]]
+step 項ごとに積分して $\log$ をまとめると :: [[∫ @f]] = [[@F]] + C
+
+== partial_fraction_repeated/squared_linear
+grid a=-1,0,1,2
+key 分子の $1$ を $[[x+@a+1]]$ と $[[x+@a]]$ の差とみて分ける
+f 1/((x+@a)*(x+@a+1)^2)
+F log(abs((x+@a)/(x+@a+1)))+1/(x+@a+1)
+step $1=([[x+@a+1]])-([[x+@a]])$ とみて分けると :: [[@f]] = [[1/((x+@a)*(x+@a+1))-1/(x+@a+1)^2]]
+step 第1項をさらに分けると :: [[@f]] = [[1/(x+@a)-1/(x+@a+1)-1/(x+@a+1)^2]]
+step 項ごとに積分して :: [[∫ @f]] = [[@F]] + C
+
+== rational_quadratic_factor/linear_quadratic
+table p | n | v
+| 1/((x+1)*(x^2+1)) | I=\frac{1}{2}\{(I+J)+(I-J)\} | pi/8+log(2)/4
+| x/((x+1)*(x^2+1)) | J=\frac{1}{2}\{(I+J)-(I-J)\} | pi/8-log(2)/4
+key $I=[[∫ 0, 1, 1/((x+1)*(x^2+1))]]$ と $J=[[∫ 0, 1, x/((x+1)*(x^2+1))]]$ を組にして、和と差を作る
+f @p
+from 0 to 1 = @v
+step 和は、$x+1$ が約分できて（$x=\tan\theta$ の置換） :: I+J = [[∫ 0, 1, 1/(x^2+1)]] = \frac{\pi}{4}
+step 差は、部分分数の形になって :: I-J = [[∫ 0, 1, 1/(x+1)-x/(x^2+1)]] = \frac{1}{2}\log 2
+step 2つの式を使って $@n$ なので :: [[∫ 0, 1, @f]] = [[@v]]
+
+== rational_quadratic_factor/cubic_sum
+table p | n | v
+| 1/(x^3+1) | I=\frac{1}{2}\{(I+J)+(I-J)\} | sqrt(3)*pi/9+log(2)/3
+| x/(x^3+1) | J=\frac{1}{2}\{(I+J)-(I-J)\} | sqrt(3)*pi/9-log(2)/3
+key $I=[[∫ 0, 1, 1/(x^3+1)]]$ と $J=[[∫ 0, 1, x/(x^3+1)]]$ を組にして、和と差を作る
+f @p
+from 0 to 1 = @v
+step 和は $x+1$ が約分できて、$x-\frac{1}{2}=\frac{\sqrt{3}}{2}\tan\theta$ とおくと :: I+J = [[∫ 0, 1, 1/(x^2-x+1)]] = [[2*sqrt(3)*pi/9]]
+step $K=[[∫ 0, 1, x^2/(x^3+1)]]=\frac{1}{3}\log 2$ と $[[∫ 0, 1, (x^2-x+1)/(x^3+1)]]=\log 2$ から :: I-J = [[∫ 0, 1, (x^2-x+1)/(x^3+1)]] - [[∫ 0, 1, x^2/(x^3+1)]] = \frac{2}{3}\log 2
+step 2つの式を使って $@n$ なので :: [[∫ 0, 1, @f]] = [[@v]]
+
+== rational_quadratic_factor/double_quadratic
+key 分子の $x$ を $\frac{1}{2}\{(x+1)^{2}-(x^{2}+1)\}$ とみて分ける
+f x/((x+1)^2*(x^2+1))
+from 0 to 1 = pi/8-1/4
+step 分子を置き換えて約分すると :: [[@f]] = [[1/2 · 1/(x^2+1)-1/(x+1)^2]]
+step $x=\tan\theta$ とおくと :: [[∫ 0, 1, 1/(x^2+1)]] = \int_{0}^{\frac{\pi}{4}} 1 \, d\theta = \frac{\pi}{4}
+step もう一方の項は $[[∫ 0, 1, 1/(x+1)^2]]=\frac{1}{2}$ なので :: [[∫ 0, 1, @f]] = \frac{1}{2}\left(\frac{\pi}{4}-\frac{1}{2}\right) = [[pi/8-1/4]]
+
+== interval_reversal/x_times_trig_power
+table p | s | j | w | e | g | a | v
+| x*sin(x)^3 | sin(x)^3 | 4/3 | \int_{0}^{\pi}(1-\cos^{2}x)\sin x\,dx=\left[-\cos x+\frac{\cos^{3}x}{3}\right]_{0}^{\pi} | (3*sin(x)-sin(3*x))/4 | -3*cos(x)/4+cos(3*x)/12 | 3倍角の公式で次数を下げて積分すると | 2*pi/3
+key $x$ を $\pi-x$ に置き換えると、$x$ を外せる
+f @p
+from 0 to pi = @v
+step 求める積分を $I$ とする。$x$ を $\pi-x$ に置き換えると $\sin x$ は変わらないので :: I = [[∫ 0, pi, (pi-x)*@s]] = \pi [[∫ 0, pi, @s]] - I
+step 残った積分は :: [[∫ 0, pi, @s]] = @w = [[@j]]
+step したがって :: I = \frac{\pi}{2}\cdot[[@j]] = [[@v]]

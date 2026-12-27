@@ -68,7 +68,7 @@ pub struct Step {
 pub fn unit(s: String) -> String {
     let mut out = s;
     for lead in ["=", "(", " ", "{", "$", "+", "-"] {
-        for f in ["\\sin", "\\cos", "\\tan", "\\int", "\\log", "\\pi", "\\left[", "\\left(", "t^", "t)", "u", "v"] {
+        for f in ["\\sin", "\\cos", "\\tan", "\\int", "\\log", "\\pi", "\\left[", "\\left(", "(", "\\{", "t^", "t)", "u", "v"] {
             out = out.replace(&format!("{lead}1{f}"), &format!("{lead}{f}"));
         }
     }
@@ -95,7 +95,30 @@ pub fn unit(s: String) -> String {
     for c in ['t', 'x', 'u', 'y', ')'] {
         out = out.replace(&format!("{c}^{{1}}"), &c.to_string());
     }
-    out
+    plain_brackets(&minus_before_integral(&out))
+}
+/// \int -f dx is written -\int f dx where the integral follows "=" or starts
+/// the formula and f is one term.
+fn minus_before_integral(s: &str) -> String {
+    let (mut out, mut rest) = (String::new(), s);
+    while let Some(at) = rest.find("\\int -") {
+        let before = &rest[..at];
+        let body = &rest[at + "\\int -".len()..];
+        let after = format!("{out}{before}");
+        let first = matches!(after.trim_end().chars().last(), None | Some('='));
+        let mut depth = 0;
+        let one_term = body.split("\\, d").next().unwrap_or(body).chars().all(|c| {
+            match c {
+                '(' | '{' | '[' => depth += 1,
+                ')' | '}' | ']' => depth -= 1,
+                _ => {}
+            }
+            depth > 0 || !matches!(c, '+' | '-' | '=')
+        });
+        out = after + if first && one_term { "-\\int " } else { "\\int -" };
+        rest = body;
+    }
+    out + rest
 }
 /// A coefficient written before a bracket: nothing for 1, "-" for -1.
 pub fn coef(e: &Expr) -> String {
@@ -167,6 +190,8 @@ pub struct Built {
     pub claims: Vec<Claim>,
     /// Rationals in the displayed problem and the final answer (numeric cost).
     pub numbers: Vec<Q>,
+    /// The transformation that opens the problem, with its own numbers.
+    pub key: Option<String>,
     /// Bounds of a definite integral as displayed.
     pub bounds: Option<(String, String)>,
 }
@@ -228,6 +253,97 @@ pub fn numeric_cost(value: &Q) -> u32 {
 
 pub fn measure(numbers: &[Q]) -> u32 {
     numbers.iter().map(numeric_cost).max().unwrap_or(0)
+}
+
+/// The size of a displayed answer and its number of top-level terms.
+///
+/// Size: `+ C`, `\left`, `\right`, `\,`, `\frac`, `\sqrt` (its index stays),
+/// braces, `^`, `_` and spaces are not counted; every other command (`\sin`,
+/// `\log`, `\pi`, …) counts 1 and so does every other character.
+/// Terms: split at `+` and `-` outside every group; a sign that starts the
+/// answer or follows another sign adds none.
+pub fn answer_size(tex: &str) -> (usize, usize) {
+    let body = tex.trim();
+    let body = body.strip_suffix('C').and_then(|s| s.trim_end().strip_suffix('+')).unwrap_or(body);
+    let (mut size, mut terms, mut depth, mut bar) = (0usize, 1usize, 0i32, false);
+    // whether something stands before, so that a sign here separates two terms
+    let mut operand = false;
+    // set by \left (+1) and \right (-1) for the delimiter that follows
+    let mut side = 0i32;
+    let mut index = false;
+    let mut chars = body.chars().peekable();
+    let mut after_sqrt = false;
+    while let Some(c) = chars.next() {
+        let root = std::mem::take(&mut after_sqrt);
+        let mut counted = true;
+        if c == '\\' {
+            let mut name = String::new();
+            while let Some(&n) = chars.peek().filter(|n| n.is_ascii_alphabetic()) {
+                name.push(n);
+                chars.next();
+            }
+            if name.is_empty() {
+                // \, is a space; \{ and \} are braces
+                side = 0;
+                match chars.next() {
+                    Some('{') => depth += 1,
+                    Some('}') => depth -= 1,
+                    _ => {}
+                }
+                continue;
+            }
+            match name.as_str() {
+                "left" => side = 1,
+                "right" => side = -1,
+                "sqrt" => after_sqrt = true,
+                "frac" => {}
+                _ => {
+                    size += 1;
+                    // \cdot and \times stand between two factors
+                    operand = !matches!(name.as_str(), "cdot" | "times");
+                }
+            }
+            continue;
+        }
+        let delimiter = std::mem::take(&mut side);
+        match c {
+            ' ' | '^' | '_' | '{' | '}' => {
+                // braces group without being written
+                if c == '{' {
+                    depth += 1;
+                    operand = false;
+                } else if c == '}' {
+                    depth -= 1;
+                    operand = true;
+                }
+                side = delimiter;
+                after_sqrt = root;
+                continue;
+            }
+            '[' if root => {
+                index = true;
+                counted = false;
+                depth += 1;
+            }
+            ']' if index => {
+                index = false;
+                counted = false;
+                depth -= 1;
+            }
+            '(' | '[' => depth += 1,
+            ')' | ']' => depth -= 1,
+            '|' => {
+                let open = if delimiter == 0 { !bar } else { delimiter > 0 };
+                bar = open;
+                depth += if open { 1 } else { -1 };
+            }
+            '+' | '-' if depth == 0 && operand => terms += 1,
+            _ => {}
+        }
+        operand = !matches!(c, '+' | '-' | '=' | '(' | '[');
+        size += counted as usize;
+    }
+    (size, terms)
 }
 
 // ---------- common problem shapes ----------
@@ -310,6 +426,7 @@ pub fn indef_tex(f: &Expr, v: &str) -> String {
 impl Built {
     /// Show the integrand in a form other than the normalized expression.
     pub fn shown(mut self, integrand_tex: &str) -> Self {
+        let integrand_tex = &plain_brackets(integrand_tex);
         self.display = Some(match &self.bounds {
             Some((a, b)) => format!("\\int_{{{a}}}^{{{b}}} {integrand_tex} \\, dx"),
             None => format!("\\int {integrand_tex} \\, dx"),
@@ -337,4 +454,18 @@ pub fn integrate_poly(e: &Expr, v: char) -> Expr {
             nq(c / (k + qi(1))) * pow(Expr::Var(v), k + qi(1))
         })
         .collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::answer_size;
+
+    #[test]
+    fn counts_what_is_written() {
+        assert_eq!(answer_size("x + C"), (1, 1));
+        assert_eq!(answer_size("- \\frac{1}{x} + C"), (3, 1));
+        assert_eq!(answer_size("\\frac{1}{2} \\log \\left|x - 1\\right| - x + C"), (10, 2));
+        assert_eq!(answer_size("\\sqrt[3]{x^{2} + 1}"), (5, 1));
+        assert_eq!(answer_size("e^{-x} \\{x - 1\\} + \\frac{\\pi}{4} - \\log 2"), (12, 3));
+    }
 }

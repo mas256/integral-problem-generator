@@ -8,7 +8,7 @@ use crate::model::{Built, Params};
 pub mod antiderivative;
 pub mod basic;
 pub mod combined;
-pub mod deep;
+pub mod data;
 pub mod insight;
 pub mod inverse;
 pub mod layered;
@@ -24,9 +24,9 @@ pub mod trig;
 pub struct Def {
     pub family: &'static str,
     pub id: &'static str,
-    pub space: fn() -> Vec<Params>,
-    pub example: fn() -> Params,
-    pub build: fn(&Params) -> Result<Built, String>,
+    pub space: Box<dyn Fn() -> Vec<Params> + Send + Sync>,
+    pub example: Box<dyn Fn() -> Params + Send + Sync>,
+    pub build: Box<dyn Fn(&Params) -> Result<Built, String> + Send + Sync>,
 }
 
 pub fn def(
@@ -36,7 +36,7 @@ pub fn def(
     example: fn() -> Params,
     build: fn(&Params) -> Result<Built, String>,
 ) -> Def {
-    Def { family, id, space, example, build }
+    Def { family, id, space: Box::new(space), example: Box::new(example), build: Box::new(build) }
 }
 
 pub fn all() -> Vec<Def> {
@@ -54,8 +54,8 @@ pub fn all() -> Vec<Def> {
         combined::defs(),
         layered::defs(),
         insight::defs(),
-        deep::defs(),
         inverse::defs(),
+        data::defs(),
     ]
     .into_iter()
     .flatten()

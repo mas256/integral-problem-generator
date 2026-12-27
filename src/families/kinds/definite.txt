@@ -1,0 +1,71 @@
+# 区間をひっくり返す・置き換える
+
+== interval_reversal/complementary_general
+table g | h | a | b
+| sqrt(log(9-x)) | sqrt(log(3+x)) | 2 | 4
+| sqrt(x) | sqrt(5-x) | 1 | 4
+| log(x+1) | log(8-x) | 2 | 5
+| exp(x^2) | exp((3-x)^2) | 1 | 2
+key $x$ を $[[@a+@b]]-x$ に置き換えると、分母は変わらず分子が入れ替わる
+f @g/(@g+@h)
+from @a to @b = (@b-@a)/2
+step 求める積分を $I$ とする。$x$ を $[[@a+@b]]-x$ に置き換えると区間は変わらず :: I = [[∫ @a, @b, @g/(@g+@h)]] = [[∫ @a, @b, @h/(@g+@h)]]
+step 2つの式を足すと、被積分関数が $1$ になるので :: 2I = [[∫ @a, @b, 1]] = [[@b-@a]]
+step したがって :: I = [[(@b-@a)/2]]
+
+== interval_reversal/tangent_power
+table g | h
+| sqrt(tan(x)) | 1/sqrt(tan(x))
+| tan(x)^3 | 1/tan(x)^3
+key $x$ を $\frac{\pi}{2}-x$ に置き換えると、$\tan x$ が $\frac{1}{\tan x}$ に変わる
+f 1/(1+@g)
+from pi/6 to pi/3 = pi/12
+step 求める積分を $I$ とする。$x$ を $\frac{\pi}{2}-x$ に置き換えると区間は変わらず :: I = [[∫ pi/6, pi/3, 1/(1+@h)]] = [[∫ pi/6, pi/3, @g/(1+@g)]]
+step 2つの式を足すと :: 2I = [[∫ pi/6, pi/3, 1]] = \frac{\pi}{6}
+step したがって :: I = \frac{\pi}{12}
+
+== interval_reversal/exponent_sign
+table g | b | v
+| sin(x) | 2*pi | pi
+| cos(x) | pi | pi/2
+| sin(x)^3 | 2*pi | pi
+key $x$ を $[[@b]]-x$ に置き換えると、指数の符号だけが変わる
+f 1/(1+exp(@g))
+from 0 to @b = @v
+step 求める積分を $I$ とする。$x$ を $[[@b]]-x$ に置き換えると :: I = [[∫ 0, @b, 1/(1+exp(@g))]] = [[∫ 0, @b, 1/(1+exp(-@g))]]
+step $\frac{1}{1+e^{u}}+\frac{1}{1+e^{-u}}=1$ なので、2つの式を足すと :: 2I = [[∫ 0, @b, 1]] = [[@b]]
+step したがって :: I = [[@v]]
+
+== interval_reversal/power_swap
+grid n=5,4,6
+table p | w | e | r | v
+| x*(1-x)^@n | (1-t)*t^@n | t^@n-t^(@n+1) | \frac{1}{@(n+1)}-\frac{1}{@(n+2)} | 1/((@n+1)*(@n+2))
+| x^2*(1-x)^@n | (1-t)^2*t^@n | t^@n-2*t^(@n+1)+t^(@n+2) | \frac{1}{@(n+1)}-\frac{2}{@(n+2)}+\frac{1}{@(n+3)} | 2/((@n+1)*(@n+2)*(@n+3))
+key $t=1-x$ とおくと、展開しやすい積に変わる
+f @p
+from 0 to 1 = @v
+step $t=1-x$ とおくと $dx=-dt$ で、区間の上下を入れ替えると :: [[∫ 0, 1, @f]] = [[∫t 0, 1, @w]]
+step 展開すると :: [[∫t 0, 1, @w]] = [[∫t 0, 1, @e]]
+step 項ごとに積分して :: [[∫t 0, 1, @e]] = @r = [[@v]]
+
+== interval_reversal/x_double_angle
+key $x$ を $\frac{\pi}{2}-x$ に置き換えて足すと、分子の $x$ が定数 $\frac{\pi}{4}$ に変わる
+f x*sin(x)*cos(x)/(sin(x)^4+cos(x)^4)
+from 0 to pi/2 = pi^2/16
+step 求める積分を $I$ とする。$x$ を $\frac{\pi}{2}-x$ に置き換えた式と足して $2$ で割ると :: I = \frac{\pi}{4} [[∫ 0, pi/2, sin(x)*cos(x)/(sin(x)^4+cos(x)^4)]]
+step 分母を2倍角の公式で表すと :: \sin^{4}x+\cos^{4}x = \frac{1+\cos^{2}2x}{2}
+step $u=\cos 2x$ とおくと $du=-4\sin x\cos x\,dx$ で、$\int_{-1}^{1}\frac{du}{u^{2}+1}=\frac{\pi}{2}$（$u=\tan\theta$ の置換）なので :: [[∫ 0, pi/2, sin(x)*cos(x)/(sin(x)^4+cos(x)^4)]] = \frac{1}{2}\int_{-1}^{1}\frac{1}{u^{2}+1} \, du = \frac{\pi}{4}
+step したがって :: I = \frac{\pi}{4}\cdot\frac{\pi}{4} = \frac{\pi^{2}}{16}
+
+== reciprocal_substitution/sign_change
+grid a=2,3
+table p | q | n
+| sin(x-1/x)/x | -sin(t-1/t)/t | \sin\left(\frac{1}{t}-t\right)=-\sin\left(t-\frac{1}{t}\right)
+| sin(log(x))/(x^2+1) | -sin(log(t))/(t^2+1) | \log\frac{1}{t}=-\log t
+| (x-1/x)^3/x | -(t-1/t)^3/t | \left(\frac{1}{t}-t\right)^{3}=-\left(t-\frac{1}{t}\right)^{3}
+key $t=\frac{1}{x}$ とおくと、区間は変わらず被積分関数の符号だけが変わる
+f @p
+from 1/@a to @a = 0
+step $t=\frac{1}{x}$ とおくと $dx=-\frac{1}{t^{2}}\,dt$ で、$@n$ なので :: [[∫ 1/@a, @a, @f]] = [[∫t 1/@a, @a, @q]]
+step 右辺はもとの積分の符号を変えたものなので、求める積分を $I$ とすると :: I = -I
+step したがって :: I = 0

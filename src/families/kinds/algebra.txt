@@ -1,0 +1,82 @@
+# 展開・割り算・有理化をしてから積分する
+
+== expand_divide/split_over_x
+table p | n | s | G
+| (x+1)^2/x | 分子を展開して、$x$ で項ごとに割る | x+2+1/x | x^2/2+2*x+log(abs(x))
+| (sqrt(x)+1)^2/x | 分子を展開して、$x$ で項ごとに割る | 1+2/sqrt(x)+1/x | x+4*sqrt(x)+log(x)
+| (x^2-1)^2/x^2 | 分子を展開して、$x^{2}$ で項ごとに割る | x^2-2+1/x^2 | x^3/3-2*x-1/x
+key @n
+f @p
+F @G
+step 展開して項ごとに割ると :: [[@f]] = [[@s]]
+step 項ごとに積分して :: [[∫ @f]] = [[∫ @s]] = [[@F]] + C
+
+== expand_divide/factor_then_cancel
+table p | c | e | s | G
+| (x^3+1)/(x+1) | (x+1)(x^{2}-x+1) | x+1 | x^2-x+1 | x^3/3-x^2/2+x
+| (x-1)/(sqrt(x)+1) | (\sqrt{x}+1)(\sqrt{x}-1) | sqrt(x)+1 | sqrt(x)-1 | 2/3*x^(3/2)-x
+| (exp(3*x)+1)/(exp(x)+1) | (e^{x}+1)(e^{2x}-e^{x}+1) | exp(x)+1 | exp(2*x)-exp(x)+1 | exp(2*x)/2-exp(x)+x
+| (x^4+x^2+1)/(x^2+x+1) | (x^{2}+x+1)(x^{2}-x+1) | x^2+x+1 | x^2-x+1 | x^3/3-x^2/2+x
+key 分子を因数分解すると、分母の $[[@e]]$ で約分できる
+f @p
+F @G
+step 分子を因数分解して約分すると :: [[@f]] = \frac{@c}{[[@e]]} = [[@s]]
+step 項ごとに積分して :: [[∫ @f]] = [[∫ @s]] = [[@F]] + C
+
+== root_of_square/conjugate_roots
+table a | b
+| 1 | 0
+| 2 | 0
+| 3 | 1
+| 1 | -1
+key 分母と分子に $[[sqrt(x+@a)-sqrt(x+@b)]]$ を掛けて、分母を有理化する
+f 1/(sqrt(x+@a)+sqrt(x+@b))
+F 2/(3*(@a-@b))*((x+@a)^(3/2)-(x+@b)^(3/2))
+step 有理化すると、分母は定数 $[[@a-@b]]$ になって :: [[@f]] = [[(sqrt(x+@a)-sqrt(x+@b))/(@a-@b)]]
+step $\left(x+c\right)^{\frac{1}{2}}$ の原始関数は $\frac{2}{3}\left(x+c\right)^{\frac{3}{2}}$ なので :: [[∫ @f]] = [[@F]] + C
+
+== root_of_square/arc_form
+table u | m | G
+| x^2-1/(4*x^2) | x^2+1/(4*x^2) | x^3/3-1/(4*x)
+| x-1/(4*x) | x+1/(4*x) | x^2/2+log(x)/4
+| (exp(x)-exp(-x))/2 | (exp(x)+exp(-x))/2 | (exp(x)-exp(-x))/2
+| (x-1/x)/2 | (x+1/x)/2 | x^2/4+log(x)/2
+domain x>0 :: 0, inf
+key $1+\left([[@u]]\right)^{2}$ は $[[(@m)^2]]$ と平方の形にまとまる
+f sqrt(1+(@u)^2)
+F @G
+step 根号の中を整理すると :: [[1+(@u)^2]] = [[(@m)^2]]
+step $x>0$ では $[[@m]]>0$ なので、根号が外れて :: [[∫ @f]] = [[∫ @m]] = [[@F]] + C
+
+== root_of_square/nested
+table e | v | G | c | l
+| x+2*sqrt(x-1) | sqrt(x-1)+1 | x+2/3*(x-1)^(3/2) | x>1 | 1
+| 2*x+2*sqrt(x^2-1) | sqrt(x+1)+sqrt(x-1) | 2/3*((x+1)^(3/2)+(x-1)^(3/2)) | x>1 | 1
+| 2*x+1-2*sqrt(x^2+x) | sqrt(x+1)-sqrt(x) | 2/3*((x+1)^(3/2)-x^(3/2)) | x>0 | 0
+| exp(x)+exp(-x)+2 | exp(x/2)+exp(-x/2) | 2*(exp(x/2)-exp(-x/2)) | x>0 | 0
+domain @c :: @l, inf
+key 根号の中を $[[(@v)^2]]$ と平方にまとめて、根号を外す
+f sqrt(@e)
+F @G
+step 平方にまとめると :: [[@e]] = [[(@v)^2]]
+step $[[@v]]>0$ なので :: [[@f]] = [[@v]]
+step 項ごとに積分して :: [[∫ @f]] = [[∫ @v]] = [[@F]] + C
+
+== root_of_square/nested_half
+grid s=1,-1
+domain x>1 :: 1, inf
+key 根号の中に $2$ を掛けて $2x=(x+1)+(x-1)$ とみると、二重根号が外れる
+f sqrt(x+@s*sqrt(x^2-1))
+F sqrt(2)/3*((x+1)^(3/2)+@s*(x-1)^(3/2))
+step 中身の2倍は平方の形になって :: [[2 · x+@s*sqrt(x^2-1)]] = [[(sqrt(x+1)+@s*sqrt(x-1))^2]]
+step 両辺を $2$ で割って根号をとると :: [[@f]] = [[(sqrt(x+1)+@s*sqrt(x-1))/sqrt(2)]]
+step 項ごとに積分して :: [[∫ @f]] = [[@F]] + C
+
+== root_of_square/reciprocal_nested
+domain x>1 :: 1, inf
+key 分母の二重根号を $\sqrt{x-1}+1$ に直してから、$t=\sqrt{x-1}$ とおく
+f 1/sqrt(x+2*sqrt(x-1))
+F 2*sqrt(x-1)-2*log(sqrt(x-1)+1)
+step $x+2\sqrt{x-1}=(\sqrt{x-1}+1)^{2}$ なので :: [[@f]] = [[1/(sqrt(x-1)+1)]]
+step $t=\sqrt{x-1}$ とおくと $x=t^{2}+1$、$dx=2t\,dt$ なので :: [[∫ @f]] = [[∫t 2*t/(t+1)]]
+step 分子を分母で割ると :: [[∫t 2*t/(t+1)]] = [[∫t 2-2/(t+1)]] = [[2*t-2*log(t+1)]] + C = [[@F]] + C

@@ -1,6 +1,6 @@
 //! 根号・逆関数・指数関数の組：sine_substitution, tangent_substitution,
 //! root_substitution, exponential_hyperbolic.
-use super::{def, points, Def, ALL};
+use super::{def, points, Def};
 use crate::expr::*;
 use crate::model::*;
 
@@ -10,13 +10,12 @@ pub fn defs() -> Vec<Def> {
         def("sine_substitution", "quarter_circle", || grid(&[("a", vec![1, 2, 3]), ("whole", vec![0, 1]), ("c", vec![1, 2])]), || params(&[("a", 2), ("whole", 0), ("c", 1)]), quarter_circle),
         def("sine_substitution", "partial_range", || grid(&[("a", vec![1, 2, 3]), ("th", vec![2, 3, 4])]), || params(&[("a", 2), ("th", 2)]), partial_range),
         def("sine_substitution", "complete_square_root", || grid(&[("p", vec![1, 2, 3]), ("r", vec![2, 4]), ("span", vec![0, 1, 2])]), || params(&[("p", 2), ("r", 2), ("span", 0)]), complete_square_root),
-        def("sine_substitution", "x_squared_root", || grid(&[("a", vec![1, 2, 3]), ("c", vec![1, 2])]), || params(&[("a", 1), ("c", 1)]), x_squared_root),
+        def("sine_substitution", "x_squared_root", || grid(&[("a", vec![1, 2]), ("c", vec![1, 2])]), || params(&[("a", 1), ("c", 1)]), x_squared_root),
         def("tangent_substitution", "basic", || grid(&[("lo", vec![-4, -3, -2, 0]), ("hi", vec![2, 3, 4]), ("c", vec![1, 2])]), || params(&[("lo", 0), ("hi", 3), ("c", 1)]), tan_basic),
         def("tangent_substitution", "scaled", || grid(&[("m", vec![2, 3, 4, 5]), ("th", vec![2, 3, 4])]), || params(&[("m", 3), ("th", 3)]), tan_scaled),
         def("tangent_substitution", "squared_denominator", || grid(&[("a", vec![1, 2]), ("th", vec![2, 3, 4])]), || params(&[("a", 1), ("th", 3)]), squared_denominator),
         def("root_substitution", "linear_root_fraction", || grid(&[("k", vec![1, 2, 3]), ("c", vec![1, 2])]), || params(&[("k", 1), ("c", 1)]), linear_root_fraction),
         def("root_substitution", "exp_root_definite", || grid(&[("th", vec![2, 3, 4]), ("c", vec![1, 2])]), || params(&[("th", 3), ("c", 1)]), exp_root),
-        def("exponential_hyperbolic", "square_sum", || grid(&[("s", vec![1, -1]), ("a", vec![1, 2])]), || params(&[("s", 1), ("a", 1)]), square_sum),
         def("exponential_hyperbolic", "reciprocal_sum_definite", || grid(&[("span", vec![0, 1, 2, 3]), ("c", vec![1, 2])]), || params(&[("span", 0), ("c", 1)]), reciprocal_sum),
     ]
 }
@@ -84,7 +83,7 @@ fn complete_square_root(p: &Params) -> Result<Built, String> {
     let f = recip(sqrt(inner.clone()));
     let value = pik(k);
     let steps = vec![
-        show("根号の中を平方完成する", format!("{} = {}", tex(&inner), tex(&add(vec![num(r * r), -powi(lin(1, -pp), 2)])))),
+        show("根号の中を平方完成する", format!("{} = {}", tex_in(&inner), tex(&add(vec![num(r * r), -powi(lin(1, -pp), 2)])))),
         show(format!("$x-{pp}={r}\\sin\\theta$ とおくと $dx={r}\\cos\\theta\\,d\\theta$、$\\cos\\theta>0$ より根号は ${r}\\cos\\theta$ となり、$\\theta$ は ${}$ から ${}$ まで", th_tex(if sp == 1 { 0 } else { -2 }), th_tex(if sp == 2 { 0 } else { 2 })), format!("{} = \\int_{{{}}}^{{{}}} d\\theta = {}", integral_tex(&f, &num(lo), &num(hi), "x"), th_tex(if sp == 1 { 0 } else { -2 }), th_tex(if sp == 2 { 0 } else { 2 }), tex(&value))),
     ];
     Ok(definite(f, num(lo), num(hi), value, steps))
@@ -186,23 +185,6 @@ fn exp_root(p: &Params) -> Result<Built, String> {
 }
 
 // ---------- exponential forms ----------
-
-fn square_sum(p: &Params) -> Result<Built, String> {
-    let (s, a) = (p.i("s"), p.i("a"));
-    let ax = num(a) * x();
-    let inner = rat(1, 2) * add(vec![exp(ax.clone()), num(s) * exp(-ax.clone())]);
-    let f = powi(inner, 2);
-    let expanded = rat(1, 4) * add(vec![exp(num(2 * a) * x()), num(2 * s), exp(num(-2 * a) * x())]);
-    let big = add(vec![nq(q(1, 8 * a)) * add(vec![exp(num(2 * a) * x()), -exp(num(-2 * a) * x())]), nq(q(s, 2)) * x()]);
-    let sign = if s > 0 { "+" } else { "-" };
-    let ex = if a == 1 { "x".to_string() } else { format!("{a}x") };
-    let shown = format!("\\left(\\frac{{e^{{{ex}}}{sign}e^{{-{ex}}}}}{{2}}\\right)^{{2}}");
-    let steps = vec![
-        show("展開する", format!("{} = {}", shown, tex(&expanded))),
-        show("項ごとに積分すると", format!("{} + C", tex(&big))),
-    ];
-    Ok(indefinite(f, steps, big.clone(), big, &points(ALL)).shown(&shown))
-}
 
 fn reciprocal_sum(p: &Params) -> Result<Built, String> {
     let (sp, c) = (p.i("span"), p.i("c"));

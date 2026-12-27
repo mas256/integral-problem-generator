@@ -12,7 +12,6 @@ import argparse
 import collections
 import hashlib
 import json
-import multiprocessing
 import os
 import secrets
 import subprocess
@@ -44,30 +43,41 @@ def distinct(claims):
     return list({json.dumps({k: v for k, v in c.items() if k != "points"}, sort_keys=True): c for c in claims}.values())
 
 
-def write_proofs(entries, jobs):
-    """[(name, claim)], [(source, error)], {name: problem id} for every claim of the problems"""
-    work, owner = [], {}
+def write_proofs(entries, jobs, second=frozenset()):
+    """[(name, claim)], {name: (source, error)}, {name: problem id} for every claim of the problems;
+    second: (problem id, number of the claim) of the claims that need the second proof"""
+    work, owner, alt = [], {}, set()
     for e in entries:
-        for c in distinct(e["claims"]):
+        i = e["problem"]["id"]
+        for k, c in enumerate(distinct(e["claims"])):
             name = f"p{len(work)}"
             work.append((name, c))
-            owner[name] = e["problem"]["id"]
-    with multiprocessing.Pool(jobs) as pool: built = pool.map(lp.build, work, chunksize=1)
-    return work, built, owner
+            owner[name] = i
+            if (i, k) in second: alt.add(name)
+    built = {}
+    for flag in (False, True):
+        part = [job for job in work if (job[0] in alt) == flag]
+        if part: built.update(zip([n for n, _ in part], lp.build_all(part, jobs, flag)))
+    return work, built, owner, alt
 
 
-def prove(args, work, built, owner):
-    """runs Lean; the reasons for the claims that were not proved"""
+def prove(args, work, built, owner, alt):
+    """runs Lean; the reasons for the claims that were not proved. A claim whose first proof
+    Lean rejects gets the second one, in built and alt too."""
     with tempfile.TemporaryDirectory() as out:
-        proved, failed = lp.check(work, built, owner, out, args.chunk, args.timeout, args.jobs, args.record)
+        proved, failed, second = lp.prove_all(work, [built[n] for n, _ in work], owner, out, args.chunk, args.timeout, args.jobs, args.record)
+    for n, src in second.items():
+        built[n] = (src, None)
+        alt.add(n)
     return [f"{owner[n]} {n}: {failed.get(n, 'not proved')}" for n, _ in work if n not in proved]
 
 
-def lean_records(entries, work, built, owner):
+def lean_records(entries, work, built, owner, alt):
     """what the bank says about the proofs of each problem"""
     theorems = collections.defaultdict(list)
-    for (name, c), (src, _) in zip(work, built):
-        theorems[owner[name]].append({"claim": c["type"], "source_sha256": lp.fingerprint(src) if src else None})
+    for name, c in work:
+        src = built[name][0]
+        theorems[owner[name]].append({"claim": c["type"], "source_sha256": lp.fingerprint(src) if src else None, **({"second_proof": True} if name in alt else {})})
     out = {}
     for e in entries:
         i = e["problem"]["id"]
@@ -89,12 +99,12 @@ def generate(args):
     seed = args.seed if args.seed is not None else secrets.randbits(64)
     data = json.loads(cli(args.binary, "bank", "--seed", str(seed), "--per-level", str(args.per_level)))
     entries = data.pop("entries")
-    work, built, owner = write_proofs(entries, args.jobs)
-    failed = prove(args, work, built, owner)
+    work, built, owner, alt = write_proofs(entries, args.jobs)
+    failed = prove(args, work, built, owner, alt)
     if failed:
         for e in failed: print("FAIL", e)
         sys.exit(f"{len(failed)} claims were not proved; the bank is unchanged (seed {seed})")
-    lean = lean_records(entries, work, built, owner)
+    lean = lean_records(entries, work, built, owner, alt)
     problems = [{**e["problem"], "lean": lean[e["problem"]["id"]]} for e in entries]
     text = dump({"schema_version": SCHEMA, **data, "seed": str(seed), "problems": problems})
     manifest = {
@@ -127,13 +137,14 @@ def check(args):
     for k in ("engine_version", "rules_version", "selection_policy_version", "seed"):
         if manifest[k] != bank[k]: errors.append(f"{k} differs between the two files")
     entries = json.loads(cli(args.binary, "replay", stdin=json.dumps([p["recipe"] for p in problems])))
-    work, built, owner = write_proofs(entries, args.jobs)
-    lean = lean_records(entries, work, built, owner)
+    second = {(p["id"], k) for p in problems for k, t in enumerate(p["lean"]["theorems"]) if t.get("second_proof")}
+    work, built, owner, alt = write_proofs(entries, args.jobs, second)
+    lean = lean_records(entries, work, built, owner, alt)
     for p, e in zip(problems, entries):
         for k, v in {**e["problem"], "lean": lean[e["problem"]["id"]]}.items():
             if p.get(k) != v: errors.append(f"{p['id']}: {k} differs from what the recipe builds")
         if set(p) != {*e["problem"], "lean"}: errors.append(f"{p['id']}: unknown fields")
-    if args.lean: errors += prove(args, work, built, owner)
+    if args.lean: errors += prove(args, work, built, owner, alt)
     for e in errors[:20]: print("ERROR", e)
     print(f"problems checked: {len(problems)}, proof sources rebuilt: {len(work)}")
     print(f"FAILURES {len(errors)}")

@@ -1,0 +1,222 @@
+# 分母と分子を同じ式で割って（掛けて）、導関数を作る
+
+== scale_fraction/power_denominator
+grid n=3,2,4,5 a=1,-1,2,3
+key 分母と分子を $[[x^(@n+1)]]$ で割ると、$[[1+@a/x^@n]]$ とその導関数の組になる
+f 1/(x*(x^@n+@a))
+raw -1/(@a*@n)*log(abs(1+@a/x^@n))
+F 1/(@a*@n)*log(abs(x^@n/(x^@n+@a)))
+step 分母と分子を $[[x^(@n+1)]]$ で割ると :: [[@f]] = \frac{[[1/x^(@n+1)]]}{[[1+@a/x^@n]]}
+step $[[(1+@a/x^@n)]]'=[[-@a*@n/x^(@n+1)]]$ なので :: [[∫ @f]] = [[@raw]] + C
+
+== scale_fraction/ratio_power
+grid m=3,2,4,5 a=1,0,-1,2 b=2,1,-1,3
+where @a != @b
+key $[[(x+@a)/(x+@b)]]$ をひとまとめにすると、その導関数 $[[(@b-@a)/(x+@b)^2]]$ が残る
+f (x+@a)^@m/(x+@b)^(@m+2)
+F 1/((@b-@a)*(@m+1))*pow((x+@a)/(x+@b),@m+1)
+step $[[(x+@a)/(x+@b)]]$ のべきと $[[1/(x+@b)^2]]$ に分けると :: [[@f]] = [[pow((x+@a)/(x+@b),@m)]] \cdot [[1/(x+@b)^2]]
+step $t=[[(x+@a)/(x+@b)]]$ とおくと $dt=[[(@b-@a)/(x+@b)^2]]\,dx$ なので :: [[∫ @f]] = [[∫t t^@m/(@b-@a)]] = [[t^(@m+1)/((@b-@a)*(@m+1))]] + C
+
+== scale_fraction/trinomial_quotient
+grid p=3,2,4,5 q=1,2,3 k=1,2 c=1,2
+where @p > @q
+where @k*@c < 4
+where @p*@k < 7
+key 分母と分子を $[[x^(@p*(@k+1))]]$ で割ると、分子が $[[@c+x^(@q-@p)+x^(-@p)]]$ の導関数になる（符号は逆）
+f ((@p-@q)*x^(@p*@k-1+@q)+@p*x^(@p*@k-1))/(@c*x^@p+x^@q+1)^(@k+1)
+F x^(@p*@k)/(@k*(@c*x^@p+x^@q+1)^@k)
+step 分母と分子を $[[x^(@p*(@k+1))]]$ で割ると :: [[@f]] = \frac{[[(@p-@q)*x^(@q-@p-1)+@p*x^(-@p-1)]]}{[[(@c+x^(@q-@p)+x^(-@p))]]^{@(k+1)}}
+step $t=[[@c+x^(@q-@p)+x^(-@p)]]$ とおくと、分子は $-\frac{dt}{dx}$ に等しいので :: [[∫ @f]] = [[∫t -1/t^(@k+1)]] = [[1/(@k*t^@k)]] + C
+
+== scale_fraction/quotient_square
+grid b=1,-1,0,2,3 a=1,4,2,3
+where @b*@b != 4*@a
+key 分母と分子を $x^{2}$ で割ると、分子が $[[x+@b+@a/x]]$ の導関数になる（符号は逆）
+f (@a-x^2)/(x^2+@b*x+@a)^2
+raw 1/(x+@b+@a/x)
+F x/(x^2+@b*x+@a)
+step 分母と分子を $x^{2}$ で割ると :: [[@f]] = \frac{[[@a/x^2-1]]}{[[(x+@b+@a/x)]]^{2}}
+step $[[(x+@b+@a/x)]]'=[[1-@a/x^2]]$ なので :: [[∫ @f]] = [[@raw]] + C
+
+== scale_fraction/numerator_match
+grid n=3,2,4 a=1,-1,2,3
+key 分母と分子を $x^{2}$ で割ると、分子が $[[x^(@n-1)+@a/x]]$ の導関数になる
+f ((@n-1)*x^@n-@a)/(x^(@n+1)+@a*x)
+raw log(abs(x^(@n-1)+@a/x))
+F log(abs((x^@n+@a)/x))
+step 分母と分子を $x^{2}$ で割ると :: [[@f]] = \frac{[[(@n-1)*x^(@n-2)-@a/x^2]]}{[[x^(@n-1)+@a/x]]}
+step $[[(x^(@n-1)+@a/x)]]'=[[(@n-1)*x^(@n-2)-@a/x^2]]$ なので :: [[∫ @f]] = [[@raw]] + C
+
+# 根号の中から xⁿ をくくり出して、導関数を作る
+
+== scale_radical/outside_power
+grid n=4,2,3 a=1,2,3
+domain x>0 :: 0, inf
+key 根号の中から $[[x^@n]]$ をくくり出すと、$[[1+@a/x^@n]]$ の導関数の定数倍が前に出る
+f 1/(x^2*(x^@n+@a)^((@n-1)/@n))
+raw -1/@a*pow(1+@a/x^@n,1/@n)
+F -(x^@n+@a)^(1/@n)/(@a*x)
+step $x>0$ なので、根号の外に $[[x^(@n-1)]]$ を出すと :: [[@f]] = [[1/x^(@n+1)]] \cdot [[pow(1+@a/x^@n,-(@n-1)/@n)]]
+step $t=[[1+@a/x^@n]]$ とおくと $dt=[[-@a*@n/x^(@n+1)]]\,dx$ なので :: [[∫ @f]] = [[∫t -t^(-(@n-1)/@n)/(@a*@n)]] = [[-t^(1/@n)/@a]] + C
+
+== scale_radical/one_over_power
+grid n=2,3,4 a=1,2,4,3
+domain x>0 :: 0, inf
+key 根号の中から $[[x^@n]]$ をくくり出すと、$[[1+@a/x^@n]]$ の導関数の定数倍が前に出る
+f 1/(x^@n+@a)^((@n+1)/@n)
+raw 1/@a*pow(1+@a/x^@n,-1/@n)
+F x/(@a*(x^@n+@a)^(1/@n))
+step $x>0$ なので、分母から $[[x^(@n+1)]]$ をくくり出すと :: [[@f]] = [[1/x^(@n+1)]] \cdot [[pow(1+@a/x^@n,-(@n+1)/@n)]]
+step $t=[[1+@a/x^@n]]$ とおくと $dt=[[-@a*@n/x^(@n+1)]]\,dx$ なので :: [[∫ @f]] = [[∫t -t^(-(@n+1)/@n)/(@a*@n)]] = [[t^(-1/@n)/@a]] + C
+
+== scale_radical/root_over_power
+grid n=2,3,4 a=1,2
+domain x>0 :: 0, inf
+key 根号の中から $[[x^@n]]$ をくくり出すと、$[[1+@a/x^@n]]$ の導関数の定数倍が残る
+f (x^@n+@a)^(1/@n)/x^(@n+2)
+raw -1/(@a*(@n+1))*pow(1+@a/x^@n,(@n+1)/@n)
+F -(x^@n+@a)^((@n+1)/@n)/(@a*(@n+1)*x^(@n+1))
+step $x>0$ なので、根号の外に $x$ を出すと :: [[@f]] = [[1/x^(@n+1)]] \cdot [[pow(1+@a/x^@n,1/@n)]]
+step $t=[[1+@a/x^@n]]$ とおくと $dt=[[-@a*@n/x^(@n+1)]]\,dx$ なので :: [[∫ @f]] = [[∫t -t^(1/@n)/(@a*@n)]] = [[-t^((@n+1)/@n)/(@a*(@n+1))]] + C
+
+== scale_radical/power_inside
+grid n=4,2,3
+domain x>1 :: 1, inf
+key 根号の中から $[[x^@n]]$ をくくり出すと、$[[1-1/x^(@n-1)]]$ とその導関数の組になる
+f (x^@n-x)^(1/@n)/x^(@n+1)
+F @n/((@n-1)*(@n+1))*pow(1-1/x^(@n-1),(@n+1)/@n)
+step $x>1$ なので、根号の外に $x$ を出すと :: [[@f]] = [[1/x^@n]] \cdot [[pow(1-1/x^(@n-1),1/@n)]]
+step $t=[[1-1/x^(@n-1)]]$ とおくと $dt=[[(@n-1)/x^@n]]\,dx$ なので :: [[∫ @f]] = [[∫t t^(1/@n)/(@n-1)]] = [[@n*t^((@n+1)/@n)/((@n-1)*(@n+1))]] + C
+
+== scale_radical/power_inside_reversed
+grid n=3,2,4
+domain 0<x<1 :: 0, 1
+key 根号の中から $[[x^@n]]$ をくくり出すと、$[[1/x^(@n-1)-1]]$ とその導関数の組になる
+f (x-x^@n)^(1/@n)/x^(@n+1)
+F -@n/((@n-1)*(@n+1))*pow(1/x^(@n-1)-1,(@n+1)/@n)
+step $0<x<1$ なので、根号の外に $x$ を出すと :: [[@f]] = [[1/x^@n]] \cdot [[pow(1/x^(@n-1)-1,1/@n)]]
+step $t=[[1/x^(@n-1)-1]]$ とおくと $dt=[[-(@n-1)/x^@n]]\,dx$ なので :: [[∫ @f]] = [[∫t -t^(1/@n)/(@n-1)]] = [[-@n*t^((@n+1)/@n)/((@n-1)*(@n+1))]] + C
+
+== scale_radical/linear_pair
+grid a=1,0,-1 b=2,1,3
+where @b > @a
+domain x>@(-a) :: -@a, inf
+key $[[1/(x+@b)^2]]$ をくくり出し、$[[(x+@a)/(x+@b)]]$ をひとまとめにする
+f 1/((x+@b)*root((x+@a)*(x+@b)))
+F 2/(@b-@a)*root((x+@a)/(x+@b))
+step $[[x+@b]]>0$ なので、根号の外に出すと :: [[@f]] = [[1/(x+@b)^2]] \cdot [[pow((x+@a)/(x+@b),-1/2)]]
+step $t=[[(x+@a)/(x+@b)]]$ とおくと $dt=[[(@b-@a)/(x+@b)^2]]\,dx$ なので :: [[∫ @f]] = [[∫t 1/((@b-@a)*sqrt(t))]] = [[2*sqrt(t)/(@b-@a)]] + C
+
+== scale_radical/circle_pair
+grid a=1,2,3 s=1,-1
+domain -@a<x<@a :: -@a, @a
+key $[[@a^2-x^2]]$ を因数分解し、$[[(@a-@s*x)/(@a+@s*x)]]$ をひとまとめにする
+f 1/((@a+@s*x)*sqrt(@a^2-x^2))
+F -@s/@a*root((@a-@s*x)/(@a+@s*x))
+step $[[@a^2-x^2]]=[[(@a+@s*x)*(@a-@s*x)]]$ なので :: [[@f]] = [[1/(@a+@s*x)^2]] \cdot [[pow((@a-@s*x)/(@a+@s*x),-1/2)]]
+step $t=[[(@a-@s*x)/(@a+@s*x)]]$ とおくと $dt=[[-2*@s*@a/(@a+@s*x)^2]]\,dx$ なので :: [[∫ @f]] = [[∫t -@s/(2*@a*sqrt(t))]] = [[-@s*sqrt(t)/@a]] + C
+
+== scale_radical/nth_root_ratio
+grid n=3,4 a=-1,0,1 b=1,2,3
+where @b > @a
+domain x>@(-a) :: -@a, inf
+key 根号の中を $[[(x+@b)^(2*@n)]]$ でくくると、$[[(x+@a)/(x+@b)]]$ とその導関数の組になる
+f 1/root@n((x+@a)^(@n-1)*(x+@b)^(@n+1))
+F @n/(@b-@a)*root@n((x+@a)/(x+@b))
+step $[[x+@b]]>0$ なので、根号の外に $[[(x+@b)^2]]$ を出すと :: [[@f]] = [[1/(x+@b)^2]] \cdot [[pow((x+@a)/(x+@b),-(@n-1)/@n)]]
+step $t=[[(x+@a)/(x+@b)]]$ とおくと $dt=[[(@b-@a)/(x+@b)^2]]\,dx$ なので :: [[∫ @f]] = [[∫t t^(-(@n-1)/@n)/(@b-@a)]] = [[@n*t^(1/@n)/(@b-@a)]] + C
+
+== scale_radical/quartic_over_x
+grid a=1,4 b=1,0,-1,3
+domain x>0 :: 0, inf
+key 分母と分子を $x^{3}$ で割ると、$[[x^2+@b+@a/x^2]]$ とその導関数の組になる
+f (x^4-@a)/(x^2*sqrt(x^4+@b*x^2+@a))
+raw sqrt(x^2+@b+@a/x^2)
+F sqrt(x^4+@b*x^2+@a)/x
+step $x>0$ なので、分母と分子を $x^{3}$ で割ると :: [[@f]] = \frac{[[x-@a/x^3]]}{[[sqrt(x^2+@b+@a/x^2)]]}
+step $t=[[x^2+@b+@a/x^2]]$ とおくと $dt=2[[(x-@a/x^3)]]dx$ なので :: [[∫ @f]] = [[∫t 1/(2*sqrt(t))]] = \sqrt{t} + C
+
+== scale_radical/quartic_over_cube
+grid c=2,3,5 m=1,-1,2
+key 分母と分子を $x^{5}$ で割ると、$[[@c-2*@m/x^2+@m^2/x^4]]$ とその導関数の組になる
+f (x^2-@m)/(x^3*sqrt(@c*x^4-2*@m*x^2+@m^2))
+raw 1/(2*@m)*sqrt(@c-2*@m/x^2+@m^2/x^4)
+F sqrt(@c*x^4-2*@m*x^2+@m^2)/(2*@m*x^2)
+step 分母と分子を $x^{5}$ で割ると :: [[@f]] = \frac{[[1/x^3-@m/x^5]]}{[[sqrt(@c-2*@m/x^2+@m^2/x^4)]]}
+step $t=[[@c-2*@m/x^2+@m^2/x^4]]$ とおくと $dt=[[4*@m]][[(1/x^3-@m/x^5)]]dx$ なので :: [[∫ @f]] = [[∫t 1/(4*@m*sqrt(t))]] = [[sqrt(t)/(2*@m)]] + C
+
+== scale_radical/multiply_inside
+table n | e | r | h | g | c
+| 2 | x^3+x^2 | 2*x+3 | x^2+x | 2*x^3+3*x^2 | 6
+| 2 | x^4+x^2 | x^2+2 | x^3+x | x^4+2*x^2 | 4
+| 2 | x^6+x^4+x^2 | 2*x^4+3*x^2+6 | x^5+x^3+x | 2*x^6+3*x^4+6*x^2 | 12
+| 3 | x^6+x^3 | x^3+2 | x^5+x^2 | x^6+2*x^3 | 6
+| 2 | x^6+x^2 | x^4+3 | x^5+x | x^6+3*x^2 | 6
+domain x>0 :: 0, inf
+key 根号の外の $x$ を根号の中に入れると、$[[@g]]$ とその導関数の組になる
+f @e*@r^(1/@n)
+F @n/((@n+1)*@c)*@g^((@n+1)/@n)
+step $x>0$ なので、$x$ を根号の中に入れると :: [[@f]] = [[(@h)]] [[@g^(1/@n)]]
+step $t=[[@g]]$ とおくと $dt=[[@c]][[(@h)]]dx$ なので :: [[∫ @f]] = [[∫t t^(1/@n)/@c]] = [[@n/((@n+1)*@c)*t^((@n+1)/@n)]] + C
+
+# cos²x や eˣ でそろえて、導関数を作る
+
+== scale_trig_exp/tangent_power
+grid p=2,1,3,4,-3,-4
+key $[[1/cos(x)^2]]$ を1つ取り出し、残りを $\tan x$ だけで書く
+f sin(x)^@p/cos(x)^(@p+2)
+F tan(x)^(@p+1)/(@p+1)
+step $[[1/cos(x)^2]]$ を取り出すと :: [[@f]] = [[tan(x)^@p]] \cdot [[1/cos(x)^2]]
+step $t=\tan x$ とおくと $dt=[[1/cos(x)^2]]\,dx$ なので :: [[∫ @f]] = [[∫t t^@p]] = [[t^(@p+1)/(@p+1)]] + C
+
+== scale_trig_exp/root_tangent
+table p | g | G
+| sqrt(tan(x))/(sin(x)*cos(x)) | 1/sqrt(t) | 2*sqrt(t)
+| 1/root(sin(x)*cos(x)^3) | 1/sqrt(t) | 2*sqrt(t)
+| 1/root(sin(x)^3*cos(x)) | t^(-3/2) | -2/sqrt(t)
+| 1/root3(sin(x)^2*cos(x)^4) | t^(-2/3) | 3*t^(1/3)
+| 1/root3(sin(x)^4*cos(x)^2) | t^(-4/3) | -3*t^(-1/3)
+domain 0<x<\frac{\pi}{2} :: 0, pi/2
+key $[[1/cos(x)^2]]$ をくくり出すと、残りは $\tan x$ だけの式になる
+f @p
+F sub(@G,tan(x))
+step $[[1/cos(x)^2]]$ をくくり出すと :: [[@f]] = [[sub(@g,tan(x))]] \cdot [[1/cos(x)^2]]
+step $t=\tan x$ とおくと $dt=[[1/cos(x)^2]]\,dx$ なので :: [[∫ @f]] = [[∫t @g]] = [[@G]] + C
+
+== scale_trig_exp/square_of_sum
+grid a=1,2,3 b=1,-1,2,3
+where @a*@b != 4
+where @a*@b != 9
+key 分母と分子を $\cos^{2}x$ で割ると、$\tan x$ とその導関数だけになる
+f 1/(@a*sin(x)+@b*cos(x))^2
+F -1/(@a*(@a*tan(x)+@b))
+step 分母と分子を $\cos^{2}x$ で割ると :: [[@f]] = \frac{1}{[[(@a*tan(x)+@b)^2]]} \cdot [[1/cos(x)^2]]
+step $t=\tan x$ とおくと $dt=[[1/cos(x)^2]]\,dx$ なので :: [[∫ @f]] = [[∫t 1/(@a*t+@b)^2]] = [[-1/(@a*(@a*t+@b))]] + C
+
+== scale_trig_exp/double_angle_quotient
+grid a=2,3,1,4 b=1,2,3
+where @a != @b
+key 分母を微分すると、$\sin 2x$ の定数倍になる
+f sin(2*x)/(@a*sin(x)^2+@b*cos(x)^2)
+F log(@a*sin(x)^2+@b*cos(x)^2)/(@a-@b)
+step 分母を微分すると、2倍角の公式から :: [[(@a*sin(x)^2+@b*cos(x)^2)]]' = [[2*(@a-@b)*sin(x)*cos(x)]] = [[(@a-@b)*sin(2*x)]]
+step 分子は分母の導関数の定数倍なので :: [[∫ @f]] = [[@F]] + C
+
+== scale_trig_exp/exp_symmetric
+grid n=1,2,3 s=1,-1
+key 分母と分子を $[[exp(@n*x)]]$ で割ると、分子が分母の導関数の定数倍になる
+f (exp(2*@n*x)-@s)/(exp(2*@n*x)+@s)
+F 1/@n*log(abs(exp(@n*x)+@s*exp(-@n*x)))
+step 分母と分子を $[[exp(@n*x)]]$ で割ると :: [[@f]] = \frac{[[exp(@n*x)-@s*exp(-@n*x)]]}{[[exp(@n*x)+@s*exp(-@n*x)]]}
+step $[[(exp(@n*x)+@s*exp(-@n*x))]]'=[[@n*exp(@n*x)-@s*@n*exp(-@n*x)]]$ なので :: [[∫ @f]] = [[@F]] + C
+
+== scale_trig_exp/exp_sum_square
+grid a=1,2,3 b=1,-1,2,3
+where @a*@b != 4
+where @a*@b != 9
+key 分母と分子に $e^{2x}$ を掛けると、$[[@a*exp(2*x)+@b]]$ とその導関数の組になる
+f 1/(@a*exp(x)+@b*exp(-x))^2
+F -1/(2*@a*(@a*exp(2*x)+@b))
+step 分母と分子に $e^{2x}$ を掛けると :: [[@f]] = [[exp(2*x)/(@a*exp(2*x)+@b)^2]]
+step $t=[[@a*exp(2*x)+@b]]$ とおくと $dt=[[2*@a*exp(2*x)]]\,dx$ なので :: [[∫ @f]] = [[∫t 1/(2*@a*t^2)]] = [[-1/(2*@a*t)]] + C

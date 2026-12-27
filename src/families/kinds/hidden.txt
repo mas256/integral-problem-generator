@@ -1,0 +1,136 @@
+# 隠れた導関数を見つける
+
+== hidden_derivative/xexp_fraction
+grid a=1,-1,2
+key 分母と分子に $e^{x}$ を掛けると、$[[x*exp(x)]]$ とその導関数 $[[(x+1)*exp(x)]]$ の組になる
+f (x+1)/(x*(x*exp(x)+@a))
+F 1/@a*log(abs(x*exp(x)/(x*exp(x)+@a)))
+step 分母と分子に $e^{x}$ を掛けると :: [[@f]] = \frac{[[(x+1)*exp(x)]]}{[[x*exp(x)*(x*exp(x)+@a)]]}
+step $t=[[x*exp(x)]]$ とおくと $dt=[[(x+1)*exp(x)]]\,dx$ なので :: [[∫ @f]] = [[∫t 1/(t*(t+@a))]]
+step 部分分数に分けると :: [[1/(t*(t+@a))]] = [[(1/t-1/(t+@a))/@a]]
+step 項ごとに積分して、$t$ を戻すと :: [[∫ @f]] = [[@F]] + C
+
+== hidden_derivative/inside_product
+table u | d | p | g | G
+| x*exp(x) | (x+1)*exp(x) | (x+1)*exp(x)/cos(x*exp(x))^2 | 1/cos(t)^2 | tan(t)
+| x*exp(x) | (x+1)*exp(x) | (x+1)*exp(x)/(x*exp(x)+1) | 1/(t+1) | log(abs(t+1))
+| x*log(x) | log(x)+1 | (log(x)+1)*cos(x*log(x)) | cos(t) | sin(t)
+| x*log(x) | log(x)+1 | (log(x)+1)/(x*log(x)+1)^2 | 1/(t+1)^2 | -1/(t+1)
+| x+log(x) | (x+1)/x | (x+1)*(x+log(x))^2/x | t^2 | t^3/3
+| x+log(x) | (x+1)/x | (x+1)/(x*cos(x+log(x))^2) | 1/cos(t)^2 | tan(t)
+key $[[@u]]$ の導関数 $[[@d]]$ がそろっているので、$[[@u]]$ をひとまとめにする
+f @p
+F sub(@G,@u)
+step $[[(@u)]]'=[[@d]]$ なので、$t=[[@u]]$ とおくと :: [[∫ @f]] = [[∫t @g]]
+step $t$ で積分して、もとに戻すと :: [[∫t @g]] = [[@G]] + C = [[@F]] + C
+
+== hidden_derivative/denominator_itself
+table p | D | d | w | g | G
+| x*cos(x)/(x*sin(x)+cos(x)) | x*sin(x)+cos(x) | x*cos(x) | \sin x+x\cos x-\sin x | 1/t | log(abs(t))
+| x*sin(x)/(sin(x)-x*cos(x)) | sin(x)-x*cos(x) | x*sin(x) | \cos x-\cos x+x\sin x | 1/t | log(abs(t))
+| tan(x)^2/(tan(x)-x) | tan(x)-x | tan(x)^2 | \frac{1}{\cos^{2}x}-1 | 1/t | log(abs(t))
+| x*cos(x)/(x*sin(x)+cos(x))^2 | x*sin(x)+cos(x) | x*cos(x) | \sin x+x\cos x-\sin x | 1/t^2 | -1/t
+key 分母の $[[@D]]$ を微分すると、分子の $[[@d]]$ がそのまま現れる
+f @p
+F sub(@G,@D)
+step 分母の中の式を微分すると :: [[(@D)]]' = @w = [[@d]]
+step 分子はその導関数なので、$t=[[@D]]$ とおくと :: [[∫ @f]] = [[∫t @g]]
+step $t$ で積分して、もとに戻すと :: [[∫t @g]] = [[@G]] + C = [[@F]] + C
+
+== hidden_derivative/ratio_square
+grid s=1,-1
+table g | n
+| log(x) | 1-log(x)
+| sin(x) | x*cos(x)-sin(x)
+| exp(x) | (x-1)*exp(x)
+key 分母と分子を $x^{2}$ で割ると、$[[@g/x]]$ とその導関数の組になる
+f @n/(x+@s*@g)^2
+F -@s*x/(x+@s*@g)
+step 分母と分子を $x^{2}$ で割ると :: [[@f]] = \frac{[[@n/x^2]]}{[[(1+@s*@g/x)^2]]}
+step $t=[[@g/x]]$ とおくと $dt=[[@n/x^2]]\,dx$ なので :: [[∫ @f]] = [[∫t 1/(1+@s*t)^2]] = [[-@s/(1+@s*t)]] + C
+step $t$ を戻して整理すると :: [[∫ @f]] = [[@F]] + C
+
+== hidden_derivative/ratio_difference
+table g | n
+| log(x) | 1-log(x)
+| sin(x) | x*cos(x)-sin(x)
+| exp(x) | (x-1)*exp(x)
+key 分母と分子を $x^{2}$ で割ると、$[[@g/x]]$ とその導関数の組になる
+f @n/(x^2-@g^2)
+F 1/2*log(abs((x+@g)/(x-@g)))
+step 分母と分子を $x^{2}$ で割ると :: [[@f]] = \frac{[[@n/x^2]]}{[[1-(@g/x)^2]]}
+step $t=[[@g/x]]$ とおくと $dt=[[@n/x^2]]\,dx$ なので :: [[∫ @f]] = [[∫t 1/(1-t^2)]]
+step 部分分数に分けて積分すると :: [[∫t 1/(1-t^2)]] = [[1/2*log(abs((1+t)/(1-t)))]] + C = [[@F]] + C
+
+== hidden_derivative/product_pair
+key $A=x\sin x+\cos x$、$B=x\cos x-\sin x$ とおくと、分子の $x^{2}$ は $A'B-AB'$ に等しい
+f x^2/((x*sin(x)+cos(x))*(x*cos(x)-sin(x)))
+F log(abs((x*sin(x)+cos(x))/(x*cos(x)-sin(x))))
+step $A'=x\cos x$、$B'=-x\sin x$ なので :: A'B-AB' = [[x*cos(x)*(x*cos(x)-sin(x))+x*sin(x)*(x*sin(x)+cos(x))]] = x^{2}
+step したがって :: [[@f]] = \frac{A'B-AB'}{AB} = \frac{A'}{A}-\frac{B'}{B}
+step どちらも分子が分母の導関数の形なので :: [[∫ @f]] = \log|A|-\log|B|+C = [[@F]] + C
+
+== hidden_derivative/trig_quotient_square
+grid n=1,2,3
+key $D=[[x^@n*sin(x)+@n*x^(@n-1)*cos(x)]]$ の導関数 $[[x^(@n-2)*(x^2+@n*(@n-1))*cos(x)]]$ を分子に作り、部分積分する
+f (x^2+@n*(@n-1))/(x*sin(x)+@n*cos(x))^2
+raw -x/(cos(x)*(x*sin(x)+@n*cos(x)))+tan(x)
+F (@n*sin(x)-x*cos(x))/(x*sin(x)+@n*cos(x))
+step $D=[[x^@n*sin(x)+@n*x^(@n-1)*cos(x)]]$ とおくと $D'=[[x^(@n-2)*(x^2+@n*(@n-1))*cos(x)]]$ なので :: [[@f]] = [[x^@n/cos(x)]] \cdot \frac{D'}{D^{2}}
+step $\left([[x^@n/cos(x)]]\right)'=\frac{D}{\cos^{2}x}$ なので、部分積分すると約分できて :: [[∫ @f]] = -[[x^@n/cos(x)]] \cdot \frac{1}{D} + \int \frac{1}{[[cos(x)^2]]} \, dx
+step $D$ を戻して積分すると :: [[∫ @f]] = [[@raw]] + C
+
+== hidden_derivative/log_squared
+table u | d | w | p | g | c
+| log(1+1/x) | -1/(x*(x+1)) | \frac{1}{1+\frac{1}{x}}\cdot\left(-\frac{1}{x^{2}}\right) | log(1+1/x)/(x*(x+1)) | -t | -1/2
+| log((1+x)/(1-x)) | 2/(1-x^2) | \frac{1}{1+x}+\frac{1}{1-x} | log((1+x)/(1-x))/(1-x^2) | t/2 | 1/4
+| log(x+sqrt(x^2+1)) | 1/sqrt(x^2+1) | \frac{1+\frac{x}{\sqrt{x^{2}+1}}}{x+\sqrt{x^{2}+1}} | log(x+sqrt(x^2+1))/sqrt(x^2+1) | t | 1/2
+| log(tan(x)) | 1/(sin(x)*cos(x)) | \frac{1}{\tan x}\cdot\frac{1}{\cos^{2}x} | log(tan(x))/(sin(x)*cos(x)) | t | 1/2
+| log(log(x)) | 1/(x*log(x)) | \frac{1}{\log x}\cdot\frac{1}{x} | log(log(x))/(x*log(x)) | t | 1/2
+key $[[@u]]$ を微分すると $[[@d]]$ になることを使う
+f @p
+F @c*@u^2
+step $[[@u]]$ を微分すると :: [[(@u)]]' = @w = [[@d]]
+step $t=[[@u]]$ とおくと $dt=[[@d]]\,dx$ なので :: [[∫ @f]] = [[∫t @g]]
+step $t$ で積分して、もとに戻すと :: [[∫t @g]] = [[@c*t^2]] + C = [[@F]] + C
+
+== hidden_derivative/root_sum_power
+grid n=2,3,4
+key $[[x+sqrt(x^2+1)]]$ を微分すると、自分自身を $[[sqrt(x^2+1)]]$ で割った形になる
+f (x+sqrt(x^2+1))^@n/sqrt(x^2+1)
+F (x+sqrt(x^2+1))^@n/@n
+step 微分すると :: [[(x+sqrt(x^2+1))]]' = 1+[[x/sqrt(x^2+1)]] = [[(x+sqrt(x^2+1))/sqrt(x^2+1)]]
+step $t=[[x+sqrt(x^2+1)]]$ とおくと $\frac{dx}{\sqrt{x^{2}+1}}=\frac{dt}{t}$ なので :: [[∫ @f]] = [[∫t t^(@n-1)]] = [[t^@n/@n]] + C
+step $t$ を戻すと :: [[∫ @f]] = [[@F]] + C
+
+== hidden_derivative/sum_difference
+table a | b | p | q | v
+| 9 | 16 | 5 | 4 | log(3)/20
+| 3 | 1 | 2 | 1 | log(3)/4
+| 8 | 1 | 3 | 1 | log(2)/6
+| 5 | 4 | 3 | 2 | log(5)/12
+| 16 | 9 | 5 | 3 | log(2)/15
+key $t=\sin x-\cos x$ とおくと、分子が $t$ の導関数になり、$\sin 2x=1-t^{2}$ と表せる
+f (sin(x)+cos(x))/(@a+@b*sin(2*x))
+from 0 to pi/4 = @v
+step $t=\sin x-\cos x$ とおくと $dt=(\cos x+\sin x)\,dx$、$\sin 2x=1-t^{2}$ で、$t$ は $-1$ から $0$ まで変わるので :: [[∫ 0, pi/4, @f]] = [[∫t -1, 0, 1/(@a+@b*(1-t^2))]]
+step 分母を因数分解して、部分分数に分けると :: [[1/(@a+@b-@b*t^2)]] = [[1/(2*@p) · 1/(@p+@q*t)+1/(@p-@q*t)]]
+step したがって :: [[∫ 0, pi/4, @f]] = [[1/(2*@p*@q)]] \left[\log\left|[[(@p+@q*t)/(@p-@q*t)]]\right|\right]_{-1}^{0} = [[@v]]
+
+# 底と指数の両方に x がある関数
+
+== function_power/self_power
+table u | d
+| x*log(x) | log(x)+1
+| log(x)/x | (1-log(x))/x^2
+| log(x)^2 | 2*log(x)/x
+| sin(x)*log(x) | cos(x)*log(x)+sin(x)/x
+| sqrt(x)*log(x) | (log(x)+2)/(2*sqrt(x))
+| x*log(log(x)) | log(log(x))+1/log(x)
+| x*log(1+1/x) | log(1+1/x)-1/(x+1)
+key $[[exp(@u)]]=e^{[[@u]]}$ と書き直し、指数の導関数がかかっていることを見抜く
+f exp(@u)*@d
+F exp(@u)
+step 指数を $t=[[@u]]$ とおくと :: \frac{dt}{dx} = [[@d]]
+step 被積分関数は $e^{t}\frac{dt}{dx}$ の形なので :: [[∫ @f]] = \int e^{t} \, dt = e^{t}+C
+step $t=[[@u]]$ を戻して :: [[∫ @f]] = [[@F]] + C

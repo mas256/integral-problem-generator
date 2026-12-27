@@ -16,7 +16,10 @@ A pair is left unchecked when a side cannot be read, holds an unknown (I, J,
 a, ...), or the two sides use different variables (a substitution). A pair
 fails when the sides differ at every point where both can be computed.
 
+A prime on a bracketed expression, (x \\log x - x)', is its derivative.
+
 Usage: python3 scripts/check_steps.py [--binary target/release/integral-cli] [--show-unchecked N]
+       python3 scripts/check_steps.py --self-test
 """
 import argparse
 import collections
@@ -29,7 +32,7 @@ import sys
 import mpmath as mp
 
 mp.mp.dps = 20
-VARS = {"x", "t", "u", "v", "y", "θ"}
+VARS = {"x", "t", "u", "v", "y", "s", "θ"}
 UNKNOWN_LETTERS = set("abcdfghijklmnopqrswzABCDEFGHIJKLMNOPQRSTUVWXYZ")
 
 
@@ -45,9 +48,9 @@ TOKEN = re.compile(r"\\[A-Za-z]+|\\[,;!: {}|]|DIFF\{[^}]*\}|\d+(?:\.\d+)?|[A-Za-
 def prepare(s):
     s = s.replace("\\right.", "")
     # the differential: "\,dx", " d\theta", "dt" right after a brace or a space
-    s = re.sub(r"\\,\s*d(x|t|u|v|y|\\theta)(?![A-Za-z])", lambda m: f" DIFF{{{m.group(1)}}} ", s)
-    s = re.sub(r"(?<=[\s{}()])d(x|t|u|v|y|\\theta)(?![A-Za-z])", lambda m: f" DIFF{{{m.group(1)}}} ", s)
-    s = re.sub(r"^d(x|t|u|v|y|\\theta)(?![A-Za-z])", lambda m: f" DIFF{{{m.group(1)}}} ", s)
+    s = re.sub(r"\\,\s*d(x|t|u|v|y|s|\\theta)(?![A-Za-z])", lambda m: f" DIFF{{{m.group(1)}}} ", s)
+    s = re.sub(r"(?<=[\s{}()])d(x|t|u|v|y|s|\\theta)(?![A-Za-z])", lambda m: f" DIFF{{{m.group(1)}}} ", s)
+    s = re.sub(r"^d(x|t|u|v|y|s|\\theta)(?![A-Za-z])", lambda m: f" DIFF{{{m.group(1)}}} ", s)
     return s
 
 
@@ -64,7 +67,8 @@ def tokens(s):
 # ("num", value) ("var", name) ("const", "pi"|"e") ("add", [..]) ("mul", [..])
 # ("pow", base, exp) ("neg", a) ("fn", name, arg) ("abs", a)
 # ("int", var, lo, hi, body)  lo/hi None for an indefinite integral
-# ("bracket", body, lo, hi)
+# ("bracket", body, lo, hi) ("deriv", body)
+FUNCTION_LETTERS = ("f", "g", "h", "v", "F", "G", "I", "J", "S", "L", "V")
 
 
 class Parser:
@@ -72,7 +76,8 @@ class Parser:
         self.t = toks
         self.i = 0
         self.diff = []  # stack of integral contexts: [variable of the differential, depth]
-        self.depth = 0  # how many groups ({...}, (...), \left...\right) are open
+        self.depth = 0  # how many groups ({...}, (...), |...|, \left...\right) are open
+        self.bars = []  # the depth inside each open |...|
 
     def peek(self, k=0):
         return self.t[self.i + k] if self.i + k < len(self.t) else None
@@ -108,7 +113,9 @@ class Parser:
         factors = [self.factor()]
         while True:
             tok = self.peek()
-            if tok is None or tok in ("+", "-", "}", ")", "\\right", "=", ",", "&", "]") or tok in stop:
+            if tok is None or tok in ("+", "-", "}", ")", "\\}", "\\right", "=", ",", "&", "]") or tok in stop:
+                break
+            if tok == "|" and self.bars and self.bars[-1] == self.depth:
                 break
             if self.closing_integral():
                 break
@@ -120,9 +127,11 @@ class Parser:
 
     def factor(self):
         base = self.atom()
-        while self.peek() == "^":
-            self.take()
-            base = ("pow", base, self.script())
+        while self.peek() in ("^", "'"):
+            if self.take() == "^":
+                base = ("pow", base, self.script())
+            else:
+                base = ("deriv", base)
         return base
 
     def script(self):
@@ -147,12 +156,16 @@ class Parser:
             return ("var", tok)
         return ("var", tok)  # an unknown; evaluation refuses it
 
-    def group(self):
-        self.take("{")
+    def group(self, opener="{", closer="}"):
+        self.take(opener)
+        return self.inside(closer)
+
+    def inside(self, closer):
+        """An expression up to the closing delimiter, the opening one already taken."""
         self.depth += 1
         e = self.expr()
         self.depth -= 1
-        self.take("}")
+        self.take(closer)
         return e
 
     def simple_arg(self):
@@ -160,7 +173,7 @@ class Parser:
         tok = self.peek()
         if tok == "{":
             return self.group()
-        if tok == "\\left" or tok == "(":
+        if tok in ("\\left", "(", "\\{", "[", "|"):
             return self.atom()
         if tok in ("\\frac", "\\sqrt", "\\sin", "\\cos", "\\tan", "\\log"):
             return self.atom()
@@ -173,6 +186,8 @@ class Parser:
                 if parts and parts[-1][0] != "num":
                     break
                 parts.append(("num", mp.mpf(self.take())))
+            elif tok == "e" and parts and self.peek(1) == "^":
+                break  # tan x e^{x} is (tan x) e^{x}
             elif tok in ("\\pi", "\\theta") or (re.fullmatch(r"[A-Za-z]", tok) and tok != "d"):
                 parts.append(self.atom())
             else:
@@ -198,40 +213,47 @@ class Parser:
         if tok == "\\theta":
             return ("var", "θ")
         if re.fullmatch(r"[A-Za-z]", tok):
-            if self.peek() == "(" or (self.peek() == "\\left" and self.peek(1) == "("):
-                if tok in ("f", "g", "h", "v", "F", "G", "I", "J", "S", "L", "V"):
-                    raise Unreadable("function notation")
+            after = self.peek(1) if self.peek() == "\\left" else self.peek()
+            if tok in FUNCTION_LETTERS and after in ("(", "\\{", "'"):
+                raise Unreadable("function notation")
             return self.letter(tok)
-        if tok == "{":
-            self.depth += 1
-            e = self.expr()
-            self.depth -= 1
-            self.take("}")
+        if tok in ("{", "(", "\\{"):
+            return self.inside({"{": "}", "(": ")", "\\{": "\\}"}[tok])
+        if tok == "[":
+            e = self.inside("]")
+            if self.peek() == "_":
+                lo, hi = self.bounds()
+                return ("bracket", e, lo, hi)
             return e
-        if tok == "(":
-            self.depth += 1
-            e = self.expr()
-            self.depth -= 1
-            self.take(")")
-            return e
+        if tok == "|":
+            self.bars.append(self.depth + 1)
+            e = self.inside("|")
+            self.bars.pop()
+            return ("abs", e)
         if tok == "\\frac":
             num = self.group()
             den = self.group()
             return ("mul", [num, ("pow", den, ("num", mp.mpf(-1)))])
         if tok == "\\sqrt":
+            index = mp.mpf(2)
             if self.peek() == "[":
-                raise Unreadable("n-th root")
-            return ("pow", self.group(), ("num", mp.mpf(0.5)))
-        if tok in ("\\sin", "\\cos", "\\tan"):
-            power = None
+                self.take()
+                index = mp.mpf(self.take())
+                self.take("]")
+            return ("pow", self.script(), ("num", 1 / index))
+        if tok in ("\\sin", "\\cos", "\\tan", "\\log"):
+            power = logbase = None
+            if tok == "\\log" and self.peek() == "_":
+                self.take()
+                logbase = self.script()
             if self.peek() == "^":
                 self.take()
                 power = self.script()
             arg = self.simple_arg()
             node = ("fn", tok[1:], arg)
+            if logbase is not None:
+                node = ("mul", [node, ("pow", ("fn", "log", logbase), ("num", mp.mpf(-1)))])
             return ("pow", node, power) if power is not None else node
-        if tok == "\\log":
-            return ("fn", "log", self.simple_arg())
         if tok == "\\left":
             opener = self.take()
             closer = {"(": ")", "|": "|", "\\{": "\\}", "[": "]"}.get(opener)
@@ -244,7 +266,7 @@ class Parser:
             self.take(closer)
             if opener == "|":
                 return ("abs", e)
-            if opener == "[":
+            if opener == "[" and self.peek() == "_":
                 lo, hi = self.bounds()
                 return ("bracket", e, lo, hi)
             return e
@@ -295,7 +317,7 @@ def free_vars(e, bound=()):
         return set().union(*(free_vars(a, bound) for a in e[1]))
     if kind == "pow":
         return free_vars(e[1], bound) | free_vars(e[2], bound)
-    if kind in ("neg", "abs"):
+    if kind in ("neg", "abs", "deriv"):
         return free_vars(e[1], bound)
     if kind == "fn":
         return free_vars(e[2], bound)
@@ -331,10 +353,10 @@ def breakpoints(a, b, rough_body):
 
 
 def rough(e):
-    """Whether e has |...| or a fractional power, where quadrature needs care."""
+    """Whether e has |...| or a power that may not be whole, where quadrature needs care."""
     if e[0] == "abs":
         return True
-    if e[0] == "pow" and e[2][0] == "num" and e[2][1] != int(e[2][1]):
+    if e[0] == "pow" and not (e[2][0] in ("num", "neg") and (e[2][0] == "neg" or e[2][1] == int(e[2][1]))):
         return True
     for a in e[1:]:
         if isinstance(a, tuple) and rough(a):
@@ -405,6 +427,13 @@ def ev(e, env, base):
         return real(mp.power(b, x))
     if kind == "abs":
         return abs(ev(e[1], env, base))
+    if kind == "deriv":
+        fv = [v for v in free_vars(e[1]) if v in VARS]
+        if len(fv) != 1 or fv[0] not in env:
+            raise Unknown("derivative")
+        v = fv[0]
+        ev(e[1], env, base)
+        return real(mp.diff(lambda s: ev(e[1], {**env, v: s}, base), env[v]))
     if kind == "fn":
         a = ev(e[2], env, base)
         if e[1] == "log":
@@ -460,7 +489,8 @@ def compare(lhs, rhs):
         return "skip", "several variables"
     agree = differ = 0
     for p in POINTS:
-        for q in ([None] if not indefinite else [p + mp.mpf("0.25"), p - mp.mpf("0.3")]):
+        # q stays near p: across a pole the constant of integration changes
+        for q in ([None] if not indefinite else [p + mp.mpf("0.0625"), p - mp.mpf("0.09")]):
             env = {vs[0]: p} if vs else {}
             try:
                 if indefinite:
@@ -548,12 +578,63 @@ def check_list(math):
     return list(check_math(math))
 
 
+# false equalities of the shapes the engine writes: each must be found
+FALSE = [
+    r"\frac{1}{2} \log(x^{2} + 1) = \log(x^{2} + 1)",
+    r"\frac{1}{2} \{x \sqrt{x^{2} + 1} + \log(x + \sqrt{x^{2} + 1})\} = x \sqrt{x^{2} + 1}",
+    r"\log|x - 1| = \log(x + 1)",
+    r"\log\left|\frac{x + 1}{x + 2}\right| = \log \frac{x + 2}{x + 1}",
+    r"\log \frac{x^{2} + 1}{x^{2}} = \log(x^{2} + 1) - \log|x|",
+    r"\sqrt[3]{(x^{2} + 1)^{2}} = (x^{2} + 1)^{\frac{3}{2}}",
+    r"\sin 2x = 2 \sin x",
+    r"\tan \frac{x}{2} = \frac{\tan x}{2}",
+    r"\sin^{3} x = \sin x^{3}",
+    r"x^{x} = x^{2}",
+    r"x^{\log x} = (\log x)^{x}",
+    r"\left(1 + \frac{1}{x^{3}}\right)^{\frac{4}{3}} = 1 + \frac{1}{x^{4}}",
+    r"(x \log x - x)' = x \log x",
+    r"(e^{2x})' = e^{2x}",
+    r"\int x e^{x}\,dx = x e^{x} + e^{x} + C",
+    r"\int_0^{1} \frac{dx}{x + 1} = \log 3",
+    r"\int_{0}^{\pi} |\cos x| \, dx = 0",
+    r"\left[x^{2}\right]_{0}^{2} = 2",
+    r"|x| + |x - 1| = 2 |x - 1|",
+    r"[x\{1 + \log x\}]_{1}^{e} = e",
+    r"\tan x e^{x} = \tan(x e^{x})",
+]
+TRUE = [
+    r"\tan x e^{x} = e^{x} \tan x",
+    r"(x \log x - x)' = \log x",
+    r"\int \frac{2x}{x^{2} + 1}\,dx = \log(x^{2} + 1) + C",
+    r"\int_{-1}^{1} |x| \, dx = 1",
+    r"|x (|x| + 1)| = |x| \{|x| + 1\}",
+    r"\sqrt[3]{x^{2}} \sqrt[3]{x} = x",
+    r"(x^{x})' = x^{x} (\log x + 1)",
+    r"\int_0^{\frac{\pi}{2}} \sin^{2} x \cos x\,dx = \left[\frac{\sin^{3} x}{3}\right]_{0}^{\frac{\pi}{2}} = \frac{1}{3}",
+]
+
+
+def self_test():
+    bad = 0
+    for want, items in (("fail", FALSE), ("pass", TRUE)):
+        for math in items:
+            got = [(r, why) for r, why, _, _ in check_math(math)]
+            if not got or any(r != want for r, _ in got):
+                print(f"self-test: want {want}, got {got}: {math}")
+                bad += 1
+    print(f"self-test: {len(FALSE)} false and {len(TRUE)} true equalities, {bad} wrong")
+    sys.exit(1 if bad else 0)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--binary", default="target/release/integral-cli")
     ap.add_argument("--show-unchecked", type=int, default=0)
     ap.add_argument("--only", default="")
+    ap.add_argument("--self-test", action="store_true")
     args = ap.parse_args()
+    if args.self_test:
+        self_test()
     out = subprocess.run([args.binary, "claims"], capture_output=True, text=True, check=True).stdout
     rows = [json.loads(line) for line in out.splitlines() if line.strip()]
     counts = collections.Counter()

@@ -3,11 +3,11 @@ const $ = (id) => document.getElementById(id);
 const HISTORY_KEY = 'integral:history';
 const HISTORY_LIMIT = 2000;
 const LEVEL_HELP = {
-  1: '公式を一度当てはめれば解ける問題。',
-  2: '式を一度変形してから公式を使う問題。',
-  3: '置換・部分積分などを組み合わせる問題。',
-  4: '複数の工夫を順に重ねる問題。',
-  5: '発想の転換や長い計算を要する問題。',
+  1: '小さな変形を1つ使う問題。',
+  2: '定番の変形を1つ使う問題。',
+  3: '定番の技巧を1つ使うか、標準の手法を2つ組み合わせる問題。',
+  4: '見抜きにくい技巧を使うか、技巧を2つ重ねる問題。',
+  5: '技巧に部分積分と置換を重ねる問題。',
 };
 const KIND_LABEL = {
   indefinite: '不定積分', definite: '定積分',
@@ -175,6 +175,8 @@ function renderAnswer(p) {
   const routes = completeRoutes(p);
   const best = routes[0];
   $('method-title').textContent = best ? `解法：${best.label}（${best.operations.join(' → ')}）` : '';
+  $('key-line').textContent = p.concrete_hint ? `この問題の鍵：${p.concrete_hint}` : '';
+  $('key-line').hidden = !p.concrete_hint;
   $('solution-steps').replaceChildren(...(best?.steps ?? []).map(stepItem));
   $('answer-formula').replaceChildren(el('div', { class: 'math-block' }, display(p.answer)));
   const alts = $('alternate-container');
@@ -198,12 +200,11 @@ function renderDetails(p) {
     blocks.append(el('span', { class: 'block' }, op));
   });
   const table = el('table', { class: 'score-table' },
-    el('thead', {}, el('tr', {}, el('th', {}, '解法'), el('th', {}, '数値'), el('th', {}, 'スコア'), el('th', {}, 'Lv'), el('th', {}, '検査'))));
+    el('thead', {}, el('tr', {}, el('th', {}, '解法'), el('th', {}, 'スコア'), el('th', {}, 'Lv'), el('th', {}, '検査'))));
   const body = el('tbody');
   for (const r of p.routes) {
     body.append(el('tr', {},
       el('td', {}, `${r.alternative ? '別解：' : ''}${r.label}`),
-      el('td', {}, String(r.numeric)),
       el('td', {}, String(r.score)),
       el('td', {}, r.level ? `Lv${r.level}` : '—'),
       el('td', {}, r.complete ? '済' : '—')));
@@ -240,7 +241,7 @@ async function generateOne() {
 }
 function showHint() {
   const p = state.problem;
-  // the operations one by one, then the concrete substitution where the problem has one
+  // the operations one by one; last, the key transformation where the problem has one
   const ops = completeRoutes(p)[0]?.operations ?? [];
   const extra = p.concrete_hint ? 1 : 0;
   const total = ops.length + extra;
@@ -248,8 +249,9 @@ function showHint() {
   state.hintsShown++;
   const hints = $('hints');
   hints.replaceChildren(el('div', { class: 'hint' }, el('strong', {}, `ヒント ${state.hintsShown} / ${total}`), ops.slice(0, state.hintsShown).join(' → '),
-    state.hintsShown > ops.length ? el('div', {}, `具体的には：${p.concrete_hint}`) : ''));
+    state.hintsShown > ops.length ? el('div', {}, `この問題の鍵：${p.concrete_hint}`) : ''));
   $('hint-button').textContent = state.hintsShown < total ? '次のヒント' : 'ヒント（すべて表示）';
+  typeset([hints]); // the key sentence may hold $…$
 }
 async function toggleAnswer() {
   const open = $('answer').hidden;
@@ -357,6 +359,8 @@ async function start() {
   try {
     const [catalog, versions] = await Promise.all([call('catalog'), call('versions')]);
     state.catalog = catalog;
+    $('family-count').textContent = catalog.length;
+    $('variant-count').textContent = catalog.reduce((n, f) => n + f.variants.length, 0);
     const tag = `engine ${versions.engine} / rules ${versions.rules}`;
     $('version').textContent = `v${versions.engine}`;
     $('footer-version').textContent = tag;

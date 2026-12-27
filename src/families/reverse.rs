@@ -16,7 +16,7 @@ pub fn defs() -> Vec<Def> {
         def("product_rule_reverse", "quotient", || grid(&[("g", vec![0, 1, 2]), ("a", vec![1, 2])]), || params(&[("g", 0), ("a", 1)]), quotient),
         def("product_rule_reverse", "exp_rational_split", || grid(&[("k", vec![1, 2, 3])]), || params(&[("k", 1)]), exp_rational_split),
         def("exp_trig_cyclic", "exp_sin", || grid(&[("a", vec![1, -1]), ("cos", vec![0, 1]), ("c", vec![1, 2, 4])]), || params(&[("a", 1), ("cos", 0), ("c", 1)]), exp_sin),
-        def("exp_trig_cyclic", "exp_cos_scaled", || grid(&[("a", vec![2, 3, -2]), ("b", vec![2, 3]), ("cos", vec![0, 1])]), || params(&[("a", 2), ("b", 3), ("cos", 1)]), exp_scaled),
+        def("exp_trig_cyclic", "exp_cos_scaled", || grid(&[("a", vec![2, 3, -2]), ("b", vec![2, 3]), ("cos", vec![0, 1])]).into_iter().filter(|p| p.i("a").pow(2) + p.i("b").pow(2) != 13 || (p.i("a"), p.i("b"), p.i("cos")) == (2, 3, 1)).collect(), || params(&[("a", 2), ("b", 3), ("cos", 1)]), exp_scaled),
         def("exp_trig_cyclic", "log_argument", || grid(&[("cos", vec![0, 1]), ("c", vec![1, 2])]), || params(&[("cos", 0), ("c", 1)]), log_argument),
     ]
 }
@@ -169,7 +169,7 @@ fn exp_negative(p: &Params) -> Result<Built, String> {
         show("よって", format!("{} + C", tex(&big))),
     ];
     let alt = vec![
-        show("$-e^{-x}f(x)$ の項を部分積分する", format!("{} = {} - {}", indef_tex(&(-(exp(-x()) * g.clone())), "x"), tex(&big), indef_tex(&(exp(-x()) * gp.clone()), "x"))),
+        show("$-e^{-x}f(x)$ の項を部分積分する", format!("-{} = {} - {}", indef_tex(&(exp(-x()) * g.clone()), "x"), tex(&big), indef_tex(&(exp(-x()) * gp.clone()), "x"))),
         show("残りの項と打ち消し合うので", format!("{} + C", tex(&big))),
     ];
     Ok(indefinite(f, steps, big.clone(), big, &points(ALL)).alt(alt))
@@ -208,7 +208,7 @@ fn exp_rational_split(p: &Params) -> Result<Built, String> {
     ];
     let alt = vec![
         show(
-            format!("$\\frac{{1}}{{(x+{k})^2}}$ を積分する側、$({})e^x$ を微分する側にして部分積分する", tex(&lin(1, k - 1))),
+            format!("$\\frac{{1}}{{(x+{k})^2}}$ を積分する側、${}$ を微分する側にして部分積分する", tex(&(lin(1, k - 1) * exp(x())))),
             format!("{} = -\\frac{{{}e^x}}{{x+{k}}} + \\int e^x\\,dx", indef_tex(&f, "x"), tex_factor_lin(k - 1)),
         ),
         show("整理すると", format!("{} + C", tex(&big))),

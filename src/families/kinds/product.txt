@@ -1,0 +1,182 @@
+# 指数関数との積の微分を逆に読む
+
+== exp_product/rational
+table r | h | d
+| (x^2+1)/(x+1)^2 | (x-1)/(x+1) | 2/(x+1)^2
+| x^2/(x+2)^2 | (x-2)/(x+2) | 4/(x+2)^2
+| (x^2+3*x+3)/(x+2)^2 | (x+1)/(x+2) | 1/(x+2)^2
+| (x-1)/(x+1)^3 | 1/(x+1)^2 | -2/(x+1)^3
+| (x^2+x+1)/(x+1)^2 | x/(x+1) | 1/(x+1)^2
+| (1-x)^2/(x^2+1)^2 | 1/(x^2+1) | -2*x/(x^2+1)^2
+| x/(x+1)^2 | 1/(x+1) | -1/(x+1)^2
+| (x^3-x+2)/(x^2+1)^2 | (x+1)/(x^2+1) | (1-2*x-x^2)/(x^2+1)^2
+key $[[@r]]$ を、$h(x)=[[@h]]$ とその導関数の和に分ける
+f exp(x)*@r
+F exp(x)*@h
+step $h(x)=[[@h]]$ とすると $h'(x)=[[@d]]$ で :: [[@r]] = [[@h]] [[+@d]]
+step 積の微分 $\{e^{x}h(x)\}'=e^{x}\{h(x)+h'(x)\}$ より :: [[∫ @f]] = [[@F]] + C
+
+== exp_product/trigonometric
+table c | r | h | d | w | m
+| 1 | (sin(x)*cos(x)+1)/cos(x)^2 | tan(x) | 1/cos(x)^2 | \frac{\sin x}{\cos x}+\frac{1}{\cos^{2}x} | h(x)+h'(x)
+| 1 | (sin(x)-cos(x))/sin(x)^2 | 1/sin(x) | -cos(x)/sin(x)^2 | \frac{1}{\sin x}-\frac{\cos x}{\sin^{2}x} | h(x)+h'(x)
+| 1 | (sin(x)+cos(x))/cos(x)^2 | 1/cos(x) | sin(x)/cos(x)^2 | \frac{\sin x}{\cos^{2}x}+\frac{1}{\cos x} | h(x)+h'(x)
+| 1 | (2-sin(2*x))/(1-cos(2*x)) | -1/tan(x) | 1/sin(x)^2 | \frac{2-2\sin x\cos x}{2\sin^{2}x} | h(x)+h'(x)
+| 2 | (1+sin(2*x))/cos(x)^2 | tan(x) | 1/cos(x)^2 | \frac{1+2\sin x\cos x}{\cos^{2}x} | 2h(x)+h'(x)
+| 2 | (1+tan(x))^2 | tan(x) | 1/cos(x)^2 | 2\tan x+(1+\tan^{2}x) | 2h(x)+h'(x)
+key $[[@r]]$ を $@m$ の形に分ける（$h(x)=[[@h]]$）
+f exp(@c*x)*@r
+F exp(@c*x)*@h
+step 三角関数の公式を使って書き直すと :: [[@r]] = @w
+step $h(x)=[[@h]]$ とすると $h'(x)=[[@d]]$ なので :: [[@r]] = [[@c*@h+@d]]
+step $\{[[exp(@c*x)]]h(x)\}'=[[exp(@c*x)]]\{@m\}$ より :: [[∫ @f]] = [[@F]] + C
+
+== exp_product/inserted_term
+table r | h | p | s | G
+| log(x)+1/x^2 | log(x) | 1/x | -1/x^2 | log(x)-1/x
+| log(cos(x))+1/cos(x)^2 | log(cos(x)) | -tan(x) | -1/cos(x)^2 | log(cos(x))+tan(x)
+| log(sin(x))+1/sin(x)^2 | log(sin(x)) | 1/tan(x) | -1/sin(x)^2 | log(sin(x))-1/tan(x)
+| (x^2-2)/x^3 | 1/x | -1/x^2 | 2/x^3 | (x+1)/x^2
+key $h(x)=[[@h]]$ として、$e^{x}h'(x)$ を足して引くと、積の微分の形が2つできる
+f exp(x)*@r
+F exp(x)*@G
+step $h(x)=[[@h]]$ とすると $h''(x)=[[@s]]$ なので :: [[@f]] = e^{x}\{h(x)-h''(x)\}
+step $e^{x}h'(x)$ を足して引くと :: e^{x}\{h(x)-h''(x)\} = e^{x}\{h(x)+h'(x)\}-e^{x}\{h'(x)+h''(x)\}
+step $h'(x)=[[@p]]$ で、右辺の2つはどちらも積の微分の形なので :: [[∫ @f]] = e^{x}h(x)-e^{x}h'(x)+C = [[@F]] + C
+
+== exp_product/square_exponent
+table r | h | d
+| 2*x^2+1 | x | 1
+| 2-1/x^2 | 1/x | -1/x^2
+| (x^2-1)/x^3 | 1/(2*x^2) | -1/x^3
+| 2*x*log(x)+1/x | log(x) | 1/x
+| x^3+x | x^2/2 | x
+| 2*x*tan(x)+1/cos(x)^2 | tan(x) | 1/cos(x)^2
+key 指数の導関数が $2x$ なので、$[[@r]]$ を $2xh(x)+h'(x)$ の形に分ける（$h(x)=[[@h]]$）
+f exp(x^2)*@r
+F exp(x^2)*@h
+step $h(x)=[[@h]]$ とすると $h'(x)=[[@d]]$ で :: 2xh(x)+h'(x) = [[2*x*@h]] [[+@d]]
+step $\{e^{x^{2}}h(x)\}'=e^{x^{2}}\{2xh(x)+h'(x)\}$ より :: [[∫ @f]] = [[@F]] + C
+
+== exp_product/times_x
+table g | r | d
+| x+1/x | x+1-1/x | 1-1/x^2
+| 1/x | 1-1/x | -1/x^2
+| sin(x) | x*cos(x)+1 | cos(x)
+| x-1/x | x+1+1/x | 1+1/x^2
+| tan(x) | x/cos(x)^2+1 | 1/cos(x)^2
+key 指数を $g(x)=[[@g]]$ とすると、前の式 $[[@r]]$ は $1+xg'(x)$ に等しい
+f exp(@g)*@r
+F x*exp(@g)
+step $g'(x)=[[@d]]$ なので、指数の前の式は次の形に書ける :: 1+xg'(x) = [[1+x*@d]]
+step 積の微分 $\{xe^{g(x)}\}'=e^{g(x)}\{1+xg'(x)\}$ より :: [[∫ @f]] = [[@F]] + C
+
+== exp_product/trig_exponent
+table g | h | r | a | d
+| tan(x) | cos(x)^2 | 1-sin(2*x) | 1/cos(x)^2 | -2*sin(x)*cos(x)
+| tan(x) | cos(x) | 1/cos(x)-sin(x) | 1/cos(x)^2 | -sin(x)
+| sin(x) | cos(x) | cos(x)^2-sin(x) | cos(x) | -sin(x)
+| cos(x) | sin(x) | cos(x)-sin(x)^2 | -sin(x) | cos(x)
+| sin(x) | log(sin(x)) | cos(x)*log(sin(x))+1/tan(x) | cos(x) | 1/tan(x)
+key $g(x)=[[@g]]$、$h(x)=[[@h]]$ とすると、$[[@r]]$ は $h(x)g'(x)+h'(x)$ に等しい
+f exp(@g)*@r
+F exp(@g)*@h
+step $g'(x)=[[@a]]$、$h'(x)=[[@d]]$ なので :: h(x)g'(x)+h'(x) = [[(@h)]] \cdot [[(@a)]] [[+@d]] = [[@r]]
+step $\{e^{g(x)}h(x)\}'=e^{g(x)}\{h(x)g'(x)+h'(x)\}$ より :: [[∫ @f]] = [[@F]] + C
+
+== exp_product/hidden_core
+table p | G | u | c | w
+| x^3*exp(x^2)/(x^2+1)^2 | exp(x^2)/(2*(x^2+1)) | x^2 | 1/2 | x^{3}\,dx=\frac{1}{2}t\,dt
+| exp(sin(x))*sin(2*x)/(1+sin(x))^2 | 2*exp(sin(x))/(1+sin(x)) | sin(x) | 2 | \sin 2x\,dx=2t\,dt
+| exp(sqrt(x))/(1+sqrt(x))^2 | 2*exp(sqrt(x))/(1+sqrt(x)) | sqrt(x) | 2 | dx=2t\,dt
+| exp(1/x)/(x*(x+1)^2) | -x*exp(1/x)/(x+1) | 1/x | -1 | dx=-\frac{1}{t^{2}}\,dt
+| exp(tan(x))*sin(x)/(cos(x)*(sin(x)+cos(x))^2) | exp(tan(x))/(1+tan(x)) | tan(x) | 1 | dt=\frac{1}{\cos^{2}x}\,dx
+| log(x)/(1+log(x))^2 | x/(1+log(x)) | log(x) | 1 | dx=e^{t}\,dt
+key $t=[[@u]]$ とおくと、$e^{t}$ と $\frac{t}{(t+1)^{2}}$ の積の積分に帰着する
+f @p
+F @G
+step $t=[[@u]]$ とおくと $@w$ なので :: [[∫ @f]] = [[∫t @c*t*exp(t)/(t+1)^2]]
+step 分子の $t$ を $(t+1)-1$ と分けると :: \frac{t}{(t+1)^{2}} = \frac{1}{t+1}-\frac{1}{(t+1)^{2}}
+step $\left(\frac{1}{t+1}\right)'=-\frac{1}{(t+1)^{2}}$ より、積の微分の形になるので :: [[∫t @c*t*exp(t)/(t+1)^2]] = [[@c*exp(t)/(t+1)]] + C = [[@F]] + C
+
+== exp_product/hidden_square_core
+table p | G | u | c | w
+| pow((1-log(x))/(1+log(x)^2),2) | x/(1+log(x)^2) | log(x) | 1 | dx=e^{t}\,dt
+| exp(sqrt(x))*(1-sqrt(x))^2/(sqrt(x)*(x+1)^2) | 2*exp(sqrt(x))/(x+1) | sqrt(x) | 2 | \frac{dx}{\sqrt{x}}=2\,dt
+| exp(sin(x))*cos(x)*(1-sin(x))^2/(1+sin(x)^2)^2 | exp(sin(x))/(1+sin(x)^2) | sin(x) | 1 | dt=\cos x\,dx
+key $t=[[@u]]$ とおくと、$e^{t}\left(\frac{1-t}{1+t^{2}}\right)^{2}$ の積分に帰着する
+f @p
+F @G
+step $t=[[@u]]$ とおくと $@w$ なので :: [[∫ @f]] = [[∫t @c*exp(t)*pow((1-t)/(1+t^2),2)]]
+step $(1-t)^{2}=(1+t^{2})-2t$ より :: e^{t}\left(\frac{1-t}{1+t^{2}}\right)^{2} = \frac{e^{t}}{1+t^{2}}-\frac{2te^{t}}{(1+t^{2})^{2}}
+step 右辺は $\frac{e^{t}}{1+t^{2}}$ の導関数なので :: [[∫t @c*exp(t)*pow((1-t)/(1+t^2),2)]] = [[@c*exp(t)/(1+t^2)]] + C = [[@F]] + C
+
+== exp_product/log_variable
+table p | H | d
+| log(log(x))+1/log(x) | log(t) | 1/t
+| sqrt(log(x))+1/(2*sqrt(log(x))) | sqrt(t) | 1/(2*sqrt(t))
+| log(x)^2+2*log(x) | t^2 | 2*t
+| 1/log(x)-1/log(x)^2 | 1/t | -1/t^2
+| sin(log(x))+cos(log(x)) | sin(t) | cos(t)
+key $x=e^{t}$ とおくと、$h(t)=[[@H]]$ に対する $e^{t}\{h(t)+h'(t)\}$ の積分になる
+f @p
+F x*sub(@H,log(x))
+step $x=e^{t}$ とおくと $dx=e^{t}\,dt$ なので :: [[∫ @f]] = [[∫t exp(t)*(@H+@d)]]
+step $h(t)=[[@H]]$ とすると $h'(t)=[[@d]]$ で、$\{e^{t}h(t)\}'=e^{t}\{h(t)+h'(t)\}$ なので :: [[∫t exp(t)*(@H+@d)]] = [[exp(t)*@H]] + C
+step $e^{t}=x$、$t=\log x$ を戻して :: [[∫ @f]] = [[@F]] + C
+
+== exp_product/log_inserted
+table p | H | d | s | G
+| log(log(x))+1/log(x)^2 | log(t) | 1/t | -1/t^2 | x*(log(log(x))-1/log(x))
+| 1/log(x)-2/log(x)^3 | 1/t | -1/t^2 | 2/t^3 | x*(log(x)+1)/log(x)^2
+key $x=e^{t}$ とおくと $e^{t}\{h(t)-h''(t)\}$ の形（$h(t)=[[@H]]$）になるので、$e^{t}h'(t)$ を足して引く
+f @p
+F @G
+step $x=e^{t}$ とおくと $dx=e^{t}\,dt$ なので :: [[∫ @f]] = [[∫t exp(t)*(@H-@s)]]
+step $h'(t)=[[@d]]$、$h''(t)=[[@s]]$ なので、$e^{t}h'(t)$ を足して引くと :: e^{t}\{h(t)-h''(t)\} = e^{t}\{h(t)+h'(t)\}-e^{t}\{h'(t)+h''(t)\}
+step 積の微分の形が2つできるので、$x$ に戻すと :: [[∫t exp(t)*(@H-@s)]] = [[exp(t)*(@H-@d)]] + C = [[@F]] + C
+
+# 2つの部分積分が打ち消し合う
+
+== cancel_by_parts/exp_remainder
+table p | g | d | w | e
+| exp(sin(x))*(x*cos(x)^3-sin(x))/cos(x)^2 | sin(x) | cos(x) | 1/cos(x) | sin(x)/cos(x)^2
+| exp(tan(x))*(x/cos(x)^2+sin(2*x)) | tan(x) | 1/cos(x)^2 | cos(x)^2 | -sin(2*x)
+| exp(x^2)*(4*x^4+1)/(2*x^2) | x^2 | 2*x | 1/(2*x) | -1/(2*x^2)
+| exp(x*sin(x)+cos(x))*(x^4*cos(x)^3-x*sin(x)+cos(x))/(x^2*cos(x)^2) | x*sin(x)+cos(x) | x*cos(x) | 1/(x*cos(x)) | (x*sin(x)-cos(x))/(x^2*cos(x)^2)
+key $[[exp(@g)]]$ だけの積分は求まらないので、2つの項を別々に部分積分して打ち消し合わせる
+f @p
+F exp(@g)*(x-@w)
+step $g=[[@g]]$、$w=[[@w]]$ とおくと $g'=[[@d]]$、$w'=[[@e]]$ で :: [[@f]] = x\cdot[[(exp(@g)*@d)]] - [[(@e)]] \cdot [[exp(@g)]]
+step 第1項を部分積分すると :: \int x\cdot[[(exp(@g)*@d)]] \, dx = [[x*exp(@g)]] - [[∫ exp(@g)]]
+step $wg'=1$ なので、第2項を部分積分すると :: \int [[(@e)]] \cdot [[exp(@g)]] \, dx = [[exp(@g)*@w]] - [[∫ exp(@g)]]
+step 引くと、求まらない積分 $\int e^{g}\,dx$ が打ち消し合うので :: [[∫ @f]] = [[@F]] + C
+
+# 半角・加法定理で積の微分の形にする
+
+== product_rule_reverse/half_angle_pair
+table p | n | w | h | d | s | r | G
+| (x+sin(x))/(1+cos(x)) | 1+\cos x=2\cos^{2}\frac{x}{2} | $1+\cos x=2\cos^{2}\frac{x}{2}$ と $\sin x=2\sin\frac{x}{2}\cos\frac{x}{2}$ | tan(x/2) | 1/(2*cos(x/2)^2) | \frac{x}{2\cos^{2}\frac{x}{2}}+\tan\frac{x}{2} | (xh)'=xh'+h | x*tan(x/2)
+| (x-sin(x))/(1-cos(x)) | 1-\cos x=2\sin^{2}\frac{x}{2} | $1-\cos x=2\sin^{2}\frac{x}{2}$ と $\sin x=2\sin\frac{x}{2}\cos\frac{x}{2}$ | -1/tan(x/2) | 1/(2*sin(x/2)^2) | \frac{x}{2\sin^{2}\frac{x}{2}}-\frac{1}{\tan\frac{x}{2}} | (xh)'=xh'+h | -x/tan(x/2)
+| exp(x)*(1+sin(x))/(1+cos(x)) | 1+\cos x=2\cos^{2}\frac{x}{2} | $1+\cos x=2\cos^{2}\frac{x}{2}$ と $\sin x=2\sin\frac{x}{2}\cos\frac{x}{2}$ | tan(x/2) | 1/(2*cos(x/2)^2) | e^{x}\left(\frac{1}{2\cos^{2}\frac{x}{2}}+\tan\frac{x}{2}\right) | (e^{x}h)'=e^{x}(h'+h) | exp(x)*tan(x/2)
+| exp(x)*(1-sin(x))/(1-cos(x)) | 1-\cos x=2\sin^{2}\frac{x}{2} | $1-\cos x=2\sin^{2}\frac{x}{2}$ と $\sin x=2\sin\frac{x}{2}\cos\frac{x}{2}$ | -1/tan(x/2) | 1/(2*sin(x/2)^2) | e^{x}\left(\frac{1}{2\sin^{2}\frac{x}{2}}-\frac{1}{\tan\frac{x}{2}}\right) | (e^{x}h)'=e^{x}(h'+h) | -exp(x)/tan(x/2)
+key 半角の公式 $@n$ で分母をまとめると、積の微分の形になる
+f @p
+F @G
+step 半角の公式 @w を使うと :: [[@f]] = @s
+step $h=[[@h]]$ とすると $h'=[[@d]]$ で、$@r$ なので :: [[∫ @f]] = [[@F]] + C
+
+== product_rule_reverse/multiple_angle_power
+grid n=3,2,4,5
+table a | e | m | p | q | G
+| sin((@n+1)*x) | sin(@n*x)*cos(x)+cos(@n*x)*sin(x) | sin(x)^(@n-1) | sin((@n+1)*x)*sin(x)^(@n-1) | cos(@n*x)*sin(x)^@n+sin(@n*x)*sin(x)^(@n-1)*cos(x) | sin(@n*x)*sin(x)^@n/@n
+| cos((@n+1)*x) | cos(@n*x)*cos(x)-sin(@n*x)*sin(x) | sin(x)^(@n-1) | cos((@n+1)*x)*sin(x)^(@n-1) | -sin(@n*x)*sin(x)^@n+cos(@n*x)*sin(x)^(@n-1)*cos(x) | cos(@n*x)*sin(x)^@n/@n
+| sin((@n+1)*x) | sin(@n*x)*cos(x)+cos(@n*x)*sin(x) | cos(x)^(@n-1) | sin((@n+1)*x)*cos(x)^(@n-1) | sin(@n*x)*cos(x)^@n+cos(@n*x)*cos(x)^(@n-1)*sin(x) | -cos(@n*x)*cos(x)^@n/@n
+| cos((@n+1)*x) | cos(@n*x)*cos(x)-sin(@n*x)*sin(x) | cos(x)^(@n-1) | cos((@n+1)*x)*cos(x)^(@n-1) | cos(@n*x)*cos(x)^@n-sin(@n*x)*cos(x)^(@n-1)*sin(x) | sin(@n*x)*cos(x)^@n/@n
+key $[[(@n+1)*x]]=[[@n*x]]+x$ と分けて、加法定理を使う
+f @p
+F @G
+step 加法定理より :: [[@a]] = [[@e]]
+step したがって :: [[@f]] = [[(@e)*@m]]
+step 右辺は積の微分の形になっていて :: \left([[@G]]\right)' = [[@q]]
+step この右辺は被積分関数と同じなので :: [[∫ @f]] = [[@F]] + C

@@ -6,10 +6,13 @@
 //! the same problem text, and scores each of their routes (the main route and
 //! the registered alternatives). The level is the lowest score among the
 //! routes whose claims pass the finite check.
+//!
+//! Only problems with a short answer are offered (see `is_clean`): generation,
+//! replay, the bank and the index all read the parameters from `space`.
 use crate::check::{check_all, CheckRecord};
 use crate::families::{all, Def};
 use crate::model::*;
-use crate::taxonomy::{self, Taxonomy};
+use crate::taxonomy;
 use rand::{Rng, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 use serde::{Deserialize, Serialize};
@@ -27,15 +30,85 @@ const CANDIDATES_PER_VARIANT: usize = 24;
 const CANDIDATE_LIMIT: usize = 200;
 const RECENT_EXCLUDED: usize = 40;
 const HISTORY_LIMIT: usize = 2000;
+// A problem is offered only when its answer stays short (answer_size): at most
+// ANSWER_SIZE symbols in at most ANSWER_TERMS top-level terms, three terms only
+// up to ANSWER_SIZE_OF_THREE symbols, and no number of the problem or the
+// answer costlier than NUMBER_COST (numeric_cost).
+const ANSWER_SIZE: usize = 26;
+const ANSWER_TERMS: usize = 3;
+const ANSWER_SIZE_OF_THREE: usize = 20;
+const NUMBER_COST: u32 = 3;
 
 pub fn defs() -> &'static Vec<Def> {
     static CELL: OnceLock<Vec<Def>> = OnceLock::new();
     CELL.get_or_init(all)
 }
 
-fn spaces() -> &'static Vec<Vec<Params>> {
-    static CELL: OnceLock<Vec<Vec<Params>>> = OnceLock::new();
-    CELL.get_or_init(|| defs().iter().map(|d| (d.space)()).collect())
+fn is_clean(built: &Built) -> bool {
+    let (size, terms) = answer_size(&built.answer);
+    size <= ANSWER_SIZE && terms <= ANSWER_TERMS && (terms <= 2 || size <= ANSWER_SIZE_OF_THREE) && measure(&built.numbers) <= NUMBER_COST
+}
+
+/// The parameters of one construction that the clean-answer rule keeps.
+pub struct Space {
+    /// The kept parameters, with those that build no problem (audit reports them).
+    pub params: Vec<Params>,
+    /// The displayed problem of each, None where it cannot be built.
+    keys: Vec<Option<String>>,
+    pub offered: usize,
+    pub dropped: usize,
+    /// Size and text of the largest answer offered.
+    pub largest: Option<(usize, String)>,
+}
+
+/// Every construction, each problem built once.
+fn spaces() -> &'static Vec<Space> {
+    static CELL: OnceLock<Vec<Space>> = OnceLock::new();
+    CELL.get_or_init(|| {
+        defs()
+            .iter()
+            .map(|def| {
+                let mut s = Space { params: Vec::new(), keys: Vec::new(), offered: 0, dropped: 0, largest: None };
+                for p in (def.space)() {
+                    let key = match (def.build)(&p) {
+                        Ok(b) if !is_clean(&b) => {
+                            s.dropped += 1;
+                            continue;
+                        }
+                        Ok(b) => {
+                            s.offered += 1;
+                            let size = answer_size(&b.answer).0;
+                            if s.largest.as_ref().is_none_or(|(n, _)| size > *n) {
+                                s.largest = Some((size, b.answer.clone()));
+                            }
+                            Some(b.key())
+                        }
+                        Err(_) => None,
+                    };
+                    s.params.push(p);
+                    s.keys.push(key);
+                }
+                s
+            })
+            .collect()
+    })
+}
+
+pub fn space(d: usize) -> &'static Space {
+    &spaces()[d]
+}
+
+/// The parameters shown as the example of a construction: the registered ones,
+/// or the first offered ones where the rule drops those.
+pub fn example_params(d: usize) -> Params {
+    let registered = (defs()[d].example)();
+    let s = &spaces()[d];
+    let first = || s.params.iter().zip(&s.keys).find(|(_, k)| k.is_some()).map(|(p, _)| p.clone());
+    if s.params.contains(&registered) {
+        registered
+    } else {
+        first().unwrap_or(registered)
+    }
 }
 
 /// Score and level of a route; the smallest one classifies the problem.
@@ -43,48 +116,30 @@ type RouteRank = (u32, Option<u8>);
 
 /// For each (construction, parameters): the displayed key and the lowest
 /// score of its own routes (main and alternatives), without the finite check.
-fn built_info() -> &'static Vec<Vec<Option<(String, RouteRank)>>> {
-    static CELL: OnceLock<Vec<Vec<Option<(String, RouteRank)>>>> = OnceLock::new();
+fn built_info() -> &'static Vec<Vec<Option<(&'static str, RouteRank)>>> {
+    static CELL: OnceLock<Vec<Vec<Option<(&'static str, RouteRank)>>>> = OnceLock::new();
     CELL.get_or_init(|| {
         let tax = taxonomy::get();
         spaces()
             .iter()
-            .enumerate()
-            .map(|(d, space)| {
-                let def = &defs()[d];
-                let v = tax.variant(def.family, def.id).map(|(_, v)| v);
-                space
-                    .iter()
-                    .map(|p| {
-                        let b = (def.build)(p).ok()?;
-                        let v = v?;
-                        let numeric = numeric_for(tax, d, &b, v.numeric);
-                        let rank = |operations: &[String], n: u32| {
-                            let score = tax.route_score(operations, n);
-                            (score, tax.level(score, operations))
-                        };
-                        let mut best = rank(&v.operations, numeric);
-                        for alt in &v.alternatives {
-                            let n = (alt.numeric as i64 + numeric as i64 - v.numeric as i64).clamp(0, 6) as u32;
-                            best = best.min(rank(&alt.operations, n));
-                        }
-                        Some((b.key(), best))
-                    })
-                    .collect()
+            .zip(defs())
+            .map(|(space, def)| {
+                let rank = tax.variant(def.family, def.id).map(|(_, v)| tax.rank(v));
+                space.keys.iter().map(|key| Some((key.as_deref()?, rank?))).collect()
             })
             .collect()
     })
 }
 
 /// Displayed problem → every (construction, parameters) that shows it.
-fn index() -> &'static HashMap<String, Vec<(usize, usize)>> {
-    static CELL: OnceLock<HashMap<String, Vec<(usize, usize)>>> = OnceLock::new();
+fn index() -> &'static HashMap<&'static str, Vec<(usize, usize)>> {
+    static CELL: OnceLock<HashMap<&'static str, Vec<(usize, usize)>>> = OnceLock::new();
     CELL.get_or_init(|| {
-        let mut map: HashMap<String, Vec<(usize, usize)>> = HashMap::new();
+        let mut map: HashMap<&'static str, Vec<(usize, usize)>> = HashMap::new();
         for (d, row) in built_info().iter().enumerate() {
             for (i, info) in row.iter().enumerate() {
                 if let Some((key, _)) = info {
-                    map.entry(key.clone()).or_default().push((d, i));
+                    map.entry(*key).or_default().push((d, i));
                 }
             }
         }
@@ -113,16 +168,6 @@ pub fn problem_levels() -> &'static Vec<Vec<Option<u8>>> {
     })
 }
 
-fn example_measure(d: usize) -> u32 {
-    static CELL: OnceLock<Vec<u32>> = OnceLock::new();
-    CELL.get_or_init(|| {
-        defs()
-            .iter()
-            .map(|def| (def.build)(&(def.example)()).map(|b| measure(&b.numbers)).unwrap_or(0))
-            .collect()
-    })[d]
-}
-
 pub fn find_def(family: &str, variant: &str) -> Option<usize> {
     defs().iter().position(|d| d.family == family && d.id == variant)
 }
@@ -149,7 +194,6 @@ pub struct RouteOut {
     pub variant: String,
     pub label: String,
     pub operations: Vec<String>,
-    pub numeric: u32,
     pub score: u32,
     pub level: Option<u8>,
     pub steps: Vec<Step>,
@@ -186,19 +230,13 @@ pub struct Generated {
     pub notice: Option<String>,
 }
 
-fn numeric_for(tax: &Taxonomy, d: usize, built: &Built, base: u32) -> u32 {
-    let _ = tax;
-    let shift = measure(&built.numbers) as i64 - example_measure(d) as i64;
-    (base as i64 + shift).clamp(0, 6) as u32
-}
-
 /// Score every registered route of every construction that shows this problem.
 fn routes_for(key: &str, own: (usize, &Params, &Built)) -> Vec<RouteOut> {
     let tax = taxonomy::get();
     let mut matches: Vec<(usize, Params, Built)> = vec![(own.0, own.1.clone(), own.2.clone())];
     if let Some(list) = index().get(key) {
         for (d, i) in list {
-            let p = &spaces()[*d][*i];
+            let p = &spaces()[*d].params[*i];
             if *d == own.0 && p == own.1 {
                 continue;
             }
@@ -212,8 +250,7 @@ fn routes_for(key: &str, own: (usize, &Params, &Built)) -> Vec<RouteOut> {
         let def = &defs()[d];
         let Some((_, v)) = tax.variant(def.family, def.id) else { continue };
         let complete = check_all(&b.claims).iter().all(|r| r.passed);
-        let numeric = numeric_for(tax, d, &b, v.numeric);
-        let score = tax.route_score(&v.operations, numeric);
+        let score = tax.route_score(&v.operations);
         if out.iter().any(|r| r.family == def.family && r.variant == def.id && !r.alternative) {
             continue;
         }
@@ -222,7 +259,6 @@ fn routes_for(key: &str, own: (usize, &Params, &Built)) -> Vec<RouteOut> {
             variant: def.id.into(),
             label: v.label.clone(),
             operations: tax.operation_labels(&v.operations),
-            numeric,
             score,
             level: tax.level(score, &v.operations),
             steps: b.steps.clone(),
@@ -230,15 +266,13 @@ fn routes_for(key: &str, own: (usize, &Params, &Built)) -> Vec<RouteOut> {
             alternative: false,
         });
         for (i, alt) in v.alternatives.iter().enumerate() {
-            let alt_numeric = (alt.numeric as i64 + numeric as i64 - v.numeric as i64).clamp(0, 6) as u32;
-            let score = tax.route_score(&alt.operations, alt_numeric);
+            let score = tax.route_score(&alt.operations);
             let steps = b.alternatives.get(i).cloned().unwrap_or_default();
             out.push(RouteOut {
                 family: def.family.into(),
                 variant: def.id.into(),
                 label: alt.label.clone(),
                 operations: tax.operation_labels(&alt.operations),
-                numeric: alt_numeric,
                 score,
                 level: tax.level(score, &alt.operations),
                 complete: complete && !steps.is_empty(),
@@ -318,7 +352,7 @@ pub fn assemble(d: usize, p: &Params, seed: u64) -> Result<Generated, String> {
         display: built.display.clone(),
         answer: built.answer.clone(),
         hint: best.operations.join(" → "),
-        concrete_hint: tax.variant(&best.family, &best.variant).filter(|_| !best.alternative).and_then(|(_, v)| v.hint.clone()),
+        concrete_hint: built.key.clone().or_else(|| tax.variant(&best.family, &best.variant).filter(|_| !best.alternative).and_then(|(_, v)| v.hint.clone())),
         routes,
         checks,
     })
@@ -333,8 +367,8 @@ pub fn replay(recipe: &Recipe) -> Result<Generated, String> {
     for (k, v) in &recipe.parameters {
         p.insert(k.clone(), parse_q(v)?);
     }
-    if !spaces()[d].contains(&p) {
-        return Err("係数が登録した範囲にありません".into());
+    if !spaces()[d].params.contains(&p) {
+        return Err("この係数の問題は、今の出題範囲にありません（答えが短くまとまる係数だけを出題します）".into());
     }
     let seed: u64 = recipe.seed.parse().map_err(|_| "seed を読めません")?;
     let mut g = assemble(d, &p, seed)?;
@@ -355,8 +389,8 @@ pub fn claims(recipe: &Recipe) -> Result<Vec<Claim>, String> {
     Ok((defs()[d].build)(&p)?.claims)
 }
 
-/// What the person who opens an old link should know: the problem itself
-/// changed, or only the rules and the engine that write the solution.
+/// What the person who opens an old link should know: the problem or the way
+/// it is written changed, or only the rules and the engine that write the solution.
 fn replay_notice(recipe: &Recipe, g: &Generated) -> Option<String> {
     let mut changed: Vec<String> = Vec::new();
     if recipe.rules_version != g.recipe.rules_version {
@@ -371,7 +405,7 @@ fn replay_notice(recipe: &Recipe, g: &Generated) -> Option<String> {
     let versions = if changed.is_empty() { String::new() } else { format!("（{}）", changed.join("、")) };
     if !recipe.problem_id.is_empty() && recipe.problem_id != g.id {
         let why = if changed.is_empty() { "リンクを作った後に、生成の内容が変わりました。".to_string() } else { format!("リンクを作った後に、生成規則が更新されました{versions}。") };
-        return Some(format!("このリンクを作ったときの問題（#{}）とは別の問題になっています。{why}", recipe.problem_id));
+        return Some(format!("このリンクを作ったときの問題（#{}）から、問題か、その式の書き方が変わっています。{why}", recipe.problem_id));
     }
     if changed.is_empty() {
         return None;
@@ -390,7 +424,7 @@ pub fn variant_levels() -> &'static Vec<Option<u8>> {
         let tax = taxonomy::get();
         defs()
             .iter()
-            .map(|d| tax.variant(d.family, d.id).and_then(|(_, v)| tax.level(tax.route_score(&v.operations, v.numeric), &v.operations)))
+            .map(|d| tax.variant(d.family, d.id).and_then(|(_, v)| tax.rank(v).1))
             .collect()
     })
 }
@@ -452,7 +486,7 @@ pub fn catalog() -> Vec<CatalogFamily> {
                         id: v.id.clone(),
                         label: v.label.clone(),
                         level: d.and_then(|d| variant_levels()[d]),
-                        problems: d.map(|d| spaces()[d].len()).unwrap_or(0),
+                        problems: d.map(|d| spaces()[d].offered).unwrap_or(0),
                         by_level,
                     }
                 })
@@ -499,6 +533,9 @@ pub fn generate(level: u8, family: Option<&str>, seed: u64, history: &[HistoryIt
     let want_definite = (given.iter().filter(|&&k| k).count() + 1) * DEFINITE_EVERY <= given.len() + 1;
     let mut budget = CANDIDATE_LIMIT;
     let mut fallback: Option<Generated> = None;
+    // Lv5 can hold fewer problems than are excluded as recent: then the one
+    // given longest ago comes back.
+    let mut oldest: Option<(usize, Generated)> = None;
     while !candidates.is_empty() && budget > 0 {
         let mut pattern_count: BTreeMap<String, usize> = BTreeMap::new();
         let mut variant_count: BTreeMap<(String, String), usize> = BTreeMap::new();
@@ -524,7 +561,7 @@ pub fn generate(level: u8, family: Option<&str>, seed: u64, history: &[HistoryIt
         let pattern = &patterns[rng.gen_range(0..patterns.len())];
         let pool: Vec<usize> = fresh.iter().copied().filter(|&d| &pattern_of(d) == pattern).collect();
         let d = pool[rng.gen_range(0..pool.len())];
-        let space = &spaces()[d];
+        let space = &spaces()[d].params;
         let mut order: Vec<usize> = (0..space.len()).filter(|&i| problem_levels()[d][i] == Some(level)).collect();
         for i in (1..order.len()).rev() {
             let j = rng.gen_range(0..=i);
@@ -536,7 +573,13 @@ pub fn generate(level: u8, family: Option<&str>, seed: u64, history: &[HistoryIt
             }
             budget -= 1;
             let Ok(g) = assemble(d, &space[i], seed) else { continue };
-            if g.level != level || g.checks.iter().any(|c| !c.passed) || recent.contains(&g.id.as_str()) {
+            if g.level != level || g.checks.iter().any(|c| !c.passed) {
+                continue;
+            }
+            if let Some(age) = recent.iter().position(|id| *id == g.id) {
+                if oldest.as_ref().is_none_or(|(a, _)| age > *a) {
+                    oldest = Some((age, g));
+                }
                 continue;
             }
             if !seen.contains(g.id.as_str()) {
@@ -546,7 +589,7 @@ pub fn generate(level: u8, family: Option<&str>, seed: u64, history: &[HistoryIt
         }
         candidates.retain(|&c| c != d);
     }
-    fallback.ok_or_else(|| format!("Lv{level} の問題を探索の上限内で作れませんでした"))
+    fallback.or(oldest.map(|(_, g)| g)).ok_or_else(|| format!("Lv{level} の問題を探索の上限内で作れませんでした"))
 }
 
 #[cfg(test)]
@@ -581,7 +624,7 @@ mod tests {
         let mut recipe = g.recipe.clone();
         recipe.problem_id = "0000000000000000".into();
         let notice = replay(&recipe).expect("replay").notice.expect("notice");
-        assert!(notice.contains("別の問題"), "{notice}");
+        assert!(notice.contains("問題か、その式の書き方が変わっています"), "{notice}");
     }
 
     #[test]
@@ -605,5 +648,29 @@ mod tests {
                 assert!((1..=5).contains(l));
             }
         }
+    }
+
+    #[test]
+    fn a_level_with_few_problems_keeps_giving_one() {
+        let mut history: Vec<HistoryItem> = Vec::new();
+        for seed in 0..RECENT_EXCLUDED as u64 + 5 {
+            let g = generate(5, None, seed, &history).expect("generate");
+            assert_ne!(history.last().map(|h| h.id.as_str()), Some(g.id.as_str()));
+            history.push(HistoryItem { id: g.id, family: g.family, variant: g.variant, level: 5 });
+        }
+    }
+
+    #[test]
+    fn every_registered_kind_keeps_a_problem() {
+        // a kind whose answers are all too long would never be served
+        let empty: Vec<String> = taxonomy::get()
+            .families
+            .iter()
+            .flat_map(|f| f.variants.iter().map(move |v| (f, v)))
+            .filter_map(|(f, v)| find_def(&f.id, &v.id).map(|d| (d, format!("{}/{}", f.id, v.id))))
+            .filter(|(d, _)| space(*d).offered == 0)
+            .map(|(_, name)| name)
+            .collect();
+        assert!(empty.is_empty(), "no problem has a short answer: {empty:?}");
     }
 }

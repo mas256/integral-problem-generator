@@ -1,6 +1,6 @@
 //! 形を見抜いてから解く積分：共役・隠れた微分・逆数の置換・三角関数の恒等式などで、
 //! 見た目の複雑な式を簡単な積分に直す。系統は既存のものに属する。
-use super::antiderivative::{cn, domain, scaled, with_c, HALF};
+use super::antiderivative::{cn, scaled, with_c};
 use super::combined::{angles, int, simp, theta_range};
 use super::{def, points, Def, ALL};
 use crate::expr::*;
@@ -9,23 +9,14 @@ use crate::model::*;
 pub fn defs() -> Vec<Def> {
     vec![
         // indefinite
-        def("half_angle", "shifted", || grid(&[("cos", vec![0, 1]), ("code", vec![0, 1, 2, 3]), ("c", vec![1, 2])]), || params(&[("cos", 0), ("code", 0), ("c", 1)]), shifted),
         def("trig_odd_power", "even_reciprocal", || grid(&[("code", (0..EVEN.len() as i128).collect()), ("c", vec![1, 2, 3])]), || params(&[("code", 0), ("c", 1)]), even_reciprocal),
         def("trig_odd_power", "conjugate_sum", || grid(&[("cos", vec![0, 1]), ("e", vec![1, -1]), ("c", vec![1, 2, 4])]), || params(&[("cos", 0), ("e", 1), ("c", 1)]), conjugate_sum),
-        def("trig_odd_power", "double_angle_tangent", || grid(&[("a", vec![2, 3, 5]), ("c", vec![1, 2])]), || params(&[("a", 3), ("c", 1)]), double_angle_tangent),
-        def("exp_trig_cyclic", "times_x", || grid(&[("cos", vec![0, 1]), ("a", vec![1, -1, 2]), ("b", vec![1, 2]), ("c", vec![1, 2])]), || params(&[("cos", 0), ("a", 1), ("b", 1), ("c", 1)]), times_x),
-        def("parts_with_substitution", "trig_log_trig", || grid(&[("cos", vec![1, 0]), ("c", vec![1, 2, 3, 4])]), || params(&[("cos", 1), ("c", 1)]), trig_log_trig),
-        def("root_substitution", "exp_root_inverse", || grid(&[("s", vec![-1, 1]), ("k", vec![1, 2, 3]), ("c", vec![1, 2])]), || params(&[("s", -1), ("k", 2), ("c", 1)]), exp_root_inverse),
-        def("root_substitution", "euler_power", || grid(&[("root", vec![1, 0]), ("n", vec![2, 3]), ("m", vec![1, 2, 3])]), || params(&[("root", 1), ("n", 3), ("m", 1)]), euler_power),
-        def("root_substitution", "ratio_power", || grid(&[("n", vec![1, 2, 3]), ("s", vec![1, -1]), ("c", vec![1, 2])]), || params(&[("n", 3), ("s", 1), ("c", 1)]), ratio_power),
-        def("root_substitution", "quadratic_over_root", || grid(&[("m", vec![1, 2, 3]), ("b", vec![1, -1, 2, -2]), ("q", vec![1, 2, 3])]).into_iter().filter(|p| 2 * p.i("q") != p.i("m")).collect(), || params(&[("m", 1), ("b", -1), ("q", 1)]), quadratic_over_root),
+        def("exp_trig_cyclic", "times_x", || grid(&[("cos", vec![0, 1]), ("a", vec![1, -1]), ("b", vec![1]), ("c", vec![1, 2])]), || params(&[("cos", 0), ("a", 1), ("b", 1), ("c", 1)]), times_x),
         def("product_rule_reverse", "hidden_quotient", || grid(&[("kind", vec![0, 1]), ("c", vec![1, 2, 3])]), || params(&[("kind", 0), ("c", 1)]), hidden_quotient),
         def("substitution_rewrite", "hidden_exp_quotient", || grid(&[("cos", vec![0, 1]), ("j", vec![1, 2, 3]), ("c", vec![1, 2])]), || params(&[("cos", 0), ("j", 2), ("c", 1)]), hidden_exp_quotient),
-        def("substitution_rewrite", "palindromic_root", || grid(&[("s", vec![1, -1]), ("k2", vec![1, 2, 3, 4, 9]), ("c", vec![1, 2])]).into_iter().filter(|p| !(p.i("s") == 1 && p.i("k2") == 4)).collect(), || params(&[("s", 1), ("k2", 2), ("c", 1)]), palindromic_root),
         def("partial_fraction_repeated", "high_power", || grid(&[("s", vec![1, -1]), ("n", vec![2, 3, 4, 5]), ("c", vec![1, 2])]).into_iter().filter(|p| p.i("s") == 1 || p.i("n") % 2 == 1).collect(), || params(&[("s", 1), ("n", 3), ("c", 1)]), high_power),
-        def("exponential_hyperbolic", "palindromic_root", || grid(&[("s", vec![1, -1]), ("h", vec![1, 2, 3]), ("k", vec![1, 3, 4])]), || params(&[("s", 1), ("h", 2), ("k", 4)]), exp_palindromic_root),
         // definite
-        def("trig_identity", "orthogonal_square", || grid(&[("cos", vec![0, 1]), ("n", vec![2, 3, 4]), ("w", vec![1, 0]), ("half", vec![0, 1])]), || params(&[("cos", 0), ("n", 3), ("w", 1), ("half", 0)]), orthogonal_square),
+        def("trig_identity", "orthogonal_square", || grid(&[("cos", vec![0, 1]), ("n", vec![2, 3, 4]), ("w", vec![1, 0]), ("half", vec![0, 1])]).into_iter().filter(|p| (p.i("n"), p.i("w"), p.i("half")) != (4, 1, 0)).collect(), || params(&[("cos", 0), ("n", 3), ("w", 1), ("half", 0)]), orthogonal_square),
         def("interval_reversal", "log_rational_square", || grid(&[("kind", vec![0, 1]), ("c", vec![1, 2, 4])]), || params(&[("kind", 0), ("c", 1)]), log_rational_square),
         def("interval_reversal", "cubic_weight", || grid(&[("den", vec![1, 2, 3]), ("c", vec![1, 2, 4])]).into_iter().filter(|p| p.i("den") < 3 || p.i("c") > 1).collect(), || params(&[("den", 1), ("c", 1)]), cubic_weight),
         def("interval_reversal", "half_sine_root", || grid(&[("cos", vec![0, 1]), ("c", vec![1, 2, 3, 4])]), || params(&[("cos", 0), ("c", 1)]), half_sine_root),
@@ -40,15 +31,6 @@ pub fn defs() -> Vec<Def> {
 
 // ---------- helpers ----------
 
-fn half_tan() -> Expr {
-    tan(rat(1, 2) * x())
-}
-fn root(m: i128) -> Expr {
-    sqrt(add(vec![powi(x(), 2), num(m)]))
-}
-fn plus_minus(s: i128) -> &'static str {
-    if s > 0 { "+" } else { "-" }
-}
 fn lead(s: i128) -> &'static str {
     if s > 0 { "" } else { "-" }
 }
@@ -62,66 +44,8 @@ fn wallis(n: i128) -> Expr {
 fn wallis_product(n: i128) -> String {
     (1..=n).rev().map(|k| format!("\\frac{{{}}}{{{}}}", 2 * k - 1, 2 * k)).collect::<Vec<_>>().join("\\cdot") + "\\cdot\\frac{\\pi}{2}"
 }
-fn euler_step(m: i128) -> Step {
-    let r = root(m);
-    let rt = tex(&r);
-    show(
-        format!("$t=x+{rt}$ とおくと $\\frac{{dx}}{{{rt}}}=\\frac{{dt}}{{t}}$、$t>0$ なので"),
-        format!("{} = {}", indef_tex(&(one() / r.clone()), "x"), with_c(&ln(add(vec![x(), r])))),
-    )
-}
 
 // ---------- trigonometric ----------
-
-/// p sin x + q and p cos x + q with p² - q² = r²
-const SHIFTS: [(i128, i128, i128); 4] = [(5, 3, 4), (5, 4, 3), (13, 5, 12), (13, 12, 5)];
-fn shifted(p: &Params) -> Result<Built, String> {
-    let (use_cos, c) = (p.i("cos") == 1, p.i("c"));
-    let (pp, qq, r) = SHIFTS[p.i("code") as usize];
-    let f = num(c) / add(vec![num(pp) * if use_cos { cos(x()) } else { sin(x()) }, num(qq)]);
-    let gcd = super::reverse::gcd_int;
-    let (quad, u, w, kappa): (Expr, Box<dyn Fn(Expr) -> Expr>, Box<dyn Fn(Expr) -> Expr>, i128);
-    let (mu, mw); // the numerators of the partial fractions, for u and w
-    let split_sign;
-    if use_cos {
-        // (p+q) - (p-q)t² = κ(a+bt)(a-bt)
-        let g = gcd(pp + qq, pp - qq);
-        let (a, b) = (isqrt((pp + qq) / g), isqrt((pp - qq) / g));
-        kappa = g;
-        quad = add(vec![num(pp + qq), num(qq - pp) * powi(t(), 2)]);
-        u = Box::new(move |v| add(vec![num(a), num(b) * v]));
-        w = Box::new(move |v| add(vec![num(a), num(-b) * v]));
-        (mu, mw, split_sign) = (b, b, 1);
-    } else {
-        // q t² + 2p t + q = κ(nt+d)(dt+n)
-        let g = gcd(pp + r, qq);
-        let (n, d) = ((pp + r) / g, qq / g);
-        kappa = qq / (n * d);
-        quad = poly_in(t(), &[(qi(qq), 2), (qi(2 * pp), 1), (qi(qq), 0)]);
-        u = Box::new(move |v| add(vec![num(n) * v, num(d)]));
-        w = Box::new(move |v| add(vec![num(d) * v, num(n)]));
-        (mu, mw, split_sign) = (n, d, -1);
-    }
-    let k = q(c, r);
-    let of = |v: Expr| nq(k) * ln_abs(u(v.clone()) / w(v));
-    let whole = num(2 * c) / quad.clone();
-    let split = add(vec![num(mu) / u(t()), num(split_sign * mw) / w(t())]);
-    let big = of(half_tan());
-    let (uu, ww) = (u(half_tan()), w(half_tan()));
-    let steps = vec![
-        show(HALF, format!("{} = {}", indef_tex(&f, "x"), indef_tex(&whole, "t"))),
-        show(
-            format!("分母は ${}={}\\left({}\\right)\\left({}\\right)$ と因数分解できるので、部分分数に分ける", tex(&quad), cn(kappa), tex(&u(t())), tex(&w(t()))),
-            format!("{} = {}", tex(&whole), scaled(&nq(k), &tex(&split))),
-        ),
-        show("$t$ で積分する", format!("{} = {}", indef_tex(&whole, "t"), with_c(&of(t())))),
-        show("$t$ を戻すと", with_c(&big)),
-    ];
-    Ok(indefinite(f, steps, big.clone(), big, &points(move |v| v.abs() < 3.0 && uu.at('x', v).abs() > 0.1 && ww.at('x', v).abs() > 0.1)))
-}
-fn isqrt(n: i128) -> i128 {
-    (0..=n).find(|k| k * k == n).expect("a square")
-}
 
 /// exponents (m, n) of 1/(sinᵐx cosⁿx), both even
 const EVEN: [(i128, i128); 6] = [(4, 0), (0, 4), (2, 2), (4, 2), (2, 4), (6, 0)];
@@ -182,24 +106,6 @@ fn conjugate_sum(p: &Params) -> Result<Built, String> {
     Ok(indefinite(f.clone(), steps, raw.clone(), raw, &points(move |v| f.at('x', v).abs() < 30.0 && v.sin().abs() > 0.1 && v.cos().abs() > 0.1)))
 }
 
-fn double_angle_tangent(p: &Params) -> Result<Built, String> {
-    let (a, c) = (p.i("a"), p.i("c"));
-    let f = num(c) * tan(x()) / add(vec![num(a), num(-1) * cos(num(2) * x())]);
-    let b = a + 1;
-    let d = |v: Expr| add(vec![num(b), num(-2) * powi(v, 2)]);
-    let k = q(c, 2 * b);
-    let raw = add(vec![nq(q(-c, b)) * ln_abs(cos(x())), nq(k) * ln(d(cos(x())))]);
-    let fin = nq(k) * ln(d(cos(x())) / powi(cos(x()), 2));
-    let whole = one() / (t() * d(t()));
-    let steps = vec![
-        show(format!("$\\cos 2x=2\\cos^2x-1$、$\\tan x=\\frac{{\\sin x}}{{\\cos x}}$ なので"), format!("{} = {}", tex(&f), tex(&(num(c) * sin(x()) / (cos(x()) * d(cos(x()))))))),
-        show("$t=\\cos x$ とおくと $dt=-\\sin x\\,dx$", format!("{} = {}{}", indef_tex(&f, "x"), cn(-c), indef_tex(&whole, "t"))),
-        show("部分分数に分ける", format!("{} = {}", tex(&whole), scaled(&rat(1, b), &format!("\\frac{{1}}{{t}}+\\frac{{2t}}{{{}}}", tex(&d(t())))))),
-        show(format!("$({})'=-4t$ を使って積分し、$t$ を戻すと", tex(&d(t()))), with_c(&raw)),
-    ];
-    Ok(indefinite(f, steps, raw, fin, &points(|v| v.cos().abs() > 0.1)))
-}
-
 fn times_x(p: &Params) -> Result<Built, String> {
     let (use_cos, a, b, c) = (p.i("cos") == 1, p.i("a"), p.i("b"), p.i("c"));
     let bx = num(b) * x();
@@ -228,152 +134,6 @@ fn times_x(p: &Params) -> Result<Built, String> {
         show("同じ公式をもう一度使うと", format!("{} = {}", indef_tex(&i1, "x"), with_c(&i2))),
         show(format!("${}$ を積分する側、$x$ を微分する側にして部分積分する", tex(&plain)), format!("{} = {} - {}", indef_tex(&(x() * plain.clone()), "x"), tex(&(x() * i1.clone())), indef_tex(&i1, "x"))),
         show("代入すると", with_c(&raw)),
-    ];
-    Ok(indefinite(f, steps, raw, fin, &points(ALL)))
-}
-
-fn trig_log_trig(p: &Params) -> Result<Built, String> {
-    let (use_cos, c) = (p.i("cos") == 1, p.i("c"));
-    let (g, h, sg) = if use_cos { (cos(x()), sin(x()), 1) } else { (sin(x()), cos(x()), -1) };
-    // ∫g log|g| = sg·h log|g| + sg... : (sg h)' = g, g' = -sg h
-    let f = num(c) * g.clone() * ln_abs(g.clone());
-    let first = num(sg * c) * h.clone() * ln_abs(g.clone());
-    let rest = powi(h.clone(), 2) / g.clone();
-    let raw = add(vec![first.clone(), num(-sg * c) * h.clone(), nq(q(sg * c, 2)) * ln(add(vec![one(), h.clone()])), nq(q(-sg * c, 2)) * ln(add(vec![one(), num(-1) * h.clone()]))]);
-    let fin = add(vec![first.clone(), num(-sg * c) * h.clone(), nq(q(sg * c, 2)) * ln(add(vec![one(), h.clone()]) / add(vec![one(), num(-1) * h.clone()]))]);
-    let (gt, ht) = (tex(&g), tex(&h));
-    let l = lead(sg);
-    let steps = vec![
-        show(
-            format!("$({l}{ht})'={gt}$ を積分する側にして部分積分すると、$\\left(\\log|{gt}|\\right)'={}$ なので", tex(&(num(-sg) * h.clone() / g.clone()))),
-            format!("{} = {} + {}{}", indef_tex(&f, "x"), tex(&first), cn(c), indef_tex(&rest, "x")),
-        ),
-        show(format!("${}=1-{}$ を使って分ける", tex(&powi(h.clone(), 2)), tex(&powi(g.clone(), 2))), format!("{} = \\frac{{1}}{{{gt}}}-{gt}", tex(&rest))),
-        show(
-            format!("$\\frac{{1}}{{{gt}}}=\\frac{{{gt}}}{{1-{}}}$ と書いて $t={ht}$ とおき（$dt={l}{gt}\\,dx$）、部分分数に分ける", tex(&powi(h.clone(), 2))),
-            format!("\\int \\frac{{1}}{{{gt}}}\\,dx = {l}\\frac{{1}}{{2}}\\int\\left(\\frac{{1}}{{1+t}}+\\frac{{1}}{{1-t}}\\right)dt"),
-        ),
-        show(format!("$1\\pm {ht}>0$ なので絶対値は不要で、$t$ を戻して合わせると"), with_c(&raw)),
-    ];
-    let g2 = g.clone();
-    Ok(indefinite(f, steps, raw, fin, &points(move |v| g2.at('x', v).abs() > 0.1)))
-}
-
-// ---------- roots ----------
-
-fn exp_root_inverse(p: &Params) -> Result<Built, String> {
-    let (s, k, c) = (p.i("s"), p.i("k"), p.i("c"));
-    let r = sqrt(add(vec![one(), num(s) * e_pow(-k)]));
-    let (rt, et) = (tex(&r), tex(&e_pow(-k)));
-    let f = num(c) * r.clone();
-    let m = q(2 * c, k);
-    let inside = if s < 0 { (one() + r.clone()) / (one() - r.clone()) } else { (r.clone() + one()) / (r.clone() - one()) };
-    let raw = add(vec![nq(q(c, k)) * ln(inside), nq(-m) * r.clone()]);
-    let fin = add(vec![num(c) * x(), nq(m) * ln(add(vec![one(), r.clone()])), nq(-m) * r.clone()]);
-    let tt = if s < 0 { "1-t^2" } else { "t^2-1" };
-    let dx = if s < 0 { format!("dx=\\frac{{2t}}{{{}(1-t^2)}}dt", if k == 1 { String::new() } else { k.to_string() }) } else { format!("dx=-\\frac{{2t}}{{{}(t^2-1)}}dt", if k == 1 { String::new() } else { k.to_string() }) };
-    let dx = dx.replace("{(1-t^2)}", "{1-t^2}").replace("{(t^2-1)}", "{t^2-1}");
-    let outer = coef(&nq(m));
-    let part = if s < 0 { "\\frac{t^2}{1-t^2}".to_string() } else { "\\frac{t^2}{t^2-1}".to_string() };
-    let cut = if s < 0 { "\\frac{1}{1-t^2}-1" } else { "1+\\frac{1}{t^2-1}" };
-    let frac = if s < 0 { "\\frac{1}{1-t^2} = \\frac{1}{2}\\left(\\frac{1}{1+t}+\\frac{1}{1-t}\\right)" } else { "\\frac{1}{t^2-1} = \\frac{1}{2}\\left(\\frac{1}{t-1}-\\frac{1}{t+1}\\right)" };
-    let steps = vec![
-        show(format!("$t={rt}$ とおくと ${et}={tt}$。両辺を微分して ${dx}$ なので"), format!("{} = {}{outer}\\int {part}\\,dt", indef_tex(&f, "x"), if s < 0 { "" } else { "-" })),
-        show("分子の次数を下げる", format!("{part} = {cut}")),
-        show("部分分数に分ける", frac),
-        show(format!("{}なので絶対値は不要で、$t$ を戻すと", if s < 0 { "$0<t<1$ " } else { "$t>1$ " }), with_c(&raw)),
-        say(if s < 0 { format!("$(1+t)(1-t)={et}$ より $\\log\\frac{{1+t}}{{1-t}}=2\\log(1+t)+{}$ となる。", tex(&(num(k) * x()))) } else { format!("$(t+1)(t-1)={et}$ より $\\log\\frac{{t+1}}{{t-1}}=2\\log(1+t)+{}$ となる。", tex(&(num(k) * x()))) }),
-    ];
-    let b = indefinite(f, steps, raw, fin, &points(move |v| s > 0 || v > 0.05));
-    Ok(if s < 0 { b.statement(domain("x>0")) } else { b })
-}
-
-fn euler_power(p: &Params) -> Result<Built, String> {
-    let (with_root, n, m) = (p.i("root") == 1, p.i("n"), p.i("m"));
-    let r = root(m);
-    let tx = add(vec![x(), r.clone()]);
-    let pw = q(1, n);
-    let two = qi(2);
-    let (f, terms, inner): (Expr, Vec<(Q, Q)>, String) = if with_root {
-        (r.clone() * pow(tx.clone(), pw), vec![(q(1, 4), pw + qi(1)), (q(2 * m, 4), pw - qi(1)), (q(m * m, 4), pw - qi(3))], format!("\\frac{{1}}{{4}}\\int \\left(t+\\frac{{{m}}}{{t}}\\right)\\left(1+\\frac{{{m}}}{{t^2}}\\right){}\\,dt", tex(&pow(t(), pw))))
-    } else {
-        (pow(tx.clone(), pw), vec![(q(1, 2), pw), (q(m, 2), pw - two)], format!("\\frac{{1}}{{2}}\\int \\left(1+\\frac{{{m}}}{{t^2}}\\right){}\\,dt", tex(&pow(t(), pw))))
-    };
-    let of = |v: Expr| add(terms.iter().map(|(c, k)| nq(c / (k + qi(1))) * pow(v.clone(), k + qi(1))).collect());
-    let show_terms = {
-        let g = if with_root { q(1, 4) } else { q(1, 2) };
-        let body = terms.iter().map(|(c, k)| { let c = c / g; format!("{}t^{{{}}}", if c == qi(1) { String::new() } else { tex(&nq(c)) }, tex(&nq(*k))) }).collect::<Vec<_>>().join("+");
-        format!("{}\\int \\left({body}\\right)dt", tex(&nq(g)))
-    };
-    let big = of(tx);
-    let rt = tex(&r);
-    let steps = vec![
-        show(
-            format!("$t=x+{rt}$ とおくと ${rt}-x=\\frac{{{m}}}{{t}}$ なので、${rt}=\\frac{{1}}{{2}}\\left(t+\\frac{{{m}}}{{t}}\\right)$、$x=\\frac{{1}}{{2}}\\left(t-\\frac{{{m}}}{{t}}\\right)$、$dx=\\frac{{1}}{{2}}\\left(1+\\frac{{{m}}}{{t^2}}\\right)dt$"),
-            format!("{} = {inner}", indef_tex(&f, "x")),
-        ),
-        show("展開すると、$t$ のべきの和になる", format!("{inner} = {show_terms}")),
-        show("項別に積分して $t$ を戻すと", with_c(&big)),
-    ];
-    Ok(indefinite(f, steps, big.clone(), big, &points(ALL)))
-}
-
-fn ratio_power(p: &Params) -> Result<Built, String> {
-    let (n, s, c) = (p.i("n"), p.i("s"), p.i("c"));
-    let (up, down) = (add(vec![one(), num(-s) * x()]), add(vec![one(), num(s) * x()]));
-    let r = sqrt(add(vec![one(), num(-1) * powi(x(), 2)]));
-    let f = num(c) / (powi(down.clone(), n) * r.clone());
-    // F = -s c Σ
-    let terms: Vec<(Q, i128)> = match n {
-        1 => vec![(qi(1), 1)],
-        2 => vec![(q(1, 2), 1), (q(1, 6), 3)],
-        _ => vec![(q(1, 4), 1), (q(1, 6), 3), (q(1, 20), 5)],
-    };
-    let u = sqrt(up.clone()) / sqrt(down.clone());
-    let sc = -s * c;
-    let raw = add(terms.iter().map(|(a, k)| nq(*a * qi(sc)) * powi(u.clone(), *k)).collect());
-    let (top, d) = match n {
-        1 => (one(), 1),
-        2 => (add(vec![num(s) * x(), num(2)]), 3),
-        _ => (add(vec![num(2) * powi(x(), 2), num(6 * s) * x(), num(7)]), 15),
-    };
-    let fin = rat(sc, d) * top * r / powi(down.clone(), n);
-    let (ut, dt) = (tex(&up), tex(&down));
-    let whole = match n {
-        1 => format!("{}\\int dt", cn(sc)),
-        2 => format!("{}\\int (1+t^2)\\,dt", coef(&rat(sc, 2))),
-        _ => format!("{}\\int (1+t^2)^2\\,dt", coef(&rat(sc, 4))),
-    };
-    let steps = vec![
-        show(format!("$1-x^2=(1-x)(1+x)$ なので、根号を $1$ つの分数の根号にまとめる"), format!("\\sqrt{{1-x^2}} = \\left({dt}\\right)\\sqrt{{\\frac{{{ut}}}{{{dt}}}}}")),
-        show(
-            format!("$t=\\sqrt{{\\frac{{{ut}}}{{{dt}}}}}$ とおくと ${dt}=\\frac{{2}}{{1+t^2}}$、$dx={}\\frac{{4t}}{{(1+t^2)^2}}dt$ なので", lead(-s)),
-            format!("{} = {whole}", indef_tex(&f, "x")),
-        ),
-        show("積分して $t$ を戻すと", with_c(&raw)),
-    ];
-    Ok(indefinite(f, steps, raw, fin, &points(|v| v.abs() < 0.9)))
-}
-
-fn quadratic_over_root(p: &Params) -> Result<Built, String> {
-    let (m, b, qq) = (p.i("m"), p.i("b"), p.i("q"));
-    let r = root(m);
-    let rt = tex(&r);
-    let f = poly(&[(qi(1), 2), (qi(b), 1), (qi(qq), 0)]) / r.clone();
-    let l = ln(add(vec![x(), r.clone()]));
-    let half = add(vec![rat(1, 2) * x() * r.clone(), rat(m, 2) * l.clone()]);
-    let raw = add(vec![half.clone(), num(b) * r.clone(), num(qq - m) * l.clone()]);
-    let fin = add(vec![rat(1, 2) * lin(1, 2 * b) * r.clone(), rat(2 * qq - m, 2) * l]);
-    let one_r = indef_tex(&(one() / r.clone()), "x");
-    let steps = vec![
-        show(format!("分子を $x^2+{m}$ で割って分ける"), format!("{} = {}", tex(&f), tex(&add(vec![r.clone(), num(b) * x() / r.clone(), num(qq - m) / r.clone()])))),
-        euler_step(m),
-        show(
-            format!("$I={}$ とおき、部分積分して ${}={rt}-{}$ を使うと、右辺に $I$ が現れる", indef_tex(&r, "x"), tex(&(powi(x(), 2) / r.clone())), tex(&(num(m) / r.clone()))),
-            format!("I = {} - {} = {} - I + {}{one_r}", tex(&(x() * r.clone())), indef_tex(&(powi(x(), 2) / r.clone()), "x"), tex(&(x() * r.clone())), cn(m)),
-        ),
-        show("$I$ について解くと", format!("I = {}", with_c(&half))),
-        show(format!("$\\left({rt}\\right)'=\\frac{{x}}{{{rt}}}$ なので、合わせると"), with_c(&raw)),
     ];
     Ok(indefinite(f, steps, raw, fin, &points(ALL)))
 }
@@ -435,36 +195,6 @@ fn hidden_exp_quotient(p: &Params) -> Result<Built, String> {
     Ok(indefinite(f, steps, big.clone(), big, &points(move |v| g.at('x', v).abs() > 0.3)))
 }
 
-/// (1+s x²)/((1-s x²)√(x⁴+mx²+1)) with t = x - s/x: -∫dt/(t√(t²+k²))
-fn palindromic_root(p: &Params) -> Result<Built, String> {
-    let (s, k2, c) = (p.i("s"), p.i("k2"), p.i("c"));
-    let m = k2 - 2 * s;
-    let k = sqrt(num(k2));
-    let r = sqrt(poly(&[(qi(1), 4), (qi(m), 2), (qi(1), 0)]));
-    let (top, bot) = (add(vec![one(), num(s) * powi(x(), 2)]), add(vec![one(), num(-s) * powi(x(), 2)]));
-    let f = num(c) * top / (bot.clone() * r.clone());
-    let front = simp(num(c) / k.clone());
-    let inner = add(vec![r.clone(), k.clone() * x()]) / bot.clone();
-    let big = front.clone() * if s > 0 { ln_abs(inner) } else { ln(inner) };
-    let ut = format!("\\sqrt{{t^2+{k2}}}");
-    let kt = tex(&k);
-    let tt = format!("x{}\\frac{{1}}{{x}}", plus_minus(-s));
-    let bt = if s > 0 { "\\frac{1-x^2}{x}=-t" } else { "\\frac{1+x^2}{x}=t" };
-    let nt = if s > 0 { "\\left(1+\\frac{1}{x^2}\\right)dx=dt" } else { "\\left(\\frac{1}{x^2}-1\\right)dx=-dt" };
-    let half = tex(&simp(num(c) / (num(2) * k.clone())));
-    let steps = vec![
-        say("$x>0$ として計算する（結果は $x<0$ でも成り立つ）。"),
-        show(
-            format!("分母・分子を $x^2$ で割り、$t={tt}$ とおく。${nt}$、${bt}$、$\\frac{{{}}}{{x}}=\\sqrt{{x^2+\\frac{{1}}{{x^2}}{}}}={ut}$ なので", tex(&r), if m == 0 { String::new() } else { format!("{}{}", plus_minus(m), m.abs()) }),
-            format!("{} = {}\\int \\frac{{1}}{{t{ut}}}\\,dt", indef_tex(&f, "x"), cn(-c)),
-        ),
-        show(format!("$u={ut}$ とおくと $t\\,dt=u\\,du$、$t^2=u^2-{k2}$ なので"), format!("{}\\int \\frac{{1}}{{t{ut}}}\\,dt = {}\\int \\frac{{1}}{{u^2-{k2}}}\\,du = {half}\\log\\frac{{u+{kt}}}{{u-{kt}}} + C", cn(-c), cn(-c))),
-        show(format!("$(u+{kt})(u-{kt})=t^2$ なので、分母・分子に $u+{kt}$ を掛けると"), format!("{half}\\log\\frac{{u+{kt}}}{{u-{kt}}} = {}\\log\\frac{{u+{kt}}}{{|t|}}", coef(&front))),
-        show(format!("$|t|=\\frac{{{}}}{{x}}$、$u=\\frac{{{}}}{{x}}$ を戻すと", if s > 0 { "|x^2-1|" } else { "x^2+1" }, tex(&r)), with_c(&big)),
-    ];
-    Ok(indefinite(f, steps, big.clone(), big, &points(move |v| s < 0 || (1.0 - v * v).abs() > 0.1)))
-}
-
 fn high_power(p: &Params) -> Result<Built, String> {
     let (s, n, c) = (p.i("s"), p.i("n"), p.i("c"));
     let quad = add(vec![powi(x(), 2), num(-s)]);
@@ -509,30 +239,6 @@ fn high_power(p: &Params) -> Result<Built, String> {
         },
     ];
     Ok(indefinite(f, steps, raw, fin, &points(move |v| s < 0 || (v * v - 1.0).abs() > 0.1)))
-}
-
-/// (e^{2x}-s)/√(e^{4x}+2he^{3x}+…+1) with t = eˣ+s e^{-x}: ∫dt/√((t+h)²+k)
-fn exp_palindromic_root(p: &Params) -> Result<Built, String> {
-    let (s, h, k) = (p.i("s"), p.i("h"), p.i("k"));
-    let c0 = h * h + k;
-    let quartic = add(vec![e_pow(4), num(2 * h) * e_pow(3), num(c0 + 2 * s) * e_pow(2), num(2 * h * s) * e_pow(1), one()]);
-    let r = sqrt(quartic);
-    let f = add(vec![e_pow(2), num(-s)]) / r.clone();
-    let te = add(vec![e_pow(1), num(s) * e_pow(-1)]);
-    let rad = |v: Expr| sqrt(add(vec![powi(v, 2), num(k)]));
-    let raw = ln(add(vec![te.clone(), num(h), rad(add(vec![te.clone(), num(h)]))]));
-    let fin = add(vec![ln(add(vec![e_pow(2), num(h) * e_pow(1), num(s), r.clone()])), num(-1) * x()]);
-    let quad = format!("t^2+{}t+{c0}", 2 * h);
-    let steps = vec![
-        show(
-            format!("分母・分子を $e^x$ で割り、$t={}$ とおく（$dt=\\left({}\\right)dx$）。$e^{{2x}}+e^{{-2x}}=t^2{}2$ なので", tex(&te), tex(&add(vec![e_pow(1), num(-s) * e_pow(-1)])), plus_minus(-s)),
-            format!("{} = \\int \\frac{{1}}{{\\sqrt{{{quad}}}}}\\,dt", indef_tex(&f, "x")),
-        ),
-        show("根号の中を平方完成する", format!("{quad} = (t+{h})^2+{k}")),
-        show(format!("$u=t+{h}+\\sqrt{{(t+{h})^2+{k}}}$ とおくと $\\frac{{dt}}{{\\sqrt{{(t+{h})^2+{k}}}}}=\\frac{{du}}{{u}}$、$u>0$ なので"), with_c(&raw)),
-        say("log の中に $e^x$ を掛けて $x$ を引くと、分母が払える。"),
-    ];
-    Ok(indefinite(f, steps, raw, fin, &points(|v| v.abs() < 2.8)))
 }
 
 // ---------- definite integrals ----------

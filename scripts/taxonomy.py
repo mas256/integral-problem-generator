@@ -6,10 +6,12 @@ variants and levels. This script checks that:
 
 - ids are unique, operations and patterns are registered;
 - each variant's score falls in a level band, and every level 1-5 has
-  variants. A route's score is the sum of its operation weights, its numeric
-  cost, and the combo bonus of any operation used with another operation of
-  weight >= combination.partner_min_weight. The main route must score lowest;
-  alternatives (別解) are shown but never lower the level;
+  variants. A route's score is the sum of its operation weights and the combo
+  bonus of any operation used with another operation of weight >=
+  combination.partner_min_weight. A route that misses a band's requirements
+  (requires_key: an operation marked "key"; requires: one operation of every
+  list) goes down to the first band whose requirements it meets. A variant is
+  ranked by its lowest route, as in the engine;
 - no integrand and no answer uses an inverse trig function (the check of an
   inverse-function example may, in "expression", which is not shown), and "arc"
   (arcsin, arctan, ...) appears nowhere in the rendered list, the README or
@@ -46,7 +48,8 @@ SOURCE = ROOT / "taxonomy" / "taxonomy.json"
 DOC = ROOT / "docs" / "taxonomy.md"
 PROSE = [ROOT / "README.md", ROOT / "docs" / "difficulty.md", ROOT / "docs" / "engine-design.md"]
 FORBIDDEN_WORDS = [
-    (re.compile(r"arc", re.IGNORECASE), "the word 'arc' must not appear"),
+    # (?!_form): the id root_of_square/arc_form (the form used for arc lengths)
+    (re.compile(r"arc(?!_form)", re.IGNORECASE), "the word 'arc' must not appear"),
     (re.compile(r"(?<![a-z])(sec|csc|cosec|cot|sinh|cosh|tanh)(?![a-z])|セカント|コセカント|コタンジェント", re.IGNORECASE),
      "use sin, cos and tan only, and write the hyperbolic functions with e^x"),
 ]
@@ -57,21 +60,26 @@ def load():
     return json.loads(SOURCE.read_text(encoding="utf-8"))
 
 
-def level_of(variant, data):
-    """The band of the score; a route without an operation of every list in
-    the band's `requires` belongs to the band below."""
-    score = score_of(variant, data)
-    for band in data["level_bands"]:
-        if band["min"] <= score <= band["max"]:
-            complete = all(any(op in variant["operations"] for op in group) for group in band.get("requires", []))
-            return band["level"] if complete else band["level"] - 1
+def level_of_route(route, data):
+    """The band of the score, or the first band below whose requirements the
+    route meets."""
+    score = route_score(route, data)
+    bands = data["level_bands"]
+    ops = route["operations"]
+    for i, band in enumerate(bands):
+        if not band["min"] <= score <= band["max"]:
+            continue
+        for lower in reversed(bands[:i + 1]):
+            has_key = not lower.get("requires_key") or any(data["operations"][op].get("key") for op in ops)
+            if has_key and all(any(op in ops for op in group) for group in lower.get("requires", [])):
+                return lower["level"]
     return None
 
 
 def route_score(route, data):
     operations = data["operations"]
     ops = route["operations"]
-    score = sum(operations[op]["weight"] for op in ops) + route["numeric"]
+    score = sum(operations[op]["weight"] for op in ops)
     partner = data["combination"]["partner_min_weight"]
     for op in set(ops):
         bonus = operations[op].get("combo_bonus", 0)
@@ -80,8 +88,18 @@ def route_score(route, data):
     return score
 
 
+def rank_of(variant, data):
+    """(score, level) of the lowest route: the main one or an alternative."""
+    routes = [variant] + variant.get("alternatives", [])
+    return min(((route_score(r, data), level_of_route(r, data)) for r in routes), key=lambda x: (x[0], x[1] or 0))
+
+
 def score_of(variant, data):
-    return route_score(variant, data)
+    return rank_of(variant, data)[0]
+
+
+def level_of(variant, data):
+    return rank_of(variant, data)[1]
 
 
 def structural_errors(data):
@@ -111,11 +129,6 @@ def structural_errors(data):
             if unknown:
                 errors.append(f"{name}: unknown operations {unknown}")
                 continue
-            if any(not 0 <= r["numeric"] <= 6 for r in routes):
-                errors.append(f"{name}: numeric cost must be 0-6")
-            for alt in variant.get("alternatives", []):
-                if route_score(alt, data) < route_score(variant, data):
-                    errors.append(f"{name}: alternative '{alt['label']}' scores lower than the main route; make it the main route")
             lean = variant.get("lean", family["lean"])
             if lean not in data["lean_tiers"]:
                 errors.append(f"{name}: unknown Lean tier {lean}")
@@ -180,7 +193,10 @@ def example_errors(data):
     for family in data["families"]:
         for variant in family["variants"]:
             name = f"{family['id']}/{variant['id']}"
-            ex = variant["example"]
+            ex = variant.get("example")
+            if ex is None:
+                errors.append(f"{name}: no example")
+                continue
             try:
                 for key in expression_keys:
                     if key in ex and parse(ex[key]).has(*forbidden_functions):
@@ -281,11 +297,14 @@ def render(data):
         "<!-- scripts/taxonomy.py が taxonomy/taxonomy.json から生成する。直接編集しない。 -->",
         "",
         f"規則版 `{data['rules_version']}`。{len(data['families'])}系統・{total}細分類（Lv1〜5）と、Lv6の固定問題で扱う{len(data['authored_level6'])}分野。",
-        "スコアは主解法に登録した操作の重みの和に、数値コストと組み合わせの加点を足した値です。Lv1〜4の区間は漸化式の問題生成（規則版 education-2.0）と同じです。決め方は [difficulty.md](difficulty.md) にあります。",
+        data["level_rule"],
+        "決め方は [difficulty.md](difficulty.md) にあります。",
         "",
         f"- 範囲：{data['scope_rule']}",
         f"- 組み合わせ：{data['combination']['note']}",
+        f"- Lv4の条件：{data['level4_rule']}",
         f"- Lv5の条件：{data['level5_rule']}",
+        f"- 答え：{data['answer_rule']}",
         f"- 逆三角関数：{data['inverse_trig_rule']}",
         f"- 広義積分：{data['improper_rule']}",
         f"- 誘導とヒント：{data['hint_rule']}",
@@ -313,9 +332,7 @@ def render(data):
                 "| 系統 | 細分類 | スコア | 主解法の操作 | 別解（スコア） | 例 |", "| --- | --- | ---: | --- | --- | --- |"]
         for family, variant, score in sorted(rows[level], key=lambda r: (list(data["patterns"]).index(r[0]["pattern"]), r[2])):
             ops = "、".join(operations[op]["label"] for op in variant["operations"])
-            if variant["numeric"]:
-                ops += f"（数値 +{variant['numeric']}）"
-            bonus = score - sum(operations[op]["weight"] for op in variant["operations"]) - variant["numeric"]
+            bonus = route_score(variant, data) - sum(operations[op]["weight"] for op in variant["operations"])
             if bonus:
                 ops += f"（組み合わせ +{bonus}）"
             alternatives = "<br>".join(f"{a['label']}（{route_score(a, data)}）" for a in variant.get("alternatives", []))

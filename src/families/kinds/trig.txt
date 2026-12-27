@@ -1,0 +1,176 @@
+# 三角関数の式を書き直してから積分する
+
+== trig_rewrite/double_angle_chain
+table p | s | c | G
+| sin(x)*cos(x)*cos(2*x)*cos(4*x) | sin(8*x)/8 | \sin x\cos x\cos 2x\cos 4x=\frac{1}{2}\sin 2x\cos 2x\cos 4x=\frac{1}{4}\sin 4x\cos 4x=\frac{1}{8}\sin 8x | -cos(8*x)/64
+| sin(x)*cos(x)*cos(2*x) | sin(4*x)/4 | \sin x\cos x\cos 2x=\frac{1}{2}\sin 2x\cos 2x=\frac{1}{4}\sin 4x | -cos(4*x)/16
+| sin(2*x)*cos(2*x)*cos(4*x) | sin(8*x)/4 | \sin 2x\cos 2x\cos 4x=\frac{1}{2}\sin 4x\cos 4x=\frac{1}{4}\sin 8x | -cos(8*x)/32
+key $\sin\theta\cos\theta=\frac{1}{2}\sin 2\theta$ をくり返し使うと、$[[@s]]$ にまとまる
+f @p
+F @G
+step 2倍角の公式 $\sin\theta\cos\theta=\frac{1}{2}\sin 2\theta$ をくり返し使うと :: @c
+step したがって :: [[∫ @f]] = [[∫ @s]] = [[@F]] + C
+
+== trig_rewrite/double_angle_factor
+table p | c | s | G | n
+| cos(2*x)/(cos(x)-sin(x)) | \frac{(\cos x-\sin x)(\cos x+\sin x)}{\cos x-\sin x} | sin(x)+cos(x) | sin(x)-cos(x) | 項ごとに積分して
+| cos(2*x)/(sin(x)+cos(x)) | \frac{(\cos x-\sin x)(\cos x+\sin x)}{\sin x+\cos x} | cos(x)-sin(x) | sin(x)+cos(x) | 項ごとに積分して
+| cos(2*x)/(sin(x)+cos(x))^2 | \frac{(\cos x-\sin x)(\cos x+\sin x)}{(\sin x+\cos x)^{2}} | (cos(x)-sin(x))/(sin(x)+cos(x)) | log(abs(sin(x)+cos(x))) | 分子が分母の導関数なので
+| cos(2*x)/(sin(x)^2*cos(x)^2) | \frac{\cos^{2}x-\sin^{2}x}{\sin^{2}x\cos^{2}x} | 1/sin(x)^2-1/cos(x)^2 | -1/tan(x)-tan(x) | 項ごとに積分して
+key $\cos 2x=\cos^{2}x-\sin^{2}x$ と書き直すと約分できる
+f @p
+F @G
+step $\cos 2x=\cos^{2}x-\sin^{2}x$ を使うと :: [[@f]] = @c = [[@s]]
+step @n :: [[∫ @f]] = [[∫ @s]] = [[@F]] + C
+
+== trig_rewrite/factor_multiple_angle
+table p | c | s | G | n
+| (cos(x)-cos(2*x))/(1-cos(x)) | \frac{\cos x-(2\cos^{2}x-1)}{1-\cos x}=\frac{(1-\cos x)(2\cos x+1)}{1-\cos x} | 1+2*cos(x) | x+2*sin(x) | 分子を $\cos x$ の式に直して因数分解すると、分母と約分できる
+| (2*cos(2*x)+1)/(2*cos(x)-1) | \frac{4\cos^{2}x-1}{2\cos x-1}=\frac{(2\cos x-1)(2\cos x+1)}{2\cos x-1} | 2*cos(x)+1 | x+2*sin(x) | 分子を $\cos x$ の式に直して因数分解すると、分母と約分できる
+| sin(3*x)/(1+2*cos(2*x)) | \frac{3\sin x-4\sin^{3}x}{3-4\sin^{2}x}=\frac{\sin x(3-4\sin^{2}x)}{3-4\sin^{2}x} | sin(x) | -cos(x) | 分子と分母を $\sin x$ の式に直すと、約分できる
+key @n
+f @p
+F @G
+step 倍角の公式で書き直して約分すると :: [[@f]] = @c = [[@s]]
+step したがって :: [[∫ @f]] = [[∫ @s]] = [[@F]] + C
+
+== trig_rewrite/one_plus_double
+table p | u | e | n
+| (cos(x)-sin(x))/(1+sin(2*x)) | sin(x)+cos(x) | 1+sin(2*x) | $1+\sin 2x=(\sin x+\cos x)^{2}$
+| (sin(x)+cos(x))/(1-sin(2*x)) | sin(x)-cos(x) | 1-sin(2*x) | $1-\sin 2x=(\sin x-\cos x)^{2}$
+key @n とみると、分子が $[[@u]]$ の導関数になる
+f @p
+F -1/(@u)
+step 分母は平方にまとまって :: [[@e]] = [[(@u)^2]]
+step $t=[[@u]]$ とおくと、分子が $\frac{dt}{dx}$ に等しいので :: [[∫ @f]] = [[∫t 1/t^2]] = [[-1/t]] + C = [[@F]] + C
+
+== trig_rewrite/power_identity
+table p | c | s | G | n
+| (sin(x)^6+cos(x)^6)/(sin(x)^2*cos(x)^2) | \frac{1-3\sin^{2}x\cos^{2}x}{\sin^{2}x\cos^{2}x}=\frac{1}{\sin^{2}x}+\frac{1}{\cos^{2}x}-3 | 1/sin(x)^2+1/cos(x)^2-3 | tan(x)-1/tan(x)-3*x | $\sin^{6}x+\cos^{6}x=1-3\sin^{2}x\cos^{2}x$ と変形する
+| (sin(x)^4+cos(x)^4)/(sin(x)^2*cos(x)^2) | \frac{1-2\sin^{2}x\cos^{2}x}{\sin^{2}x\cos^{2}x}=\frac{1}{\sin^{2}x}+\frac{1}{\cos^{2}x}-2 | 1/sin(x)^2+1/cos(x)^2-2 | tan(x)-1/tan(x)-2*x | $\sin^{4}x+\cos^{4}x=1-2\sin^{2}x\cos^{2}x$ と変形する
+| (sin(x)^8-cos(x)^8)/(1-2*sin(x)^2*cos(x)^2) | \frac{(\sin^{4}x-\cos^{4}x)(\sin^{4}x+\cos^{4}x)}{\sin^{4}x+\cos^{4}x}=\sin^{2}x-\cos^{2}x | -cos(2*x) | -sin(2*x)/2 | 分子を因数分解すると、分母の $1-2\sin^{2}x\cos^{2}x=\sin^{4}x+\cos^{4}x$ が約分できる
+| (sin(x)^3+cos(x)^3)/(sin(x)+cos(x)) | \frac{(\sin x+\cos x)(1-\sin x\cos x)}{\sin x+\cos x} | 1-sin(x)*cos(x) | x-sin(x)^2/2 | 分子を $a^{3}+b^{3}$ の因数分解で分けると約分できる
+| (sin(x)^3+cos(x)^3)/(sin(x)^2*cos(x)^2) | \frac{\sin x}{\cos^{2}x}+\frac{\cos x}{\sin^{2}x} | sin(x)/cos(x)^2+cos(x)/sin(x)^2 | 1/cos(x)-1/sin(x) | 分数を2つに分けて約分する
+key @n
+f @p
+F @G
+step 式を変形して簡単にすると :: [[@f]] = @c = [[@s]]
+step 項ごとに積分して :: [[∫ @f]] = [[∫ @s]] = [[@F]] + C
+
+== trig_rewrite/tangent_combined
+table p | w | s | G | n
+| (1+cos(4*x))/(1/tan(x)-tan(x)) | \frac{1}{\tan x}-\tan x=\frac{2\cos 2x}{\sin 2x} | sin(4*x)/2 | -cos(4*x)/8 | $\frac{1}{\tan x}-\tan x$ を通分して2倍角の公式でまとめる
+| 1/(tan(x)+1/tan(x)) | \tan x+\frac{1}{\tan x}=\frac{2}{\sin 2x} | sin(2*x)/2 | -cos(2*x)/4 | $\tan x+\frac{1}{\tan x}$ を通分して2倍角の公式でまとめる
+| 1/(1/tan(x)-tan(x)) | \frac{1}{\tan x}-\tan x=\frac{2\cos 2x}{\sin 2x} | tan(2*x)/2 | -log(abs(cos(2*x)))/4 | $\frac{1}{\tan x}-\tan x$ を通分して2倍角の公式でまとめる
+key @n
+f @p
+F @G
+step $\tan x$ を $\sin x$ と $\cos x$ で表して通分すると :: @w
+step これを使って被積分関数を整理すると :: [[@f]] = [[@s]]
+step したがって :: [[∫ @f]] = [[∫ @s]] = [[@F]] + C
+
+== trig_rewrite/sum_to_product
+key 分母と分子に $\sin 3x$ を掛けると、和と積の公式で約分できる
+f (cos(5*x)+cos(4*x))/(1-2*cos(3*x))
+F -sin(2*x)/2-sin(x)
+step 分母は $(1-2\cos 3x)\sin 3x=\sin 3x-\sin 6x$ なので :: [[@f]] = \frac{(\cos 5x+\cos 4x)\sin 3x}{\sin 3x-\sin 6x}
+step 分子と分母を和と積の公式で積に直して約分すると :: \frac{4\cos\frac{9x}{2}\cos\frac{x}{2}\sin\frac{3x}{2}\cos\frac{3x}{2}}{-2\cos\frac{9x}{2}\sin\frac{3x}{2}} = -2\cos\frac{3x}{2}\cos\frac{x}{2}
+step 積を和に直すと :: -2\cos\frac{3x}{2}\cos\frac{x}{2} = -\cos 2x-\cos x
+step したがって :: [[∫ @f]] = [[@F]] + C
+
+== trig_rewrite/multiple_angle_ratio
+table p | c | s | G
+| sin(3*x)/sin(x) | \frac{\sin x\cos 2x+\cos x\sin 2x}{\sin x}=\cos 2x+2\cos^{2}x | 1+2*cos(2*x) | x+sin(2*x)
+| cos(3*x)/cos(x) | \frac{\cos 2x\cos x-\sin 2x\sin x}{\cos x}=\cos 2x-2\sin^{2}x | 2*cos(2*x)-1 | sin(2*x)-x
+| sin(4*x)/sin(x) | \frac{2\sin 2x\cos 2x}{\sin x}=4\cos x\cos 2x | 2*cos(3*x)+2*cos(x) | 2/3*sin(3*x)+2*sin(x)
+| sin(5*x)/sin(x) | \frac{(\sin 5x-\sin 3x)+(\sin 3x-\sin x)+\sin x}{\sin x}=\frac{2\cos 4x\sin x+2\cos 2x\sin x+\sin x}{\sin x} | 1+2*cos(2*x)+2*cos(4*x) | x+sin(2*x)+sin(4*x)/2
+key 分子を加法定理で分けて、分母と約分する
+f @p
+F @G
+step 分子を加法定理で分けて約分すると :: [[@f]] = @c = [[@s]]
+step 項ごとに積分して :: [[∫ @f]] = [[∫ @s]] = [[@F]] + C
+
+== trig_rewrite/one_as_sum
+table p | c | m | r | G
+| 1/(sin(x)*cos(x)) | \frac{\sin x}{\cos x}+\frac{\cos x}{\sin x} | どちらの項も分子が分母の導関数の定数倍なので | -\log|\cos x|+\log|\sin x| | log(abs(tan(x)))
+| 1/(sin(x)*cos(x)^3) | \tan x\cdot\frac{1}{\cos^{2}x}+\frac{1}{\sin x\cos x} | $\frac{1}{\sin x\cos x}=\frac{\sin x}{\cos x}+\frac{\cos x}{\sin x}$ なので | \frac{\tan^{2}x}{2}+\log|\tan x| | tan(x)^2/2+log(abs(tan(x)))
+| 1/(sin(x)^3*cos(x)) | \frac{1}{\sin x\cos x}+\frac{1}{\tan x}\cdot\frac{1}{\sin^{2}x} | $\frac{1}{\sin x\cos x}=\frac{\sin x}{\cos x}+\frac{\cos x}{\sin x}$ なので | \log|\tan x|-\frac{1}{2\tan^{2}x} | log(abs(tan(x)))-1/(2*tan(x)^2)
+key 分子の $1$ を $\sin^{2}x+\cos^{2}x$ とみて分ける
+f @p
+F @G
+step $1=\sin^{2}x+\cos^{2}x$ として分けると :: [[@f]] = @c
+step @m :: [[∫ @f]] = @r + C
+step まとめると :: [[∫ @f]] = [[@F]] + C
+
+== trig_rewrite/tangent_fraction
+table p | n | D | d | G
+| (1+tan(x))/(1-tan(x)) | cos(x)+sin(x) | cos(x)-sin(x) | -sin(x)-cos(x) | -log(abs(cos(x)-sin(x)))
+| (1-tan(x))/(1+tan(x)) | cos(x)-sin(x) | cos(x)+sin(x) | -sin(x)+cos(x) | log(abs(sin(x)+cos(x)))
+key 分母と分子に $\cos x$ を掛けると、分子が分母の導関数の定数倍になる
+f @p
+F @G
+step 分母と分子に $\cos x$ を掛けると :: [[@f]] = \frac{[[@n]]}{[[@D]]}
+step $[[(@D)]]'=[[@d]]$ なので :: [[∫ @f]] = [[@F]] + C
+
+== trig_identity/half_angle_reciprocal
+table p | n | s | G
+| 1/(1+cos(x)) | 1+\cos x=2\cos^{2}\frac{x}{2} | 1/(2*cos(x/2)^2) | tan(x/2)
+| 1/(1-cos(x)) | 1-\cos x=2\sin^{2}\frac{x}{2} | 1/(2*sin(x/2)^2) | -1/tan(x/2)
+key 半角の公式 $@n$ で分母を1つの項にする
+f @p
+F @G
+step $@n$ なので :: [[@f]] = [[@s]]
+step したがって :: [[∫ @f]] = [[∫ @s]] = [[@F]] + C
+
+== trig_identity/square_of_sum
+table p | s | G
+| (sin(x)+cos(x))^2 | 1+sin(2*x) | x-cos(2*x)/2
+| (sin(x)-cos(x))^2 | 1-sin(2*x) | x+cos(2*x)/2
+key 展開して $\sin^{2}x+\cos^{2}x=1$ と2倍角の公式を使う
+f @p
+F @G
+step 展開して整理すると :: [[@f]] = [[@s]]
+step したがって :: [[∫ @f]] = [[∫ @s]] = [[@F]] + C
+
+== trig_identity/cancel_factor
+table p | n | c | s | G
+| sin(x)^2/(1-cos(x)) | $\sin^{2}x=1-\cos^{2}x$ とみて因数分解すると約分できる | \frac{(1-\cos x)(1+\cos x)}{1-\cos x} | 1+cos(x) | x+sin(x)
+| sin(x)^2/(1+cos(x)) | $\sin^{2}x=1-\cos^{2}x$ とみて因数分解すると約分できる | \frac{(1-\cos x)(1+\cos x)}{1+\cos x} | 1-cos(x) | x-sin(x)
+| cos(x)^2/(1-sin(x)) | $\cos^{2}x=1-\sin^{2}x$ とみて因数分解すると約分できる | \frac{(1-\sin x)(1+\sin x)}{1-\sin x} | 1+sin(x) | x-cos(x)
+| cos(x)^2/(1+sin(x)) | $\cos^{2}x=1-\sin^{2}x$ とみて因数分解すると約分できる | \frac{(1-\sin x)(1+\sin x)}{1+\sin x} | 1-sin(x) | x+cos(x)
+| cos(x)^4-sin(x)^4 | 因数分解して $\cos^{2}x+\sin^{2}x=1$ を使う | (\cos^{2}x-\sin^{2}x)(\cos^{2}x+\sin^{2}x) | cos(2*x) | sin(2*x)/2
+key @n
+f @p
+F @G
+step 因数分解して整理すると :: [[@f]] = @c = [[@s]]
+step したがって :: [[∫ @f]] = [[∫ @s]] = [[@F]] + C
+
+== trig_odd_power/tangent_factor_definite
+table a | p | L
+| 2 | -2 | log(3)
+| 2 | -3 | log(3)
+| 2 | -6 | log(3)
+| 2 | -8 | log(3)
+| 3 | -3 | log(2)
+| 3 | -6 | log(2)
+| 3 | -12 | log(2)
+key 分子を因数分解すると $\tan^{2}x+1=\frac{1}{\cos^{2}x}$ が現れるので、$t=\tan x$ とおく
+f (tan(x)^4+(@p+1)*tan(x)^2+@p)/(tan(x)^2-@a^2)
+from 0 to pi/4 = 1-(@p+@a^2)/(2*@a)*@L
+step 分子を因数分解すると :: [[tan(x)^4+(@p+1)*tan(x)^2+@p]] = (\tan^{2}x+1)[[(tan(x)^2+@p)]]
+step $t=\tan x$ とおくと $dt=(\tan^{2}x+1)\,dx$ なので :: [[∫ 0, pi/4, @f]] = [[∫t 0, 1, (t^2+@p)/(t^2-@a^2)]]
+step 割り算をして、部分分数に分けると :: [[(t^2+@p)/(t^2-@a^2)]] = [[1+(@p+@a^2)/(t^2-@a^2)]] = [[1+(@p+@a^2)/(2*@a)*(1/(t-@a)-1/(t+@a))]]
+step 積分すると :: [[∫ 0, pi/4, @f]] = \left[ [[t+(@p+@a^2)/(2*@a)*log(abs((t-@a)/(t+@a)))]]\right]_{0}^{1} = [[1-(@p+@a^2)/(2*@a)*@L]]
+
+== trig_odd_power/tangent_factor
+table p | r | q | w | H
+| tan(x)^3+tan(x) | tan(x)^2+2 | \tan x(\tan^{2}x+1) | t/(t^2+2) | log(t^2+2)/2
+| tan(x)^3-tan(x)^2+tan(x)-1 | tan(x)+1 | (\tan^{2}x+1)(\tan x-1) | 1-2/(t+1) | t-2*log(abs(t+1))
+| tan(x)^3+2*tan(x)^2+tan(x)+2 | tan(x)+1 | (\tan^{2}x+1)(\tan x+2) | 1+1/(t+1) | t+log(abs(t+1))
+| tan(x)^3+tan(x)^2+tan(x)+1 | tan(x)^2 | (\tan^{2}x+1)(\tan x+1) | 1/t+1/t^2 | log(abs(t))-1/t
+key 分子を因数分解すると $\tan^{2}x+1=\frac{1}{\cos^{2}x}$ が現れるので、$t=\tan x$ とおく
+f (@p)/(@r)
+F sub(@H,tan(x))
+step 分子を因数分解すると :: [[@p]] = @q
+step $t=\tan x$ とおくと $dt=(\tan^{2}x+1)\,dx$ なので :: [[∫ @f]] = [[∫t @w]]
+step 積分して $t$ を戻すと :: [[∫t @w]] = [[@H]] + C = [[@F]] + C

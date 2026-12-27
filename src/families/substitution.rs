@@ -9,10 +9,7 @@ pub fn defs() -> Vec<Def> {
         def("visible_composition", "exp_chain", || grid(&[("m", vec![2, 3]), ("a", vec![1, -1, 2])]), || params(&[("m", 2), ("a", 1)]), exp_chain),
         def("visible_composition", "trig_chain", || grid(&[("cos", vec![0, 1]), ("n", vec![2, 3, 4])]), || params(&[("cos", 0), ("n", 3)]), trig_chain),
         def("visible_composition", "log_chain", || grid(&[("n", vec![1, 2, 3]), ("c", vec![1, 2, 3])]), || params(&[("n", 2), ("c", 1)]), log_chain),
-        def("substitution_rewrite", "linear_product", || grid(&[("a", vec![1, 2, 3]), ("b", vec![1, 2, -1]), ("n", vec![3, 4, 5])]), || params(&[("a", 2), ("b", 1), ("n", 5)]), linear_product),
-        def("substitution_rewrite", "linear_root", || grid(&[("b", vec![1, 2, 3, -1]), ("inv", vec![0, 1])]), || params(&[("b", 1), ("inv", 0)]), linear_root),
         def("substitution_rewrite", "exp_rational", || grid(&[("k", vec![1, 2, 3])]), || params(&[("k", 1)]), exp_rational),
-        def("substitution_rewrite", "reciprocal_difference", || grid(&[("a", vec![0, 1]), ("phi", vec![2, 3, 4])]), || params(&[("a", 0), ("phi", 3)]), reciprocal_difference),
     ]
 }
 
@@ -66,38 +63,6 @@ fn log_chain(p: &Params) -> Result<Built, String> {
     Ok(indefinite(f, steps, big.clone(), big, &points(|v| v > 0.0)).statement("次の不定積分を求めよ。ただし $x>0$ とする。"))
 }
 
-fn linear_product(p: &Params) -> Result<Built, String> {
-    let (a, b, n) = (p.i("a"), p.i("b"), p.i("n"));
-    let u = lin(a, b);
-    let f = x() * powi(u.clone(), n);
-    let tt = add(vec![nq(q(1, n + 2)) * powi(t(), n + 2), nq(q(-b, n + 1)) * powi(t(), n + 1)]);
-    let big = nq(q(1, a * a)) * tt.subs('t', &u);
-    let steps = vec![
-        show(format!("$t={}$ とおくと $x={}$、$dx={}$", tex(&u), x_of_t(a, b), if a == 1 { "dt".to_string() } else { format!("\\frac{{dt}}{{{a}}}") }), format!("{} = {}\\int (t {} {})t^{{{n}}}\\,dt", indef_tex(&f, "x"), tex(&nq(q(1, a * a))), if b < 0 { "+" } else { "-" }, b.abs())),
-        show("展開して積分する", format!("= {}\\left({}\\right) + C", coef(&nq(q(1, a * a))), tex(&tt))),
-        show("$t$ を戻すと", format!("{} + C", tex(&big))),
-    ];
-    Ok(indefinite(f, steps, big.clone(), big, &points(ALL)))
-}
-
-fn linear_root(p: &Params) -> Result<Built, String> {
-    let (b, inv) = (p.i("b"), p.i("inv") == 1);
-    let u = lin(1, b);
-    let (f, tt, integrand_t) = if inv {
-        (x() / sqrt(u.clone()), add(vec![rat(2, 3) * powi(t(), 3), num(-2 * b) * t()]), add(vec![num(2) * powi(t(), 2), num(-2 * b)]))
-    } else {
-        (x() * sqrt(u.clone()), add(vec![rat(2, 5) * powi(t(), 5), nq(q(-2 * b, 3)) * powi(t(), 3)]), add(vec![num(2) * powi(t(), 4), num(-2 * b) * powi(t(), 2)]))
-    };
-    let big = tt.subs('t', &sqrt(u.clone()));
-    let steps = vec![
-        show(format!("$t=\\sqrt{{{}}}$ とおくと $x=t^2{}$、$dx=2t\\,dt$", tex(&u), if b > 0 { format!("-{b}") } else { format!("+{}", -b) }), format!("{} = \\int \\left({}\\right) dt", indef_tex(&f, "x"), tex(&integrand_t))),
-        show("$t$ の多項式を積分する", format!("\\int \\left({}\\right) dt = {} + C", tex(&integrand_t), tex(&tt))),
-        show("$t$ を戻すと", format!("{} + C", tex(&big))),
-    ];
-    let lo = -(b as f64);
-    Ok(indefinite(f, steps, big.clone(), big, &points(|v| v > lo + 0.05)).statement(format!("次の不定積分を求めよ。ただし $x>{}$ とする。", -b)))
-}
-
 fn exp_rational(p: &Params) -> Result<Built, String> {
     let k = p.i("k");
     let f = recip(add(vec![exp(x()), num(k)]));
@@ -109,31 +74,5 @@ fn exp_rational(p: &Params) -> Result<Built, String> {
         say(format!("$\\log e^x=x$、$e^x+{k}>0$ で整理する。")),
     ];
     Ok(indefinite(f, steps, raw, fin, &points(ALL)))
-}
-
-fn reciprocal_difference(p: &Params) -> Result<Built, String> {
-    // ∫_1^U (x²+1)/(x⁴+ax²+1) dx, t = x - 1/x, ∫_0^T dt/(t² + c), c = a + 2, T = √c tan φ
-    let (a, phi) = (p.i("a"), p.i("phi"));
-    let c = a + 2;
-    let big_t = expand(&(sqrt(num(c)) * tan(pik(phi))));
-    let disc = expand(&(powi(big_t.clone(), 2) + num(4)));
-    let hi = expand(&(rat(1, 2) * add(vec![big_t.clone(), sqrt(disc)])));
-    let f = add(vec![powi(x(), 2), one()]) / add(vec![powi(x(), 4), num(a) * powi(x(), 2), one()]);
-    let value = pik(phi) / sqrt(num(c));
-    let steps = vec![
-        show("分母・分子を $x^2$ で割る", format!("{} = \\frac{{1+\\frac{{1}}{{x^2}}}}{{\\left(x-\\frac{{1}}{{x}}\\right)^2+{c}}}", tex(&f))),
-        show(format!("$t=x-\\frac{{1}}{{x}}$ とおくと $dt=\\left(1+\\frac{{1}}{{x^2}}\\right)dx$、$t$ は $0$ から ${}$ まで", tex(&big_t)), format!("{} = \\int_0^{{{}}} \\frac{{dt}}{{t^2+{c}}}", integral_tex(&f, &one(), &hi, "x"), tex(&big_t))),
-        show(format!("$t=\\sqrt{{{c}}}\\tan\\theta$ とおくと $\\theta$ は $0$ から ${}$ まで", tex(&pik(phi))), format!("= \\frac{{1}}{{\\sqrt{{{c}}}}}\\int_0^{{{}}} d\\theta = {}", tex(&pik(phi)), tex(&value))),
-    ];
-    Ok(definite(f, one(), hi, value, steps))
-}
-
-fn x_of_t(a: i128, b: i128) -> String {
-    let top = tex(&add(vec![t(), num(-b)]));
-    if a == 1 {
-        top
-    } else {
-        format!("\\frac{{{top}}}{{{a}}}")
-    }
 }
 

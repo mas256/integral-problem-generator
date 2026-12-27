@@ -124,6 +124,11 @@ impl Expr {
             Inv { arg, .. } => arg.has_any_var(),
         }
     }
+    fn has_int(&self) -> bool {
+        let mut found = false;
+        self.walk(&mut |e| found |= matches!(e, Int(..)));
+        found
+    }
     pub fn walk(&self, visit: &mut dyn FnMut(&Expr)) {
         visit(self);
         match self {
@@ -497,6 +502,26 @@ fn log_rational(v: Q) -> Expr {
     add(terms)
 }
 
+/// a or −a, whichever starts with a positive term: |1−x| is written |x−1|.
+fn leading_positive(a: Expr) -> Expr {
+    let Add(xs) = &a else { return a };
+    let degree = |e: &Expr| match split_coeff(e).1 {
+        Var(_) => qi(1),
+        Pow(b, p) if matches!(*b, Var(_)) => p,
+        r if r == one() => Q::zero(),
+        _ => qi(-1),
+    };
+    if xs.iter().any(|e| degree(e) < Q::zero()) {
+        return a;
+    }
+    let mut terms = xs.clone();
+    terms.sort_by_key(|e| std::cmp::Reverse(degree(e)));
+    if split_coeff(&terms[0]).0.is_negative() {
+        return add(terms.into_iter().map(|e| mul(vec![num(-1), e])).collect());
+    }
+    a
+}
+
 pub fn fun(f: Fun, a: Expr) -> Expr {
     match f {
         Fun::Exp => match a {
@@ -541,7 +566,7 @@ pub fn fun(f: Fun, a: Expr) -> Expr {
                     return if value > 0.0 { a } else { mul(vec![num(-1), a]) };
                 }
             }
-            F(Fun::Abs, Box::new(a))
+            F(Fun::Abs, Box::new(leading_positive(a)))
         }
     }
 }
@@ -842,13 +867,147 @@ fn tex_var(c: char) -> String {
     }
 }
 
-/// A function argument that can be written without parentheses: x, 2x, θ.
+/// A function argument that can be written without parentheses: x, 2x, θ, x/2.
 fn simple_arg(u: &Expr) -> bool {
     match u {
         Var(_) | Num(_) | Pi => true,
-        Mul(xs) if xs.len() == 2 => matches!((&xs[0], &xs[1]), (Num(v), Var(_)) if v.is_integer() && v.is_positive()),
+        Mul(xs) if xs.len() == 2 => matches!((&xs[0], &xs[1]), (Num(v), Var(_)) if v.is_positive()),
         _ => false,
     }
+}
+
+/// Whether a formula is higher than one line of text.
+fn tall(s: &str) -> bool {
+    s.contains("\\frac") || s.contains("\\int")
+}
+
+/// Parentheses around a formula; braces when it holds parentheses itself, as
+/// textbooks write them.
+pub fn bracket(s: &str) -> String {
+    let (l, r) = if s.contains("\\{") {
+        ("[", "]")
+    } else if s.contains('(') {
+        ("\\{", "\\}")
+    } else {
+        ("(", ")")
+    };
+    if tall(s) {
+        format!("\\left{l}{s}\\right{r}")
+    } else {
+        format!("{l}{s}{r}")
+    }
+}
+
+fn bars(s: &str) -> String {
+    if tall(s) || s.starts_with('-') {
+        format!("\\left|{s}\\right|")
+    } else {
+        format!("|{s}|")
+    }
+}
+
+/// Hand-written TeX brought to the same style: \left and \right are dropped
+/// around content that is not tall, a pair holding parentheses becomes braces,
+/// and sin, cos, tan, log of one simple argument lose their parentheses.
+pub fn plain_brackets(s: &str) -> String {
+    // (text before the pair, its opening delimiter)
+    let mut open: Vec<(String, &str)> = Vec::new();
+    let mut out = String::new();
+    let mut rest = s;
+    const DELIMITERS: [&str; 7] = ["\\{", "\\}", "(", ")", "[", "]", "|"];
+    let delimiter = |t: &str| DELIMITERS.iter().copied().chain(["."]).find(|d| t.starts_with(d));
+    while let Some(c) = rest.chars().next() {
+        if let Some((after, d)) = rest.strip_prefix("\\left").and_then(|a| delimiter(a).map(|d| (a, d))) {
+            open.push((std::mem::take(&mut out), d));
+            rest = &after[d.len()..];
+        } else if let Some((after, d)) = rest.strip_prefix("\\right").and_then(|a| delimiter(a).map(|d| (a, d))) {
+            rest = &after[d.len()..];
+            let Some((before, l)) = open.pop() else {
+                out += "\\right";
+                out += d;
+                continue;
+            };
+            let inside = std::mem::replace(&mut out, before);
+            out += &pair(&out, l, &inside, d, rest);
+        } else {
+            out.push(c);
+            rest = &rest[c.len_utf8()..];
+        }
+    }
+    while let Some((before, l)) = open.pop() {
+        out = format!("{before}\\left{l}{out}");
+    }
+    out
+}
+
+/// One pair of `plain_brackets`, between the text `before` and `after` it.
+fn pair(before: &str, l: &str, inside: &str, r: &str, after: &str) -> String {
+    let high = tall(inside) || inside.contains("\\sum") || inside.contains("\\begin") || inside.contains("\\dfrac");
+    let matched = matches!((l, r), ("(", ")") | ("\\{", "\\}") | ("|", "|"));
+    if !matched {
+        return format!("\\left{l}{inside}\\right{r}");
+    }
+    let head = before.trim_end();
+    let function = ["\\sin", "\\cos", "\\tan", "\\log"].iter().any(|f| {
+        let head = match head.strip_suffix('}').and_then(|h| h.rsplit_once("^{")) {
+            Some((h, _)) => h,
+            None => head,
+        };
+        head.ends_with(f)
+    });
+    if l == "(" && function {
+        let next = after.trim_start();
+        let closed = next.is_empty()
+            || ["+", "-", "=", ",", ")", "}", "&", "$", "\\quad", "\\,", "\\right", "\\}"].iter().any(|p| next.starts_with(p));
+        let arg = inside.trim();
+        let core = arg.strip_prefix('{').and_then(|a| a.strip_suffix('}')).unwrap_or(arg);
+        let letter = core.trim_start_matches(|c: char| c.is_ascii_digit());
+        let simple = !core.is_empty() && matches!(letter, "" | "x" | "t" | "u" | "v" | "y" | "\\theta" | "\\pi");
+        if closed && (simple || lone_fraction(arg) && arg.matches("\\frac").count() == 1) {
+            return format!("{}{arg}", if before.ends_with(' ') { "" } else { " " });
+        }
+    }
+    // f(g(x)) keeps its parentheses
+    let applied = head.chars().last().is_some_and(|c| c.is_ascii_alphabetic() || c == '\'') && !function;
+    let (l, r) = if l == "(" && inside.contains('(') && !inside.contains("\\{") && !applied { ("\\{", "\\}") } else { (l, r) };
+    if high || l == "|" && inside.trim_start().starts_with('-') {
+        format!("\\left{l}{inside}\\right{r}")
+    } else {
+        format!("{l}{inside}{r}")
+    }
+}
+
+/// One square root and nothing else: cos √x.
+fn lone_root(s: &str) -> bool {
+    let Some(rest) = s.strip_prefix("\\sqrt{") else { return false };
+    let mut depth = 1;
+    for (i, c) in rest.char_indices() {
+        depth += (c == '{') as i32 - (c == '}') as i32;
+        if depth == 0 {
+            return i + 1 == rest.len();
+        }
+    }
+    false
+}
+
+/// One fraction and nothing else.
+fn lone_fraction(s: &str) -> bool {
+    let Some(rest) = s.strip_prefix("\\frac") else { return false };
+    let (mut depth, mut groups) = (0, 0);
+    for (i, c) in rest.char_indices() {
+        match c {
+            '{' => depth += 1,
+            '}' => {
+                depth -= 1;
+                groups += (depth == 0) as i32;
+            }
+            _ => {}
+        }
+        if groups == 2 {
+            return i + 1 == rest.len();
+        }
+    }
+    false
 }
 
 fn tex_fun_name(f: Fun) -> &'static str {
@@ -862,10 +1021,11 @@ fn tex_fun_name(f: Fun) -> &'static str {
 }
 
 fn tex_fun_arg(u: &Expr) -> String {
-    if simple_arg(u) {
-        format!(" {}", tex(u))
+    let s = tex_in(u);
+    if simple_arg(u) || lone_fraction(&s) || lone_root(&s) {
+        format!(" {s}")
     } else {
-        format!("\\left({}\\right)", tex(u))
+        bracket(&s)
     }
 }
 
@@ -880,7 +1040,7 @@ fn needs_paren_as_base(b: &Expr) -> bool {
 
 fn tex_factor(f: &Expr) -> String {
     match f {
-        Add(_) => format!("\\left({}\\right)", tex(f)),
+        Add(_) => bracket(&tex_in(f)),
         _ => tex(f),
     }
 }
@@ -889,32 +1049,80 @@ fn tex_pow(b: &Expr, p: &Q) -> String {
     if p.is_negative() {
         return format!("\\frac{{1}}{{{}}}", tex_pow(b, &-p));
     }
-    if *p == q(1, 2) {
-        return format!("\\sqrt{{{}}}", tex(b));
-    }
-    if *p == q(1, 3) {
-        return format!("\\sqrt[3]{{{}}}", tex(b));
-    }
     if p.is_one() {
         return tex(b);
     }
+    let base = if needs_paren_as_base(b) { bracket(&tex_in(b)) } else { tex(b) };
     if p.is_integer() {
         let n = p.to_integer();
         return match b {
             F(f @ (Fun::Sin | Fun::Cos | Fun::Tan), u) => {
                 format!("{}^{{{}}}{}", tex_fun_name(*f), n, tex_fun_arg(u))
             }
-            _ if needs_paren_as_base(b) => format!("\\left({}\\right)^{{{}}}", tex(b), n),
-            _ => format!("{}^{{{}}}", tex(b), n),
+            _ => format!("{base}^{{{n}}}"),
         };
     }
-    if *p.denom() == 2 {
-        let m = p.floor().to_integer();
-        let lead = if m == 1 { tex_factor(b) } else { tex_pow(b, &qi(m)) };
-        return format!("{} \\sqrt{{{}}}", lead, tex(b));
+    // above 1 and of a long base, textbooks keep the exponent: (1 + 1/x^3)^{4/3}
+    if *p > Q::one() {
+        let s = tex(b);
+        if tall(&s) || s.contains("\\sqrt") || s.contains("\\log") || matches!(b, Add(xs) if xs.len() >= 3) {
+            return format!("{base}^{{{}}}", tex_q(p));
+        }
     }
-    let base = if needs_paren_as_base(b) { format!("\\left({}\\right)", tex(b)) } else { tex(b) };
-    format!("{}^{{{}}}", base, tex_q(p))
+    // x^{m + r/n} = x^m times the n-th root of x^r
+    let (n, m) = (*p.denom(), p.floor().to_integer());
+    let r = p.numer() - m * n;
+    let inside = if r == 1 { tex_in(b) } else { tex_pow(b, &qi(r)) };
+    let root = if n == 2 { format!("\\sqrt{{{inside}}}") } else { format!("\\sqrt[{n}]{{{inside}}}") };
+    match m {
+        0 => root,
+        1 => format!("{} {root}", tex_factor(b)),
+        _ => format!("{} {root}", tex_pow(b, &qi(m))),
+    }
+}
+
+/// The place of a factor in a product: roots, π, other constants, powers of
+/// the variable, x^x, polynomials in brackets, exponentials, the rest and at
+/// the end a constant logarithm.
+fn factor_rank(f: &Expr) -> u8 {
+    match f {
+        _ if !f.has_any_var() => match f {
+            Pow(b, _) if matches!(**b, Num(_)) => 0,
+            Pi => 1,
+            Pow(b, _) if matches!(**b, Pi) => 1,
+            Add(_) => 3,
+            // "x log 2": log 2 x would read as log 2x
+            F(Fun::Log, _) => 9,
+            _ => 2,
+        },
+        Var(_) => 4,
+        Pow(b, p) if matches!(**b, Var(_)) && p.is_positive() => 4,
+        // x^x (log x + 1)
+        F(Fun::Exp, u) if tex_general_power(u).is_some() => 5,
+        // (x^2 + 1) e^x, but e^x (log x + 1/x^2) and e^x tan x
+        _ if matches!(base_exp(f).0, Add(_)) && degree(f).is_some() => 6,
+        F(Fun::Exp, _) | Apow(..) => 7,
+        _ => 8,
+    }
+}
+
+/// A rational, a square root of one, or a product of these.
+fn surd(e: &Expr) -> bool {
+    match e {
+        Num(_) => true,
+        Pow(b, p) => matches!(**b, Num(_)) && !p.is_integer(),
+        Mul(xs) => xs.iter().all(surd),
+        _ => false,
+    }
+}
+
+/// Whether `top` is u - c and `below` is c + u for a positive number c: the
+/// denominator is then written u + c beside it.
+fn conjugate(top: &Expr, below: &[Expr]) -> bool {
+    let Add(terms) = top else { return false };
+    terms.len() == 2
+        && below.iter().any(|c| matches!(c, Num(c) if c.is_positive() && terms.contains(&Num(-c))))
+        && below.iter().any(|u| u.has_any_var() && terms.contains(u))
 }
 
 fn tex_mul(xs: &[Expr]) -> String {
@@ -924,78 +1132,359 @@ fn tex_mul(xs: &[Expr]) -> String {
         sign = "-";
         c = -c;
     }
-    let factors: Vec<Expr> = match rest {
+    let mut factors: Vec<Expr> = match rest {
         Mul(ys) => ys,
         one_factor if one_factor == one() => vec![],
         other => vec![other],
     };
-    let mut top = Vec::new();
-    let mut bottom = Vec::new();
-    // powers of a variable first: 2x\cos x^2, not 2\cos x^2 x
-    let mut factors = factors;
-    factors.sort_by_key(|f| match f {
-        Var(_) => 0,
-        Pow(b, p) if matches!(**b, Var(_)) && p.is_positive() => 0,
-        _ => 1,
-    });
-    for f in &factors {
-        match f {
-            Pow(b, p) if p.is_negative() => bottom.push(if -*p == Q::one() { tex_factor(b) } else { tex_pow(b, &-p) }),
-            F(Fun::Exp, u) if matches!(**u, Num(c) if c.is_negative()) => {
-                let Num(c) = **u else { unreachable!() };
-                bottom.push(if -c == Q::one() { "e".to_string() } else { format!("e^{{{}}}", tex_q(&-c)) });
+    // a sum of negative terms gives its sign to the whole product: -x/(x + 1)
+    for f in factors.iter_mut() {
+        let (base, p) = base_exp(f);
+        if p.is_integer() && all_negative(&base) {
+            let turned = negated(&base);
+            *f = if p.is_one() { turned } else { Pow(Box::new(turned), p) };
+            if p.to_integer() % 2 != 0 {
+                sign = if sign.is_empty() { "-" } else { "" };
             }
-            Num(_) => {}
-            other => top.push(tex_factor(other)),
         }
     }
-    let cn = *c.numer();
-    let cd = *c.denom();
-    if bottom.is_empty() && cd == 1 {
-        let mut s = String::from(sign);
-        if cn != 1 || top.is_empty() {
-            s += &cn.to_string();
+    // -(2 cos x - 3 sin x) is written (3 sin x - 2 cos x)
+    if sign == "-" {
+        if let Some(f) = factors.iter_mut().find(|f| matches!(f, Add(t) if t.len() == 2 && negative(&t[0]) != negative(&t[1]))) {
+            *f = negated(f);
+            sign = "";
         }
-        s += &top.join(" ");
-        return s;
+    }
+    // (x^2/2 + 1/2) e^x is written (x^2 + 1) e^x / 2
+    for f in factors.iter_mut() {
+        let (base, p) = base_exp(f);
+        let Add(terms) = &base else { continue };
+        // only numbers are gathered: x - 1/(2x) stays as it is
+        let divided = |t: &Expr| match split_coeff(t).1 {
+            Mul(fs) => fs.iter().any(|f| matches!(f, Pow(_, p) if p.is_negative())),
+            one => matches!(one, Pow(_, p) if p.is_negative()),
+        };
+        if p != Q::one() && p != -Q::one() || base.has_int() || terms.iter().any(divided) {
+            continue;
+        }
+        let common = terms.iter().fold(1, |l, t| {
+            let d = *split_coeff(t).0.denom();
+            l / gcd_i(l, d) * d
+        });
+        if common > 1 {
+            let whole = Add(terms.iter().map(|t| mul(vec![num(common), t.clone()])).collect());
+            *f = if p.is_one() {
+                c /= qi(common);
+                whole
+            } else {
+                c *= qi(common);
+                Pow(Box::new(whole), p)
+            };
+        }
+    }
+    // -1/(sin x - cos x) is written 1/(cos x - sin x)
+    if sign == "-" {
+        let difference = |f: &&mut Expr| {
+            matches!(&**f, Pow(b, p) if p.is_negative() && matches!(&**b, Add(t) if t.len() == 2
+                && negative(&t[0]) != negative(&t[1]) && t.iter().all(|t| degree(t).is_none())))
+        };
+        if let Some(f) = factors.iter_mut().find(difference) {
+            let (base, p) = base_exp(f);
+            *f = Pow(Box::new(negated(&base)), p);
+            sign = "";
+        }
+    }
+    factors.sort_by_key(factor_rank);
+    let below = |f: &Expr| matches!(f, Pow(_, p) if p.is_negative()) || matches!(f, F(Fun::Exp, u) if matches!(**u, Num(c) if c.is_negative()));
+    let (bottom, top): (Vec<Expr>, Vec<Expr>) = factors.into_iter().filter(|f| f.is_num().is_none()).partition(below);
+    let (cn, cd) = (*c.numer(), *c.denom());
+    // "2 x (x + 1)": the coefficient 1 is written only when nothing follows
+    let product = |c: i128, fs: &[Expr]| -> String {
+        if c == 1 && fs.len() == 1 {
+            return tex_in(&fs[0]);
+        }
+        let body = fs.iter().map(tex_factor).collect::<Vec<_>>().join(" ");
+        if c != 1 || fs.is_empty() {
+            format!("{c}{body}")
+        } else {
+            body
+        }
+    };
+    // (1 + √5)/2: a rational times a sum of surds is one fraction
+    if let ([Add(terms)], true, true) = (&top[..], bottom.is_empty(), cd != 1) {
+        if terms.iter().all(surd) {
+            let sum = tex_in(&top[0]);
+            let numerator = if cn == 1 { sum } else { format!("{cn}{}", bracket(&sum)) };
+            return format!("{sign}\\frac{{{numerator}}}{{{cd}}}");
+        }
+    }
+    if bottom.is_empty() && cd == 1 {
+        let body = if cn == 1 && top.len() == 1 { tex_factor(&top[0]) } else { product(cn, &top) };
+        return format!("{sign}{body}");
     }
     if bottom.is_empty() {
-        // \frac{c x^2}{d} for one plain factor, else \frac{c}{d}(...)
-        // (a fraction inside a log would become tiny on top of another fraction)
-        let tall = factors.iter().any(|f| matches!(f, F(Fun::Log, _)) && tex(f).contains("\\frac"));
-        let plain = !tall && ((top.len() == 1 && !matches!(factors[0], Add(_))) || (!factors.iter().any(|f| matches!(f, Add(_))) && !factors.iter().any(|f| f.has_any_var())));
-        if plain {
-            let numer = if cn == 1 { top.join(" ") } else { format!("{} {}", cn, top.join(" ")) };
-            return format!("{}\\frac{{{}}}{{{}}}", sign, numer, cd);
+        // what belongs on the fraction: a root, π or a power of e; or a single power of the variable
+        let on = match top.first() {
+            Some(f) if factor_rank(f) <= 1 || matches!(f, F(Fun::Exp, _)) && !f.has_any_var() => 1,
+            Some(Var(_)) if top.len() == 1 => 1,
+            Some(Pow(b, p)) if top.len() == 1 && matches!(**b, Var(_)) && p.is_integer() => 1,
+            _ => 0,
+        };
+        let tail = top[on..].iter().map(tex_factor).collect::<Vec<_>>().join(" ");
+        return format!("{sign}\\frac{{{}}}{{{cd}}}{}{tail}", product(cn, &top[..on]), if tail.is_empty() { "" } else { " " });
+    }
+    let bottom: Vec<Expr> = bottom
+        .into_iter()
+        .map(|f| match f {
+            Pow(b, p) => if -p == Q::one() { *b } else { Pow(b, -p) },
+            F(Fun::Exp, u) => fun(Fun::Exp, -*u),
+            other => other,
+        })
+        .collect();
+    // a fraction inside a function stays off the numerator, where it would be
+    // tiny, unless the denominator has one too: cos(x + π/6)/sin(x + π/6)
+    let deep = bottom.iter().any(|f| matches!(f, F(..)) && tex(f).contains("\\frac"));
+    let high = |f: &Expr| !deep && matches!(f, F(..)) && tex(f).contains("\\frac");
+    let (after, on): (Vec<Expr>, Vec<Expr>) = top.into_iter().partition(high);
+    let tail = after.iter().map(|f| format!(" {}", tex_factor(f))).collect::<String>();
+    let denominator = match (&on[..], &bottom[..]) {
+        ([top], [Add(below)]) if cd == 1 && below.len() == 2 && conjugate(top, below) => {
+            let at = below.iter().position(|t| t.has_any_var()).unwrap_or(0);
+            format!("{} + {}", tex(&below[at]), tex(&below[1 - at]))
         }
-        return format!("{}\\frac{{{}}}{{{}}} {}", sign, cn, cd, top.join(" "));
+        _ => product(cd, &bottom),
+    };
+    format!("{sign}\\frac{{{}}}{{{denominator}}}{tail}", product(cn, &on))
+}
+
+/// u for e^{u} = b^{v} when u = v log b: x^x, x^{log x}, (1+1/x)^x.
+fn tex_general_power(u: &Expr) -> Option<String> {
+    let (b, v) = match u {
+        Pow(l, p) if *p == qi(2) => match &**l {
+            F(Fun::Log, b) => ((**b).clone(), (**l).clone()),
+            _ => return None,
+        },
+        Mul(fs) => {
+            let i = fs.iter().position(|f| matches!(f, F(Fun::Log, _)))?;
+            let F(Fun::Log, b) = &fs[i] else { unreachable!() };
+            let mut rest = fs.clone();
+            rest.remove(i);
+            ((**b).clone(), mul(rest))
+        }
+        _ => return None,
+    };
+    if !v.has_any_var() || matches!(b, F(Fun::Abs, _)) {
+        return None;
     }
-    let mut numer = String::new();
-    if cn != 1 || top.is_empty() {
-        numer += &cn.to_string();
+    let base = if needs_paren_as_base(&b) { bracket(&tex_in(&b)) } else { tex(&b) };
+    Some(format!("{base}^{{{}}}", tex(&v)))
+}
+
+/// Whether the term is written with a minus sign: that of its coefficient and
+/// of the sums in it whose terms are all negative.
+fn negative(term: &Expr) -> bool {
+    let (c, rest) = split_coeff(term);
+    let factors = match &rest {
+        Mul(fs) => fs.as_slice(),
+        one => std::slice::from_ref(one),
+    };
+    factors.iter().fold(c.is_negative(), |sign, f| {
+        let (base, p) = base_exp(f);
+        sign ^ (p.is_integer() && p.to_integer() % 2 != 0 && all_negative(&base))
+    })
+}
+
+fn all_negative(e: &Expr) -> bool {
+    matches!(e, Add(terms) if terms.iter().all(negative))
+}
+
+fn negated(e: &Expr) -> Expr {
+    match e {
+        Add(terms) => Add(terms.iter().map(|t| mul(vec![num(-1), t.clone()])).collect()),
+        other => mul(vec![num(-1), other.clone()]),
     }
-    let is_bottom = |f: &Expr| matches!(f, Pow(_, p) if p.is_negative()) || matches!(f, F(Fun::Exp, u) if matches!(**u, Num(c) if c.is_negative()));
-    if cn == 1 && factors.iter().filter(|f| !is_bottom(f)).count() == 1 {
-        // a single sum on top needs no parentheses inside \frac
-        let only = factors.iter().find(|f| !is_bottom(f)).unwrap();
-        numer += &tex(only);
-    } else {
-        numer += &top.join(" ");
+}
+
+/// The degree of a polynomial in the letters; None for anything else.
+fn degree(e: &Expr) -> Option<i128> {
+    match e {
+        Num(_) | Pi => Some(0),
+        Var(_) => Some(1),
+        _ if !e.has_any_var() => Some(0),
+        Add(xs) => xs.iter().try_fold(0, |d, x| Some(d.max(degree(x)?))),
+        Mul(xs) => xs.iter().try_fold(0, |d, x| Some(d + degree(x)?)),
+        Pow(b, p) if p.is_integer() && p.is_positive() => Some(degree(b)? * p.to_integer()),
+        _ => None,
     }
-    let mut denom = Vec::new();
-    if cd != 1 {
-        denom.push(cd.to_string());
+}
+
+fn exponential(e: &Expr) -> bool {
+    match e {
+        F(Fun::Exp, u) | Apow(_, u) => u.has_any_var(),
+        Mul(xs) => xs.iter().any(exponential),
+        Pow(b, _) => exponential(b),
+        _ => false,
     }
-    let lone_sum = factors.iter().filter(|f| is_bottom(f)).collect::<Vec<_>>();
-    if cd == 1 && lone_sum.len() == 1 {
-        if let Pow(b, p) = lone_sum[0] {
-            if -*p == Q::one() {
-                bottom = vec![tex(b)];
+}
+
+/// Some(true) for c cos^n u, Some(false) for c sin^n u.
+fn pure_trig(term: &Expr) -> Option<bool> {
+    let rest = split_coeff(term).1;
+    match base_exp(&rest).0 {
+        F(Fun::Sin, _) => Some(false),
+        F(Fun::Cos, _) => Some(true),
+        _ => None,
+    }
+}
+
+/// Puts the terms picked by `pick` in the order of `key`, in the places they hold.
+fn sort_places<K: Ord>(v: &mut [Expr], pick: impl Fn(&Expr) -> bool, key: impl Fn(&Expr) -> K) {
+    let places: Vec<usize> = (0..v.len()).filter(|i| pick(&v[*i])).collect();
+    let mut picked: Vec<Expr> = places.iter().map(|i| v[*i].clone()).collect();
+    picked.sort_by_key(|t| key(t));
+    for (i, t) in places.into_iter().zip(picked) {
+        v[i] = t;
+    }
+}
+
+/// -cos x + 2/3 cos^3 x - 1/5 cos^5 x: three or more powers of one function,
+/// with the exponents rising or falling.
+fn series_of_powers(v: &[Expr]) -> bool {
+    let powers: Option<Vec<(Expr, Q)>> = v
+        .iter()
+        .map(|t| {
+            let (base, p) = base_exp(&split_coeff(t).1);
+            matches!(base, F(..)).then_some((base, p))
+        })
+        .collect();
+    let Some(powers) = powers else { return false };
+    powers.len() >= 3
+        && powers.iter().all(|(b, _)| *b == powers[0].0)
+        && (powers.windows(2).all(|w| w[0].1 < w[1].1) || powers.windows(2).all(|w| w[0].1 > w[1].1))
+}
+
+/// -x^2 cos 2x/2 + x sin 2x/2 + cos 2x/4: polynomial times sine or cosine, the
+/// higher power first.
+fn falling_times_trig(v: &[Expr]) -> bool {
+    let power = |t: &Expr| {
+        let rest = split_coeff(t).1;
+        let factors = match rest {
+            Mul(fs) => fs,
+            one => vec![one],
+        };
+        let (mut k, mut trig) = (0, 0);
+        for f in &factors {
+            match f {
+                F(Fun::Sin | Fun::Cos, _) => trig += 1,
+                Var(_) => k += 1,
+                Pow(b, p) if matches!(**b, Var(_)) && p.is_integer() && p.is_positive() => k += p.to_integer(),
+                _ => return None,
             }
         }
+        (trig == 1).then_some(k)
+    };
+    let Some(powers) = v.iter().map(power).collect::<Option<Vec<i128>>>() else { return false };
+    powers.windows(2).all(|w| w[0] >= w[1]) && powers.first() > powers.last()
+}
+
+/// tan^4 x - tan^2 x - 2, tan^2 x + 2: a constant and powers of one function,
+/// falling, when the highest power is at least 2 and is added. 1 + tan^2 x
+/// stays.
+fn falling_powers(v: &[Expr]) -> Option<Vec<Expr>> {
+    let (constant, mut powers): (Vec<&Expr>, Vec<(Expr, Q, &Expr)>) = (
+        v.iter().filter(|t| t.is_num().is_some()).collect(),
+        v.iter()
+            .filter(|t| t.is_num().is_none())
+            .map(|t| {
+                let (base, p) = base_exp(&split_coeff(t).1);
+                (base, p, t)
+            })
+            .collect(),
+    );
+    let [constant] = constant[..] else { return None };
+    powers.sort_by_key(|(_, p, _)| std::cmp::Reverse(*p));
+    let (base, top, first) = powers.first()?;
+    let one_function = matches!(base, F(..)) && powers.iter().all(|(b, p, _)| b == base && p.is_integer() && p.is_positive());
+    if !one_function || *top < qi(2) || negative(first) || (powers.len() == 1 && *constant == one()) {
+        return None;
     }
-    denom.extend(bottom);
-    format!("{}\\frac{{{}}}{{{}}}", sign, numer, denom.join(" "))
+    Some(powers.into_iter().map(|(_, _, t)| t.clone()).chain([constant.clone()]).collect())
+}
+
+/// The order in which the terms of a sum are written. The builder's order is
+/// kept except: polynomial terms go by falling degree; a positive constant
+/// leads 1 + cos x and 1 + log x; sin stands before cos; a sum does not begin
+/// with a minus sign when a positive term can lead. `enclosed` tells that the
+/// sum stands under a root, in brackets or on a fraction.
+fn written_order(xs: &[Expr], enclosed: bool) -> Vec<Expr> {
+    let mut v = xs.to_vec();
+    if v.iter().any(Expr::has_int) {
+        return v;
+    }
+    if let Some(falling) = falling_powers(&v) {
+        return falling;
+    }
+    if v.iter().any(|t| t.has_any_var()) {
+        if v.iter().any(|t| exponential(t) || degree(t).is_some_and(|d| d > 0)) {
+            // a subtracted sum stays where it was written: x - (x^2 + x)
+            let movable = |t: &Expr| degree(t).is_some() && !(negative(t) && matches!(base_exp(&split_coeff(t).1).0, Add(_)));
+            sort_places(&mut v, movable, |t| std::cmp::Reverse(degree(t)));
+        } else {
+            v.sort_by_key(|t| t.has_any_var() || negative(t));
+        }
+    }
+    if v.iter().all(|t| pure_trig(t).is_none() || !negative(t)) {
+        sort_places(&mut v, |t| pure_trig(t).is_some(), pure_trig);
+    }
+    if !enclosed && negative(&v[0]) && (series_of_powers(&v) || falling_times_trig(&v)) {
+        return v;
+    }
+    if negative(&v[0]) {
+        // -x^2 + 2x + 3 is written from the constant, 3 + 2x - x^2; -x^2 + 3x
+        // standing alone keeps falling degrees, but is 3x - x^2 under a root
+        // or in brackets
+        let polynomial = v.iter().all(|t| degree(t).is_some());
+        if polynomial && v.last().is_some_and(|t| !t.has_any_var() && !negative(t)) {
+            v.reverse();
+        } else if let Some(i) = v.iter().position(|t| !negative(t)).filter(|_| enclosed || !polynomial) {
+            let first = v.remove(i);
+            v.insert(0, first);
+        }
+    }
+    v
+}
+
+fn tex_sum(xs: &[Expr], enclosed: bool) -> String {
+    let mut s = String::new();
+    for (i, term) in written_order(xs, enclosed).iter().enumerate() {
+        let (c, rest) = split_coeff(term);
+        let negative = negative(term);
+        let body = if rest == one() {
+            tex_q(&c.abs())
+        } else if c.is_negative() && c.abs().is_one() && matches!(rest, Add(_)) {
+            bracket(&tex_in(&if all_negative(&rest) { negated(&rest) } else { rest }))
+        } else {
+            let body = tex(&mul(vec![Num(c.abs()), rest]));
+            body.strip_prefix('-').map(str::to_string).unwrap_or(body)
+        };
+        if i == 0 {
+            if negative {
+                s += "-";
+            }
+        } else {
+            s += if negative { " - " } else { " + " };
+        }
+        s += &body;
+    }
+    s
+}
+
+/// `tex` of a formula that something encloses.
+pub fn tex_in(e: &Expr) -> String {
+    match e {
+        Add(xs) => tex_sum(xs, true),
+        _ => tex(e),
+    }
 }
 
 pub fn tex(e: &Expr) -> String {
@@ -1003,23 +1492,7 @@ pub fn tex(e: &Expr) -> String {
         Num(v) => tex_q(v),
         Var(c) => tex_var(*c),
         Pi => "\\pi".into(),
-        Add(xs) => {
-            let mut s = String::new();
-            for (i, term) in xs.iter().enumerate() {
-                let (c, rest) = split_coeff(term);
-                let negative = c.is_negative();
-                let body = if rest == one() { tex_q(&c.abs()) } else { tex(&mul(vec![Num(c.abs()), rest])) };
-                if i == 0 {
-                    if negative {
-                        s += "-";
-                    }
-                } else {
-                    s += if negative { " - " } else { " + " };
-                }
-                s += &body;
-            }
-            s
-        }
+        Add(xs) => tex_sum(xs, false),
         Mul(xs) => tex_mul(xs),
         Pow(b, p) => tex_pow(b, p),
         Apow(a, u) => format!("{}^{{{}}}", tex_q(a), tex(u)),
@@ -1027,24 +1500,25 @@ pub fn tex(e: &Expr) -> String {
             if **u == one() {
                 "e".into()
             } else {
-                format!("e^{{{}}}", tex(u))
+                tex_general_power(u).unwrap_or_else(|| format!("e^{{{}}}", tex(u)))
             }
         }
-        F(Fun::Abs, u) => format!("\\left|{}\\right|", tex(u)),
+        F(Fun::Abs, u) => bars(&tex(u)),
         F(Fun::Log, u) => match &**u {
-            F(Fun::Abs, w) => format!("\\log\\left|{}\\right|", tex(w)),
+            F(Fun::Abs, w) => format!("\\log{}", bars(&tex(w))),
             other => format!("\\log{}", tex_fun_arg(other)),
         },
         F(f, u) => format!("{}{}", tex_fun_name(*f), tex_fun_arg(u)),
         Int(f, v, lo, hi) => format!("\\int_{{{}}}^{{{}}} {} \\, d{}", tex(lo), tex(hi), tex_integrand(f), tex_var(*v)),
-        Inv { arg, .. } => format!("f^{{-1}}\\left({}\\right)", tex(arg)),
+        Inv { arg, .. } => format!("f^{{-1}}{}", bracket(&tex(arg))),
     }
 }
 
 /// An integrand with parentheses when it is a sum.
 pub fn tex_integrand(f: &Expr) -> String {
     match f {
-        Add(_) => format!("\\left({}\\right)", tex(f)),
+        _ if all_negative(f) => format!("-{}", tex_integrand(&negated(f))),
+        Add(_) => bracket(&tex_in(f)),
         _ => tex(f),
     }
 }
@@ -1094,6 +1568,132 @@ pub fn cmp_f64(a: f64, b: f64) -> Ordering {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn writes_as_textbooks_do() {
+        let l = |u: Expr| ln(u);
+        let x2 = || powi(x(), 2);
+        let s = add(vec![x2(), num(1)]);
+        for (e, want) in [
+            (rat(1, 2) * l(s.clone()), "\\frac{1}{2} \\log(x^{2} + 1)"),
+            (rat(1, 2) * x2(), "\\frac{x^{2}}{2}"),
+            (rat(3, 4) * x(), "\\frac{3x}{4}"),
+            (rat(2, 3) * pow(x(), q(3, 2)), "\\frac{2}{3} x \\sqrt{x}"),
+            (rat(1, 4) * pi(), "\\frac{\\pi}{4}"),
+            (rat(1, 9) * sqrt(num(3)) * pi(), "\\frac{\\sqrt{3}}{9} \\pi"),
+            (rat(1, 2) * pi() * l(num(2)), "\\frac{\\pi}{2} \\log 2"),
+            (rat(1, 2) * sin(num(2) * x()), "\\frac{1}{2} \\sin 2x"),
+            (tan(rat(1, 2) * x()), "\\tan \\frac{x}{2}"),
+            (ln_abs(num(1) - x()), "\\log|x - 1|"),
+            (ln_abs((x() + num(1)) / (x() + num(2))), "\\log\\left|\\frac{x + 1}{x + 2}\\right|"),
+            (l(s.clone() / x2()), "\\log \\frac{x^{2} + 1}{x^{2}}"),
+            (rat(1, 2) * add(vec![x() * sqrt(s.clone()), l(x() + sqrt(s.clone()))]), "\\frac{1}{2} \\{x \\sqrt{x^{2} + 1} + \\log(x + \\sqrt{x^{2} + 1})\\}"),
+            (pow(s.clone(), q(2, 3)), "\\sqrt[3]{(x^{2} + 1)^{2}}"),
+            (pow(s.clone(), q(4, 3)), "(x^{2} + 1) \\sqrt[3]{x^{2} + 1}"),
+            (x() * l(x()) / (x() + num(1)), "\\frac{x \\log x}{x + 1}"),
+            (num(2) * (x() + num(1)) / x(), "\\frac{2(x + 1)}{x}"),
+            (-(x() / s.clone()), "-\\frac{x}{x^{2} + 1}"),
+            (exp(powi(l(x()), 2)), "x^{\\log x}"),
+            (exp(l(x()) / x()), "x^{\\frac{1}{x}}"),
+            (exp(x() * l(num(1) + recip(x()))), "\\left(1 + \\frac{1}{x}\\right)^{x}"),
+            (powi(l(x()), 2), "(\\log x)^{2}"),
+            // the order of terms
+            (cos(x()) + num(1), "1 + \\cos x"),
+            (num(1) - sin(x()), "1 - \\sin x"),
+            (sqrt(s.clone()) + num(1), "1 + \\sqrt{x^{2} + 1}"),
+            (l(x()) + num(1), "1 + \\log x"),
+            (num(1) - tan(x()), "1 - \\tan x"),
+            (num(1) + x2(), "x^{2} + 1"),
+            (num(1) + x(), "x + 1"),
+            (exp(x()) + num(1), "e^{x} + 1"),
+            (-sin(x()) + cos(x()), "\\cos x - \\sin x"),
+            (cos(x()) + sin(x()), "\\sin x + \\cos x"),
+            (-x2() + num(4), "4 - x^{2}"),
+            (-x2() + num(2) * x() + num(3), "3 + 2x - x^{2}"),
+            (-x2() + num(3) * x(), "-x^{2} + 3x"),
+            (sqrt(-x2() + num(3) * x()), "\\sqrt{3x - x^{2}}"),
+            (x() + x2() + num(1), "x^{2} + x + 1"),
+            (num(-1) + sqrt(num(2)), "\\sqrt{2} - 1"),
+            (rat(1, 2) * x2() * l(x()) - rat(1, 4) * x2(), "\\frac{1}{2} x^{2} \\log x - \\frac{x^{2}}{4}"),
+            // powers with a fraction in the exponent
+            (pow(num(1) + recip(powi(x(), 3)), q(4, 3)), "\\left(1 + \\frac{1}{x^{3}}\\right)^{\\frac{4}{3}}"),
+            (
+                pow(num(2) * powi(x(), 6) + num(3) * powi(x(), 4) + num(6) * x2(), q(3, 2)),
+                "(2x^{6} + 3x^{4} + 6x^{2})^{\\frac{3}{2}}",
+            ),
+            (pow(x() + num(1), q(3, 2)), "(x + 1) \\sqrt{x + 1}"),
+            (l(num(2)) * x(), "x \\log 2"),
+            (x() - (x2() + x()), "x - (x^{2} + x)"),
+            (cos(sqrt(x())), "\\cos \\sqrt{x}"),
+            // no bracket begins with a minus sign
+            (
+                mul(vec![rat(1, 2), exp(-x()), add(vec![-x() * sin(x()), -x() * cos(x()), -cos(x())])]),
+                "-\\frac{1}{2} e^{-x} (x \\sin x + x \\cos x + \\cos x)",
+            ),
+            (x2() + mul(vec![x(), add(vec![-x(), num(-1)])]), "x^{2} - x (x + 1)"),
+            // the common denominator of a bracket stands in front
+            (
+                -(rat(1, 2) * x2() + rat(1, 2)) * exp(-x2()),
+                "-\\frac{1}{2} (x^{2} + 1) e^{-x^{2}}",
+            ),
+            (
+                (rat(1, 2) * x2() - rat(3, 2) * x() + rat(3, 4)) * exp(num(2) * x()),
+                "\\frac{1}{4} (2x^{2} - 6x + 3) e^{2x}",
+            ),
+            (exp(x()) * (x() - rat(1, 2) * recip(x())), "e^{x} \\left(x - \\frac{1}{2x}\\right)"),
+            // -1 over a difference turns the difference round
+            (-recip(sin(x()) - cos(x())), "\\frac{1}{\\cos x - \\sin x}"),
+            // powers of one function, and the higher power times trig first
+            (
+                add(vec![-cos(x()), rat(2, 3) * powi(cos(x()), 3), rat(-1, 5) * powi(cos(x()), 5)]),
+                "-\\cos x + \\frac{2}{3} \\cos^{3} x - \\frac{1}{5} \\cos^{5} x",
+            ),
+            (
+                add(vec![rat(-1, 2) * x2() * cos(x()), x() * sin(x()), cos(x())]),
+                "-\\frac{1}{2} x^{2} \\cos x + x \\sin x + \\cos x",
+            ),
+            // surds over one denominator
+            (rat(1, 2) * add(vec![num(1), sqrt(num(5))]), "\\frac{1 + \\sqrt{5}}{2}"),
+            (rat(1, 2) * add(vec![sqrt(num(3)), sqrt(num(7))]), "\\frac{\\sqrt{3} + \\sqrt{7}}{2}"),
+            // where the exponential stands
+            (exp(x()) * add(vec![x2(), num(1)]) * powi(x() + num(1), -2), "\\frac{(x^{2} + 1) e^{x}}{(x + 1)^{2}}"),
+            (exp(x()) * add(vec![x(), num(-1)]) / (x() + num(1)), "\\frac{(x - 1) e^{x}}{x + 1}"),
+            (add(vec![l(x()), recip(x2())]) * exp(x()), "e^{x} \\left(\\log x + \\frac{1}{x^{2}}\\right)"),
+            (tan(x()) * exp(x()), "e^{x} \\tan x"),
+            (add(vec![x(), -recip(cos(x()))]) * exp(sin(x())), "e^{\\sin x} \\left(x - \\frac{1}{\\cos x}\\right)"),
+            (add(vec![l(x()), num(1)]) * exp(x() * l(x())), "x^{x} (1 + \\log x)"),
+            (
+                (sqrt(x() + num(1)) - num(1)) / (sqrt(x() + num(1)) + num(1)),
+                "\\frac{\\sqrt{x + 1} - 1}{\\sqrt{x + 1} + 1}",
+            ),
+            (-exp(x()) * add(vec![x(), num(-1)]), "(1 - x) e^{x}"),
+            (
+                -exp(x()) * add(vec![num(2) * cos(x()), num(-3) * sin(x())]),
+                "e^{x} (3\\sin x - 2\\cos x)",
+            ),
+            // the sign stands before the fraction
+            (mul(vec![add(vec![-x(), num(-1)]), recip(x() + num(2))]), "-\\frac{x + 1}{x + 2}"),
+        ] {
+            assert_eq!(tex(&e), want);
+        }
+    }
+
+    #[test]
+    fn tidies_hand_written_brackets() {
+        for (from, want) in [
+            ("\\cos\\left({2x}\\right) + 1", "\\cos {2x} + 1"),
+            ("\\cos\\left(x\\right)^{2}", "\\cos(x)^{2}"),
+            ("\\sin\\left(x + 1\\right)", "\\sin(x + 1)"),
+            ("2\\left(x + 1\\right)", "2(x + 1)"),
+            ("\\left|x\\right| + \\left\\{x\\right\\}", "|x| + \\{x\\}"),
+            ("\\left((x+1)x\\right)", "\\{(x+1)x\\}"),
+            ("\\left(\\frac{1}{x}\\right)^{2}", "\\left(\\frac{1}{x}\\right)^{2}"),
+            ("\\left[x\\right]_{0}^{1}", "\\left[x\\right]_{0}^{1}"),
+            ("f\\left(g(x)\\right)", "f(g(x))"),
+        ] {
+            assert_eq!(plain_brackets(from), want);
+        }
+    }
+
     #[test]
     fn folds_and_prints() {
         let f = add(vec![mul(vec![num(3), powi(x(), 2)]), mul(vec![num(-4), x()]), num(1)]);

@@ -17,7 +17,7 @@ pub fn defs() -> Vec<Def> {
         def("parts_repeated", "cubic_exp", || grid(&[("c", vec![1, -1]), ("b", vec![0, 1, -3])]), || params(&[("c", -1), ("b", 0)]), cubic_exp),
         def("parts_with_substitution", "odd_power_exp", || grid(&[("a", vec![1, -1, 2])]), || params(&[("a", 1)]), odd_power_exp),
         def("parts_with_substitution", "exp_root", || grid(&[("g", vec![0, 1, 2]), ("a", vec![1, 2])]), || params(&[("g", 0), ("a", 1)]), exp_root),
-        def("parts_with_substitution", "log_quadratic_definite", || grid(&[("a", vec![1, 2, 3]), ("k", vec![1, 2])]), || params(&[("a", 1), ("k", 1)]), log_quadratic_definite),
+        def("parts_with_substitution", "log_quadratic_definite", || grid(&[("a", vec![1, 2, 3]), ("k", vec![1, 2])]).into_iter().filter(|p| (p.i("a"), p.i("k")) != (3, 1)).collect(), || params(&[("a", 1), ("k", 1)]), log_quadratic_definite),
     ]
 }
 

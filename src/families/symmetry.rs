@@ -12,7 +12,6 @@ pub fn defs() -> Vec<Def> {
         def("periodicity", "many_periods", || grid(&[("cos", vec![0, 1]), ("n", vec![2, 3, 4, 5]), ("k", vec![1, 2])]), || params(&[("cos", 0), ("n", 5), ("k", 1)]), many_periods),
         def("interval_reversal", "sum_to_one_exp", || grid(&[("g", vec![0, 1]), ("a", vec![1, 2, 3]), ("k", vec![1, 2])]), || params(&[("g", 0), ("a", 2), ("k", 1)]), sum_to_one_exp),
         def("interval_reversal", "complementary_trig", || grid(&[("n", vec![1, 2, 3, 4]), ("cosnum", vec![0, 1])]), || params(&[("n", 3), ("cosnum", 0)]), complementary_trig),
-        def("interval_reversal", "x_times_trig_power", || grid(&[("kind", vec![0, 1, 2]), ("c", vec![1, 2])]), || params(&[("kind", 1), ("c", 1)]), x_times_trig_power),
         def("interval_reversal", "king_log", || grid(&[("c", vec![1, 2, 4])]), || params(&[("c", 1)]), king_log),
         def("interval_reversal", "x_weighted", || grid(&[("k", vec![1, 3]), ("c", vec![1, 2, 4])]).into_iter().filter(|p| (p.i("k"), p.i("c")) != (3, 1)).collect(), || params(&[("k", 1), ("c", 1)]), x_weighted),
         def("interval_reversal", "king_log_rational", || grid(&[("c", vec![1, 2, 4])]), || params(&[("c", 1)]), king_log_rational),
@@ -142,52 +141,6 @@ fn complementary_trig(p: &Params) -> Result<Built, String> {
     Ok(definite(f, zero(), hi, value, steps))
 }
 
-fn x_times_trig_power(p: &Params) -> Result<Built, String> {
-    let (kind, c) = (p.i("kind"), p.i("c"));
-    let (trig, n) = match kind {
-        0 => (sin(x()), 2),
-        1 => (sin(x()), 3),
-        _ => (cos(x()), 2),
-    };
-    let f = num(c) * x() * powi(trig.clone(), n);
-    // ∫_0^π (trig)^n dx
-    let whole = if n == 2 { pik(6) } else { rat(4, 3) };
-    let value = simp(nq(q(c, 2)) * pi() * whole.clone());
-    let (reduce, parts) = match kind {
-        0 => ("\\sin^2 x=\\frac{1-\\cos 2x}{2}", "\\int_0^{\\pi} x\\cos 2x\\,dx = \\left[\\frac{x\\sin 2x}{2}\\right]_0^{\\pi}-\\int_0^{\\pi}\\frac{\\sin 2x}{2}\\,dx = 0"),
-        1 => ("\\sin^3 x=\\frac{3\\sin x-\\sin 3x}{4}", "\\int_0^{\\pi} x\\sin kx\\,dx = \\left[-\\frac{x\\cos kx}{k}\\right]_0^{\\pi}+\\int_0^{\\pi}\\frac{\\cos kx}{k}\\,dx = \\frac{\\pi}{k}\\ (k=1,3)"),
-        _ => ("\\cos^2 x=\\frac{1+\\cos 2x}{2}", "\\int_0^{\\pi} x\\cos 2x\\,dx = \\left[\\frac{x\\sin 2x}{2}\\right]_0^{\\pi}-\\int_0^{\\pi}\\frac{\\sin 2x}{2}\\,dx = 0"),
-    };
-    // the reduced integrand, and how the pieces add up
-    let (rewritten, combine) = match kind {
-        1 => (
-            format!("{}x\\sin x - {}x\\sin 3x", coef(&rat(3 * c, 4)), coef(&rat(c, 4))),
-            format!("{}\\cdot\\pi - {}\\cdot\\frac{{\\pi}}{{3}}", tex(&rat(3 * c, 4)), tex(&rat(c, 4))),
-        ),
-        _ => {
-            let (h, op) = (rat(c, 2), if kind == 0 { "-" } else { "+" });
-            let combine = if c == 2 {
-                format!("\\int_0^{{\\pi}} x\\,dx {op} 0")
-            } else {
-                format!("{}\\int_0^{{\\pi}} x\\,dx {op} {}\\cdot 0 = {}\\cdot\\frac{{\\pi^2}}{{2}}", coef(&h), tex(&h), tex(&h))
-            };
-            (format!("{}x {op} {}x\\cos 2x", coef(&h), coef(&h)), combine)
-        }
-    };
-    let steps = vec![
-        show(format!("${reduce}$ で次数を下げる"), format!("{} = {}", tex(&f), rewritten)),
-        show("$x$ を微分する側にして部分積分する", parts.to_string()),
-        show("合わせると", format!("{} = {} = {}", integral_tex(&f, &zero(), &pi(), "x"), combine, tex(&value))),
-    ];
-    let name = if kind == 2 { "\\cos" } else { "\\sin" };
-    let alt = vec![
-        show(format!("$x=\\pi-t$ とおくと ${name}^{n}(\\pi-t)={name}^{n} t$ なので、求める積分 $I$ は").replace("^{n}", &format!("^{n}")), format!("I = \\int_0^{{\\pi}} {}(\\pi-t){name}^{n} t\\,dt", if c == 1 { String::new() } else { c.to_string() })),
-        show("もとの式と足して $x$ を外す", format!("2I = {}\\pi\\int_0^{{\\pi}} {name}^{n} x\\,dx = {}\\pi\\cdot{}", if c == 1 { String::new() } else { c.to_string() }, if c == 1 { String::new() } else { c.to_string() }, tex(&whole))),
-        show("よって", format!("I = {}", tex(&value))),
-    ];
-    Ok(definite(f, zero(), pi(), value, steps).alt(alt))
-}
-
 fn king_log(p: &Params) -> Result<Built, String> {
     let c = p.i("c");
     let f = num(c) * ln(add(vec![one(), tan(x())]));
@@ -245,7 +198,7 @@ fn log_vanish(p: &Params) -> Result<Built, String> {
     let den = poly(&[(qi(1), 2), (qi(b), 1), (qi(1), 0)]);
     let f = num(c) * ln(x()) / den.clone();
     let steps = vec![
-        show("$x=\\frac{1}{t}$ とおくと $dx=-\\frac{dt}{t^2}$、端点は入れ替わる", format!("I = \\int_{{{}}}^{{{}}} \\frac{{-{}\\log t}}{{{}}}\\,dt = -I", tex(&nq(q(1, a))), a, if c == 1 { String::new() } else { c.to_string() }, tex(&den.subs('x', &t())))),
+        show("$x=\\frac{1}{t}$ とおくと $dx=-\\frac{dt}{t^2}$、端点は入れ替わる", format!("I = -\\int_{{{}}}^{{{}}} \\frac{{{}\\log t}}{{{}}}\\,dt = -I", tex(&nq(q(1, a))), a, if c == 1 { String::new() } else { c.to_string() }, tex(&den.subs('x', &t())))),
         show("よって $2I=0$ で", "I = 0".to_string()),
     ];
     Ok(definite(f, nq(q(1, a)), num(a), zero(), steps))

@@ -48,7 +48,7 @@ fn symbol(c: char) -> Option<&'static str> {
         '±' => "\\pm ",
         '×' => "\\times ",
         '√' => "\\sqrt",
-        '∫' => "\\int",
+        '∫' => "\\int ",
         'Σ' => "\\sum ",
         'π' => "\\pi ",
         'θ' => "\\theta ",
@@ -443,6 +443,11 @@ mod tests {
             let t = label(&l);
             assert!(!t.chars().any(|c| superscript(c).is_some() || subscript(c).is_some() || symbol(c).is_some()), "{t}");
             assert_eq!(t.matches('$').count() % 2, 0, "{t}");
+            for part in t.split('\\').skip(1) {
+                let command: String = part.chars().take_while(|c| c.is_ascii_alphabetic()).collect();
+                let known = ["", "sin", "cos", "tan", "log", "sqrt", "int", "sum", "pm", "times", "pi", "theta", "alpha", "beta", "le", "ge", "to"];
+                assert!(known.contains(&command.as_str()), "{t}");
+            }
         }
     }
 

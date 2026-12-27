@@ -53,8 +53,8 @@ fn main() {
     let opt = |name: &str| args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).cloned();
     match command {
         "examples" => {
-            for d in defs() {
-                let p = (d.example)();
+            for (di, d) in defs().iter().enumerate() {
+                let p = engine::example_params(di);
                 let built = (d.build)(&p);
                 let line = match built {
                     Ok(b) => json!({"family": d.family, "variant": d.id, "statement": b.statement, "display": b.display, "answer": b.answer, "claims": b.claims.iter().map(claim_json).collect::<Vec<_>>()}),
@@ -66,8 +66,8 @@ fn main() {
         "claims" => {
             // every parameter set (or every k-th) of every construction
             let every: usize = opt("--every").and_then(|v| v.parse().ok()).unwrap_or(1);
-            for d in defs() {
-                for (i, p) in (d.space)().iter().enumerate() {
+            for (di, d) in defs().iter().enumerate() {
+                for (i, p) in engine::space(di).params.iter().enumerate() {
                     if i % every != 0 {
                         continue;
                     }
@@ -75,6 +75,14 @@ fn main() {
                         println!("{}", json!({"family": d.family, "variant": d.id, "params": format!("{:?}", p), "statement": b.statement, "display": b.display, "answer": b.answer, "steps": b.steps, "alternatives": b.alternatives, "claims": b.claims.iter().map(claim_json).collect::<Vec<_>>()}));
                     }
                 }
+            }
+        }
+        "sizes" => {
+            // what the clean-answer rule keeps of each construction
+            for (di, d) in defs().iter().enumerate() {
+                let s = engine::space(di);
+                let (size, answer) = s.largest.clone().map(|(n, a)| (n.to_string(), a)).unwrap_or_default();
+                println!("{}/{}\t{}\t{}\t{size}\t{answer}", d.family, d.id, s.offered, s.dropped);
             }
         }
         "generate" => {
@@ -94,6 +102,12 @@ fn main() {
             let seed: u64 = opt("--seed").and_then(|v| v.parse().ok()).unwrap_or(1);
             let per_level: usize = opt("--per-level").and_then(|v| v.parse().ok()).unwrap_or(30);
             let problems = or_exit(bank::select(seed, per_level));
+            for level in bank::LEVELS {
+                let n = problems.iter().filter(|g| g.level == level).count();
+                if n < per_level {
+                    eprintln!("Lv{level} の異なる問題は {n} 問だけです");
+                }
+            }
             let entries: Vec<Value> = or_exit(problems.iter().map(entry).collect());
             println!("{}", json!({"engine_version": engine::ENGINE_VERSION, "rules_version": taxonomy::get().rules_version, "selection_policy_version": engine::SELECTION_VERSION, "entries": entries}));
         }
@@ -130,9 +144,9 @@ fn main() {
                     println!("NOT IN TAXONOMY {}/{}", d.family, d.id);
                     failures += 1;
                 }
-                let space = (d.space)();
+                let space = &engine::space(di).params;
                 let ex = (d.example)();
-                if !space.contains(&ex) {
+                if !(d.space)().contains(&ex) {
                     println!("EXAMPLE OUTSIDE SPACE {}/{}", d.family, d.id);
                     failures += 1;
                 }

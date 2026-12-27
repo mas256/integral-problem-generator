@@ -1,5 +1,6 @@
 //! The choice of problems for a problem bank: `per_level` different problems
-//! of every level, balanced by the same rule as the page.
+//! of every level (all of them where a level has fewer), balanced by the same
+//! rule as the page.
 use crate::engine::{self, Generated, HistoryItem};
 use rand::{Rng, SeedableRng};
 use rand_chacha::ChaCha8Rng;
@@ -13,11 +14,11 @@ pub fn select(seed: u64, per_level: usize) -> Result<Vec<Generated>, String> {
     let mut seen: HashSet<String> = HashSet::new();
     let mut out = Vec::new();
     for level in LEVELS {
-        for k in 0..per_level {
+        for _ in 0..per_level {
             let g = engine::generate(level, None, rng.gen(), &history)?;
             // generate() repeats a problem only when no new one is left
             if !seen.insert(g.id.clone()) {
-                return Err(format!("Lv{level} の異なる問題は {k} 問までしか作れません"));
+                break;
             }
             history.push(HistoryItem { id: g.id.clone(), family: g.family.clone(), variant: g.variant.clone(), level });
             out.push(g);
