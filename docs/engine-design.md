@@ -262,7 +262,7 @@ Lean の対象外は、漸化式と同じく次のとおりです。
 - `scripts/bank.py generate`：Lv1〜5 の問題を同数ずつ、画面と同じ出題配分で選びます（`integral-cli bank`）。全問について有限の検査と Lean の証明を行い、`problems.json` と `manifest.json` を書き出します。証明できない主張が一つでもあれば、バンクを置き換えません。
 - `scripts/bank.py check`：Lean を実行せず、Recipe から問題・解法・証明ソースを作り直し、記録と一致することを確かめます。証明ソースは大きいので、本文ではなく SHA-256 を記録します。`--lean` を付けると、全ての証明を Lean で検査し直します。
 - 各問の `lean` に、証明した定理の種類と証明ソースのハッシュを記録します。バンクは、全問を Lean で証明できたときだけ置き換えます。
-- 今のバンクは、このリポジトリの `bank/` にあります。`math-textbooks/integral/` に統合するときは、漸化式の `recurrence/` と同じ構成の画面、`engine-lock.json` による版の固定、再生成のワークフローを用意します。
+- 今のバンクは、このリポジトリの `bank/` にあります。`math-textbooks/integral/` は、バンクを使わずに WebAssembly のエンジンでその場で作ります。画面は漸化式の `recurrence/` と共通で、エンジンの版は `integral/engine-lock.json` で固定します。新しい版を本棚に出すときは、このファイルの `revision` と `version` を書き換えます。
 - ブラウザー単独版（WebAssembly）も漸化式と同じく作ります。有限の検査だけを行います。
 - TeX の出力は漸化式と同じ書式（jsbook、A4、2段組）です（`src/latex.rs`）。登録表の見出しに文字で書いた式（sin²x、√(x²+1) など）は数式に直します。段の幅を超える等式の列は等号で改行し、それでも超える式だけを縮めます。
 
@@ -323,7 +323,7 @@ Lean の対象外は、漸化式と同じく次のとおりです。
 | 構成の書き方 | 系統ごとのモジュール | `src/families/` の Rust の関数と、`src/families/kinds/*.txt` のデータ。複数の手法を重ねる構成は `combined.rs`・`layered.rs`・`antiderivative.rs`、形を見抜いてから解く積分は `insight.rs`、逆関数の定積分は `inverse.rs` にもある。全ての手順の途中式を書く |
 | 係数の範囲 | 範囲から乱数で選ぶ | 構成ごとの有限の格子。Recipe の係数は格子の中にあることを確かめる |
 | Lean | 区分 P1〜P3 の証明 | `scripts/lean_proofs.py` が証明を作り、Lean で検査する。重複を除く主張は3,118件で、版0.9.0の全件を証明した。CI では各細分類1件ずつと、バンクの全問を検査する |
-| 画面 | `math-textbooks/integral/` とバンク | 独立したページ（`site/`、GitHub Pages）。ブラウザーの中で WebAssembly のエンジンが生成・検査する。TeX も保存できる。本棚への統合は未実装 |
+| 画面 | `math-textbooks/integral/` とバンク | 独立したページ（`site/`、GitHub Pages）。ブラウザーの中で WebAssembly のエンジンが生成・検査する。TeX も保存できる。本棚の `math-textbooks/integral/` も、固定したコミットのエンジンを同じ方法で使う（バンクは使わない） |
 | バンク | `integral-bank` | `integral-cli bank` が問題を選び、`scripts/bank.py` が証明と検査をする。Lv ごとに30問（計150問）を `bank/` に置く |
 | Lv6 | 固定問題 | 未作成 |
 
