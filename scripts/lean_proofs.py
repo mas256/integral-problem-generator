@@ -55,7 +55,8 @@ class Unsupported(Exception):
 # the proofs of the other claims do not change.  SPLIT: radicals are factored into the
 # radicals of their factors, and root relations are applied before inverses are removed.
 # XPOS: the claim holds only for x > 0 (all its points are positive).
-SPLIT, XPOS = [False], [False]
+# EXPSUM: exp(a + b) is written as exp a * exp b.
+SPLIT, XPOS, EXPSUM = [False], [False], [False]
 # Set for the claims whose first proof Lean rejected (prove_all): more types are written out
 # in it, and some conditions on an interval are proved in another way.
 ALT = [False]
@@ -421,6 +422,9 @@ class Algebra:
         args = {"trig": {}, "exp": {}}
 
         def walk(e):
+            if EXPSUM[0] and e.kind == "fun" and e.args[0] == "exp" and e.args[1].kind == "add":
+                for term in e.args[1].args: walk(E("fun", "exp", term))
+                return
             if e.kind == "fun" and e.args[0] in ("sin", "cos", "tan", "exp"):
                 args["exp" if e.args[0] == "exp" else "trig"][e.args[1]] = True
             for b in e.args:
@@ -559,6 +563,12 @@ class Algebra:
                     self.equal(t, v, ["rw [Real.tan_eq_sin_div_cos, div_eq_mul_inv]",
                                       f"first | done | ({self.certificate(self.sincos(u, 'sin') * self.inverse(E('fun', 'cos', u)), v)})"])
                 return t
+            if name == "exp" and EXPSUM[0] and u.kind == "add" and has_var(u):
+                s = self.atom(lean(e))
+                if s in self.equals: return s
+                both = self.raw(E("fun", "exp", u.args[0])) * self.raw(E("fun", "exp", u.args[1]))
+                v = self.canon(both)
+                return self.equal(s, v, ["rw [Real.exp_add]", f"first | done | ({self.certificate(both, v)})"])
             if name == "exp" and ("exp", u) in self.base: return self.exp_multiple(u)
             if name == "exp" and SPLIT[0] and has_var(u) and lean(e) not in self.atoms:
                 arg = self.canon(self.raw(u))
@@ -2620,8 +2630,8 @@ def add_root_lemmas(src):
 def build(job):
     name, c = job
     error = None
-    for SPLIT[0], XPOS[0] in ((False, False), (True, False), (True, True)):
-        if XPOS[0] and c["type"] != "anti": break
+    for SPLIT[0], XPOS[0], EXPSUM[0] in ((False, False, False), (True, False, False), (True, True, False), (False, False, True), (True, False, True)):
+        if XPOS[0] and c["type"] != "anti": continue
         try:
             return add_root_lemmas(PROVERS[c["type"]](name, c)), None
         except Unsupported as exc:

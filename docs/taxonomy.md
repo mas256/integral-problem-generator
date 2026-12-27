@@ -2,7 +2,7 @@
 
 <!-- scripts/taxonomy.py が taxonomy/taxonomy.json から生成する。直接編集しない。 -->
 
-規則版 `education-integral-2.0`。40系統・240細分類（Lv1〜5）と、Lv6の固定問題で扱う2分野。
+規則版 `education-integral-2.0`。45系統・282細分類（Lv1〜5）と、Lv6の固定問題で扱う2分野。
 点数は変形の見つけにくさだけを表し、計算の量や係数の大きさは入れない。点数は主解法の操作の重みの和（組み合わせの加点を含む）。Lv1 小さな変形1つ、Lv2 定番の変形1つ、Lv3 定番の技巧1つ、または標準の手法2つの組合せ、Lv4 見抜きにくい技巧、または技巧2つ、Lv5 技巧に部分積分と置換を重ねる。別解があるときは、点数の最も低い解法で決める。
 決め方は [difficulty.md](difficulty.md) にあります。
 
@@ -22,10 +22,10 @@
 | Lv | スコア | 目安 | 細分類数 |
 | --- | --- | --- | ---: |
 | 1 | 0〜3 | 小さな変形を1つ使う | 20 |
-| 2 | 4〜7 | 定番の変形を1つ使う | 54 |
-| 3 | 8〜12 | 定番の技巧を1つ使う。または標準の手法を2つ組み合わせる | 107 |
-| 4 | 13〜18 | 見抜きにくい技巧を使う。または技巧を2つ重ねる | 48 |
-| 5 | 19〜99 | 技巧に部分積分と置換を重ねる | 11 |
+| 2 | 4〜7 | 定番の変形を1つ使う | 59 |
+| 3 | 8〜12 | 定番の技巧を1つ使う。または標準の手法を2つ組み合わせる | 127 |
+| 4 | 13〜18 | 見抜きにくい技巧を使う。または技巧を2つ重ねる | 63 |
+| 5 | 19〜99 | 技巧に部分積分と置換を重ねる | 13 |
 
 ## 系統の一覧
 
@@ -41,14 +41,18 @@
 | 三角関数 | `trig_odd_power` 奇数乗・逆数の三角関数 | 11 | 2〜4 | P1・P2 | 第6章 置換積分／06 置換後の計算・第11章 置換と図形／02 三角関数の逆数 |
 | 三角関数 | `half_angle` 半角置換 t=tan(x/2) | 4 | 3〜4 | P1・P2 | 第11章 置換と図形／03 半角置換 |
 | 三角関数 | `trig_rewrite` 恒等式で形を変える | 10 | 2〜4 | P1 | 第5章 積分の計算／06 三角関数の積分 |
+| 三角関数 | `one_variable_trig` 三角関数の式を1つの文字の式に戻す | 17 | 2〜4 | P1 | 第6章 置換積分／06 置換後の計算 |
 | 置換積分 | `visible_composition` f(g(x))g'(x) の形 | 4 | 1 | P1 | 第6章 置換積分／01 置換積分の公式 |
 | 置換積分 | `substitution_rewrite` 置換して全体を書き直す | 7 | 2〜4 | P1・P2 | 第6章 置換積分／01 置換積分の公式・03 積分区間の変換・06 置換後の計算 |
+| 置換積分 | `exp_form` eˣ の式 | 3 | 2〜3 | P1 | 第6章 置換積分／01 置換積分の公式 |
+| 置換積分 | `reciprocal_form` x+1/x・x−1/x の置換 | 6 | 3〜4 | P1 | 第6章 置換積分／01 置換積分の公式 |
 | 部分積分 | `parts_single` 1回の部分積分 | 6 | 2 | P1 | 第7章 部分積分／01 部分積分の公式・02 因子の選び方 |
 | 部分積分 | `parts_repeated` 部分積分の反復 | 4 | 2 | P1 | 第7章 部分積分／03 部分積分の反復 |
 | 部分積分 | `parts_with_substitution` 置換と部分積分の併用 | 10 | 3〜4 | P1・P2 | 第7章 部分積分／05 置換との併用 |
 | 部分積分 | `cancel_by_parts` 部分積分で打ち消す | 1 | 4 | P1 | 第7章 部分積分／04 循環する積分 |
 | 部分積分 | `parts_design` 積分する側を工夫する部分積分 | 8 | 3〜4 | P1 | 第7章 部分積分／01 部分積分の公式・02 因子の選び方 |
 | 部分積分 | `parts_hidden` 隠れた形と部分積分 | 11 | 4〜5 | P1・P2・P3 | 第7章 部分積分／05 置換との併用 |
+| 部分積分 | `substitution_parts` 置換と部分積分の組み合わせ | 8 | 3〜5 | P1 | 第7章 部分積分／05 置換との併用 |
 | 有理関数 | `partial_fraction_linear` 部分分数（異なる一次因数） | 4 | 1〜3 | P1 | 第5章 積分の計算／04 部分分数 |
 | 有理関数 | `partial_fraction_repeated` 部分分数（重複因数） | 2 | 3 | P1 | 第5章 積分の計算／04 部分分数 |
 | 有理関数 | `rational_quadratic_factor` 部分分数（既約二次因数） | 4 | 3〜4 | P2 | 第5章 積分の計算／04 部分分数・05 平方完成 |
@@ -71,6 +75,7 @@
 | 足して引く・組にする | `angle_difference` 角の差を作る | 3 | 3〜4 | P1 | 第5章 積分の計算／06 三角関数の積分 |
 | 隠れた導関数 | `hidden_derivative` 隠れた関数とその導関数 | 10 | 3〜4 | P1・P2 | 第6章 置換積分／01 置換積分の公式 |
 | 隠れた導関数 | `function_power` xˣ などの微分の逆向き | 1 | 3 | P1 | 第6章 置換積分／01 置換積分の公式 |
+| 隠れた導関数 | `hidden_rule_substitution` 商・積の微分が隠れた置換 | 8 | 3〜4 | P1 | 第6章 置換積分／02 分母とその微分 |
 
 ## Lv1（スコア 0〜3）
 
@@ -119,9 +124,14 @@
 | 恒等式で形を変える | `trig_rewrite/multiple_angle_ratio` sin nx/sin x・cos nx/cos x の形 | 5 | 加法定理で被積分関数を変形する、次数下げ・積和の公式を使う |  | $\int \frac{\sin{\left(3 x \right)}}{\sin{\left(x \right)}}\,dx=x + \sin{\left(2 x \right)}+C$ |
 | 恒等式で形を変える | `trig_rewrite/one_as_sum` 分子の1を sin²x+cos²x に直す | 5 | sin²x+cos²x=1 で書き換える、展開・項の分割をする、f'/f の公式（log|f|）を使う |  | $\int \frac{1}{\sin{\left(x \right)} \cos{\left(x \right)}}\,dx=\log{\left(\left|{\tan{\left(x \right)}}\right| \right)}+C$ |
 | 恒等式で形を変える | `trig_rewrite/double_angle_chain` 2倍角の公式をくり返す積 | 6 | 加法定理で被積分関数を変形する、加法定理で被積分関数を変形する |  | $\int \sin{\left(x \right)} \cos{\left(x \right)} \cos{\left(2 x \right)} \cos{\left(4 x \right)}\,dx=- \frac{\cos{\left(8 x \right)}}{64}+C$ |
+| 三角関数の式を1つの文字の式に戻す | `one_variable_trig/tan_poly_direct` tan x の多項式を分子にもつ形（分子に tan x の微分が含まれる） | 6 | sin²x+cos²x=1 で書き換える、f(g(x))g'(x) の形を見つける、f'/f の公式（log|f|）を使う |  | $\int \frac{\tan^{3}{\left(x \right)} + \tan{\left(x \right)}}{\tan^{2}{\left(x \right)} + 4}\,dx=\frac{\log{\left(\tan^{2}{\left(x \right)} + 4 \right)}}{2}+C$ |
+| 三角関数の式を1つの文字の式に戻す | `one_variable_trig/tan_homog_direct` 分母が cos x と (sin x+a cos x) の積 | 6 | t=tan x と置く（sin²x・cos²x の式）、一次式の合成を戻す |  | $\int \frac{1}{\left(\sin{\left(x \right)} + 2 \cos{\left(x \right)}\right) \cos{\left(x \right)}}\,dx=\log{\left(\left|{\tan{\left(x \right)} + 2}\right| \right)}+C$ |
+| 三角関数の式を1つの文字の式に戻す | `one_variable_trig/tan_homog_divide` sin x/(cos²x (sin x+a cos x)) | 7 | t=tan x と置く（sin²x・cos²x の式）、多項式の割り算をする |  | $\int \frac{\sin{\left(x \right)}}{\left(\sin{\left(x \right)} - \cos{\left(x \right)}\right) \cos^{2}{\left(x \right)}}\,dx=\log{\left(\left|{\tan{\left(x \right)} - 1}\right| \right)} + \tan{\left(x \right)}+C$ |
+| eˣ の式 | `exp_form/balance_direct` eˣ と e^{−x} が分母にある形（分母が平方になる） | 4 | 置換して被積分関数全体を書き直す |  | $\int \frac{1}{e^{x} + 2 + e^{- x}}\,dx=- \frac{1}{e^{x} + 1}+C$ |
 | 置換して全体を書き直す | `substitution_rewrite/linear_product` x(x+a)ⁿ | 5 | 置換して被積分関数全体を書き直す、展開・項の分割をする |  | $\int x \left(x + 1\right)^{3}\,dx=\frac{\left(x + 1\right)^{4} \left(4 x - 1\right)}{20}+C$（途中式のまま $\frac{\left(x + 1\right)^{5}}{5} - \frac{\left(x + 1\right)^{4}}{4}$ を最後に整理） |
 | 置換して全体を書き直す | `substitution_rewrite/linear_root` x√(x+a)・x/√(x+a) | 5 | 置換して被積分関数全体を書き直す、展開・項の分割をする |  | $\int x \sqrt{x + 1}\,dx=\frac{2 \left(x + 1\right)^{\frac{5}{2}}}{5} - \frac{2 \left(x + 1\right)^{\frac{3}{2}}}{3}+C$ |
 | 置換して全体を書き直す | `substitution_rewrite/linear_quotient` 一次式のべきで割った式 | 5 | 置換して被積分関数全体を書き直す、展開・項の分割をする、基本公式を当てはめる |  | $\int \frac{x}{\left(x + 1\right)^{3}}\,dx=\frac{- 2 x - 1}{2 \left(x + 1\right)^{2}}+C$（途中式のまま $- \frac{1}{x + 1} + \frac{1}{2 \left(x + 1\right)^{2}}$ を最後に整理） |
+| eˣ の式 | `exp_form/poly_divide` e^{2x}・e^{3x} を分子にもつ分数式 | 5 | 置換して被積分関数全体を書き直す、多項式の割り算をする |  | $\int \frac{e^{2 x} + e^{x}}{e^{x} + 2}\,dx=e^{x} - \log{\left(e^{x} + 2 \right)}+C$ |
 | 1回の部分積分 | `parts_single/poly_exp` 一次式×指数関数 | 4 | 部分積分をする、基本公式を当てはめる |  | $\int x e^{x}\,dx=\left(x - 1\right) e^{x}+C$ |
 | 1回の部分積分 | `parts_single/poly_trig` 一次式×三角関数 | 4 | 部分積分をする、基本公式を当てはめる |  | $\int x \cos{\left(x \right)}\,dx=x \sin{\left(x \right)} + \cos{\left(x \right)}+C$ |
 | 1回の部分積分 | `parts_single/log_one` 1を微分の形とみる（log x） | 4 | 部分積分をする、基本公式を当てはめる |  | $\int \log{\left(x \right)}\,dx=x \log{\left(x \right)} - x+C$ |
@@ -176,19 +186,35 @@
 | 半角置換 t=tan(x/2) | `half_angle/log_value` 1/(1+sin x+cos x)（一次式の逆数になる） | 8 | t=tan(x/2) と置く、一次式の合成を戻す、基本公式を当てはめる |  | $\int \frac{1}{\sin{\left(x \right)} + \cos{\left(x \right)} + 1}\,dx=\log{\left(\left|{\tan{\left(\frac{x}{2} \right)} + 1}\right| \right)}+C$ |
 | 恒等式で形を変える | `trig_rewrite/one_plus_double` 1±sin 2x を平方の形にする | 8 | 根号や分母の中を平方の形にする、f(g(x))g'(x) の形を見つける |  | $\int \frac{- \sin{\left(x \right)} + \cos{\left(x \right)}}{\sin{\left(2 x \right)} + 1}\,dx=- \frac{1}{\sin{\left(x \right)} + \cos{\left(x \right)}}+C$ |
 | 恒等式で形を変える | `trig_rewrite/power_identity` sin と cos の累乗の和を恒等式でまとめる | 8 | 因数分解と sin²x+cos²x=1 で式をまとめる、展開・項の分割をする、sin²x+cos²x=1 で書き換える |  | $\int \frac{\sin^{6}{\left(x \right)} + \cos^{6}{\left(x \right)}}{\sin^{2}{\left(x \right)} \cos^{2}{\left(x \right)}}\,dx=- 3 x + \tan{\left(x \right)} - \frac{1}{\tan{\left(x \right)}}+C$ |
+| 三角関数の式を1つの文字の式に戻す | `one_variable_trig/tan_over_cos` tan x と cos x の式の商 | 8 | 置換して被積分関数全体を書き直す、異なる一次因数の部分分数に分解する |  | $\int \frac{\tan{\left(x \right)}}{\cos{\left(x \right)} + 1}\,dx=\log{\left(\left|{\frac{\cos{\left(x \right)} + 1}{\cos{\left(x \right)}}}\right| \right)}+C$ |
+| 三角関数の式を1つの文字の式に戻す | `one_variable_trig/sum_double_divide` cos 2x/(sin x+cos x の式)（割り算する） | 8 | 加法定理で被積分関数を変形する、置換して被積分関数全体を書き直す、多項式の割り算をする |  | $\int \frac{\cos{\left(2 x \right)}}{\sin{\left(x \right)} + \cos{\left(x \right)} - 1}\,dx=\log{\left(\left|{\sin{\left(x \right)} + \cos{\left(x \right)} - 1}\right| \right)} + \sin{\left(x \right)} + \cos{\left(x \right)}+C$ |
+| 三角関数の式を1つの文字の式に戻す | `one_variable_trig/sin_double_divide` sin 2x/(a+cos x)（割り算する） | 8 | 加法定理で被積分関数を変形する、置換して被積分関数全体を書き直す、多項式の割り算をする |  | $\int \frac{\sin{\left(2 x \right)}}{\cos{\left(x \right)} + 1}\,dx=2 \log{\left(\cos{\left(x \right)} + 1 \right)} - 2 \cos{\left(x \right)}+C$ |
+| 三角関数の式を1つの文字の式に戻す | `one_variable_trig/triple_angle` cos 3x と sin x の式の商 | 8 | 加法定理で被積分関数を変形する、置換して被積分関数全体を書き直す、多項式の割り算をする |  | $\int \frac{\cos{\left(3 x \right)}}{\sin{\left(x \right)}}\,dx=\log{\left(\left|{\sin{\left(x \right)}}\right| \right)} - 2 \sin^{2}{\left(x \right)}+C$ |
 | 奇数乗・逆数の三角関数 | `trig_odd_power/even_reciprocal` 1/(sinᵐx cosⁿx)（m, n は偶数、t=tan x） | 9 | sin²x+cos²x=1 で書き換える、t=tan x と置く（sin²x・cos²x の式）、展開・項の分割をする、基本公式を当てはめる |  | $\int \frac{1}{\sin^{4}{\left(x \right)}}\,dx=- \frac{1}{\tan{\left(x \right)}} - \frac{1}{3 \tan^{3}{\left(x \right)}}+C$ |
 | 奇数乗・逆数の三角関数 | `trig_odd_power/conjugate_sum` sin²x/(1+sin x+cos x)（1を引いた式を掛ける） | 9 | 分母の共役を掛ける、sin²x+cos²x=1 で書き換える、展開・項の分割をする、f'/f の公式（log|f|）を使う、基本公式を当てはめる |  | $\int \frac{\sin^{2}{\left(x \right)}}{\sin{\left(x \right)} + \cos{\left(x \right)} + 1}\,dx=\frac{\log{\left(\sin{\left(x \right)} + 1 \right)}}{2} - \frac{\sin{\left(x \right)}}{2} - \frac{\cos{\left(x \right)}}{2}+C$ |
 | 半角置換 t=tan(x/2) | `half_angle/perfect_square` 分母が完全平方になる | 9 | t=tan(x/2) と置く、因数分解して約分する、一次式の合成を戻す |  | $\int \frac{1}{4 \sin{\left(x \right)} + 3 \cos{\left(x \right)} + 5}\,dx=- \frac{1}{\tan{\left(\frac{x}{2} \right)} + 2}+C$ |
 | 奇数乗・逆数の三角関数 | `trig_odd_power/reciprocal_sin` 1/sin x | 10 | sin²x+cos²x=1 で書き換える、置換して被積分関数全体を書き直す、異なる一次因数の部分分数に分解する |  | $\int \frac{1}{\sin{\left(x \right)}}\,dx=\frac{\log{\left(\frac{1 - \cos{\left(x \right)}}{\cos{\left(x \right)} + 1} \right)}}{2}+C$（途中式のまま $\frac{\log{\left(\left|{\cos{\left(x \right)} - 1}\right| \right)}}{2} - \frac{\log{\left(\left|{\cos{\left(x \right)} + 1}\right| \right)}}{2}$ を最後に整理） |
 | 奇数乗・逆数の三角関数 | `trig_odd_power/reciprocal_cos` 1/cos x | 10 | sin²x+cos²x=1 で書き換える、置換して被積分関数全体を書き直す、異なる一次因数の部分分数に分解する |  | $\int \frac{1}{\cos{\left(x \right)}}\,dx=\frac{\log{\left(\frac{\sin{\left(x \right)} + 1}{1 - \sin{\left(x \right)}} \right)}}{2}+C$（途中式のまま $- \frac{\log{\left(\left|{\sin{\left(x \right)} - 1}\right| \right)}}{2} + \frac{\log{\left(\left|{\sin{\left(x \right)} + 1}\right| \right)}}{2}$ を最後に整理） |
+| 三角関数の式を1つの文字の式に戻す | `one_variable_trig/tan_homog_partial` 分母が sin x と cos x の2次式 | 10 | t=tan x と置く（sin²x・cos²x の式）、異なる一次因数の部分分数に分解する |  | $\int \frac{1}{\left(\sin{\left(x \right)} + 2 \cos{\left(x \right)}\right) \sin{\left(x \right)}}\,dx=\frac{\log{\left(\left|{\frac{\tan{\left(x \right)}}{\tan{\left(x \right)} + 2}}\right| \right)}}{2}+C$ |
+| 三角関数の式を1つの文字の式に戻す | `one_variable_trig/tan_over_sin` tan x と sin x の式の商 | 10 | sin²x+cos²x=1 で書き換える、置換して被積分関数全体を書き直す、異なる一次因数の部分分数に分解する |  | $\int \frac{\tan{\left(x \right)}}{\sin^{2}{\left(x \right)} + 2}\,dx=\frac{\log{\left(\frac{\sin^{2}{\left(x \right)} + 2}{\cos^{2}{\left(x \right)}} \right)}}{6}+C$ |
 | 奇数乗・逆数の三角関数 | `trig_odd_power/tan_x_even` sin²x・cos²x の分母（t=tan x） | 11 | t=tan x と置く（sin²x・cos²x の式）、x=a tanθ と置く、置換に合わせて積分区間を変える |  | $\int_{0}^{\frac{\pi}{6}} \frac{1}{3 \sin^{2}{\left(x \right)} + \cos^{2}{\left(x \right)}}\,dx=\frac{\sqrt{3} \pi}{12}$（ヒント：分母・分子を $\cos^{2} x$ で割り、$t=\tan x$ と置く） |
 | 奇数乗・逆数の三角関数 | `trig_odd_power/double_angle_tangent` tan x/(a±cos 2x)（t=tan x） | 11 | t=tan x と置く（sin²x・cos²x の式）、加法定理で被積分関数を変形する、f'/f の公式（log|f|）を使う |  | $\int \frac{\tan{\left(x \right)}}{2 - \cos{\left(2 x \right)}}\,dx=\frac{\log{\left(3 \tan^{2}{\left(x \right)} + 1 \right)}}{6}+C$ |
+| 三角関数の式を1つの文字の式に戻す | `one_variable_trig/tan_homog_repeated` sin x/(cos x (sin x+a cos x)²) | 11 | t=tan x と置く（sin²x・cos²x の式）、重複因数を含む部分分数に分解する |  | $\int \frac{\sin{\left(x \right)}}{\left(\sin{\left(x \right)} + 2 \cos{\left(x \right)}\right)^{2} \cos{\left(x \right)}}\,dx=\log{\left(\left|{\tan{\left(x \right)} + 2}\right| \right)} + \frac{2}{\tan{\left(x \right)} + 2}+C$ |
+| 三角関数の式を1つの文字の式に戻す | `one_variable_trig/tan_homog_divide_partial` 分子が sin²x で分母に cos²x を含む形 | 11 | t=tan x と置く（sin²x・cos²x の式）、多項式の割り算をする、異なる一次因数の部分分数に分解する |  | $\int \frac{\sin^{2}{\left(x \right)}}{\left(\sin^{2}{\left(x \right)} - 4 \cos^{2}{\left(x \right)}\right) \cos^{2}{\left(x \right)}}\,dx=\log{\left(\left|{\frac{\tan{\left(x \right)} - 2}{\tan{\left(x \right)} + 2}}\right| \right)} + \tan{\left(x \right)}+C$ |
+| 三角関数の式を1つの文字の式に戻す | `one_variable_trig/sum_double_partial` cos 2x/(sin x+cos x の式)（部分分数に分ける） | 11 | 加法定理で被積分関数を変形する、置換して被積分関数全体を書き直す、異なる一次因数の部分分数に分解する |  | $\int \frac{\cos{\left(2 x \right)}}{\left(\sin{\left(x \right)} + \cos{\left(x \right)} + 1\right)^{2}}\,dx=\log{\left(\left|{\sin{\left(x \right)} + \cos{\left(x \right)} + 1}\right| \right)} + \frac{1}{\sin{\left(x \right)} + \cos{\left(x \right)} + 1}+C$ |
+| 三角関数の式を1つの文字の式に戻す | `one_variable_trig/sin_double_partial` sin 2x と sin x・cos x の2次の分母 | 11 | 加法定理で被積分関数を変形する、置換して被積分関数全体を書き直す、異なる一次因数の部分分数に分解する |  | $\int \frac{\sin{\left(2 x \right)}}{\left(\sin{\left(x \right)} + 1\right)^{2}}\,dx=2 \log{\left(\sin{\left(x \right)} + 1 \right)} + \frac{2}{\sin{\left(x \right)} + 1}+C$ |
 | 奇数乗・逆数の三角関数 | `trig_odd_power/tangent_factor` tan x の分数式（分子から tan²x+1 をくくり出す） | 12 | 因数分解と sin²x+cos²x=1 で式をまとめる、t=tan x と置く（sin²x・cos²x の式）、多項式の割り算をする、基本公式を当てはめる |  | $\int \frac{\tan^{3}{\left(x \right)} + \tan{\left(x \right)}}{\tan^{2}{\left(x \right)} + 2}\,dx=\frac{\log{\left(\tan^{2}{\left(x \right)} + 2 \right)}}{2}+C$ |
+| 三角関数の式を1つの文字の式に戻す | `one_variable_trig/tan_poly_divide` tan x の式を展開した分数（割り算する） | 12 | 因数分解と sin²x+cos²x=1 で式をまとめる、t=tan x と置く（sin²x・cos²x の式）、多項式の割り算をする |  | $\int \frac{\tan^{3}{\left(x \right)} - \tan^{2}{\left(x \right)} + \tan{\left(x \right)} - 1}{\tan^{2}{\left(x \right)}}\,dx=\log{\left(\left|{\tan{\left(x \right)}}\right| \right)} + \frac{1}{\tan{\left(x \right)}}+C$ |
+| 三角関数の式を1つの文字の式に戻す | `one_variable_trig/half_angle_partial` 1/(a sin x+b cos x+c)（分母が因数分解できる） | 12 | t=tan(x/2) と置く、異なる一次因数の部分分数に分解する |  | $\int \frac{1}{2 \sin{\left(x \right)} + \cos{\left(x \right)} + 2}\,dx=\log{\left(\left|{\frac{\tan{\left(\frac{x}{2} \right)} + 1}{\tan{\left(\frac{x}{2} \right)} + 3}}\right| \right)}+C$ |
 | 置換して全体を書き直す | `substitution_rewrite/exp_rational` t=eˣ で有理関数にする | 8 | 置換して被積分関数全体を書き直す、異なる一次因数の部分分数に分解する |  | $\int \frac{1}{e^{x} + 1}\,dx=x - \log{\left(e^{x} + 1 \right)}+C$ |
+| eˣ の式 | `exp_form/balance_partial` eˣ と e^{−x} が分母にある形（部分分数に分ける） | 8 | 置換して被積分関数全体を書き直す、異なる一次因数の部分分数に分解する |  | $\int \frac{1}{e^{x} + 3 + 2 e^{- x}}\,dx=\log{\left(\frac{e^{x} + 1}{e^{x} + 2} \right)}+C$ |
+| x+1/x・x−1/x の置換 | `reciprocal_form/factored_direct` x の累乗で割ると x±1/x の式になる分数式 | 9 | 掛ける・割る・くくり出すことで導関数を作る、f(g(x))g'(x) の形を見つける |  | $\int \frac{x^{5} - x}{\left(x^{4} + 1\right)^{2}}\,dx=- \frac{x^{2}}{2 x^{4} + 2}+C$ |
+| x+1/x・x−1/x の置換 | `reciprocal_form/factored_divide` x の累乗で割ると x±1/x の式になる分数式（割り算する） | 12 | 掛ける・割る・くくり出すことで導関数を作る、置換して被積分関数全体を書き直す、多項式の割り算をする |  | $\int \frac{x^{4} - 1}{x^{2} \left(x^{2} + x + 1\right)}\,dx=x + \log{\left(\left|{\frac{x}{x^{2} + x + 1}}\right| \right)} + \frac{1}{x}+C$ |
 | 置換と部分積分の併用 | `parts_with_substitution/odd_power_exp` x³ e^{x²} | 8 | 置換して被積分関数全体を書き直す、部分積分をする、基本公式を当てはめる |  | $\int x^{3} e^{x^{2}}\,dx=\frac{\left(x^{2} - 1\right) e^{x^{2}}}{2}+C$ |
 | 置換と部分積分の併用 | `parts_with_substitution/exp_root` e^{√x} | 8 | 根号全体を置き換えて有理化する、部分積分をする、基本公式を当てはめる |  | $\int e^{\sqrt{x}}\,dx=\left(2 \sqrt{x} - 2\right) e^{\sqrt{x}}+C$ |
 | 積分する側を工夫する部分積分 | `parts_design/log_trig` log(sin x)/cos²x の形 | 8 | 部分積分をする、sin²x+cos²x=1 で書き換える、f(g(x))g'(x) の形を見つける |  | $\int \frac{\log{\left(\sin{\left(x \right)} \right)}}{\cos^{2}{\left(x \right)}}\,dx=- x + \log{\left(\sin{\left(x \right)} \right)} \tan{\left(x \right)}+C$ |
 | 積分する側を工夫する部分積分 | `parts_design/x_times_derivative` x×（三角関数の分数の導関数） | 8 | f(g(x))g'(x) の形を見つける、次数下げ・積和の公式を使う、部分積分をする |  | $\int \frac{x \sin{\left(x \right)}}{\left(\cos{\left(x \right)} + 1\right)^{2}}\,dx=\frac{x}{\cos{\left(x \right)} + 1} - \tan{\left(\frac{x}{2} \right)}+C$ |
+| 置換と部分積分の組み合わせ | `substitution_parts/exp_direct` e^{eˣ} と eˣ の式の積 | 8 | 置換して被積分関数全体を書き直す、部分積分をする |  | $\int e^{2 x + e^{x}}\,dx=\left(e^{x} - 1\right) e^{e^{x}}+C$ |
 | 置換と部分積分の併用 | `parts_with_substitution/log_linear` x log(x+a)（定数を足した部分積分） | 9 | 部分積分をする、積分する側に都合のよい定数を足す |  | $\int x \log{\left(x + 2 \right)}\,dx=- \frac{x^{2}}{4} + x + \left(\frac{x^{2}}{2} - 2\right) \log{\left(x + 2 \right)}+C$ |
 | 置換と部分積分の併用 | `parts_with_substitution/log_over_linear_square` log x/(x+a)²（定数を足した部分積分） | 9 | 部分積分をする、積分する側に都合のよい定数を足す |  | $\int \frac{\log{\left(x \right)}}{\left(x + 1\right)^{2}}\,dx=\frac{x \log{\left(x \right)}}{x + 1} - \log{\left(x + 1 \right)}+C$（途中式のまま $\log{\left(x \right)} - \log{\left(x + 1 \right)} - \frac{\log{\left(x \right)}}{x + 1}$ を最後に整理） |
 | 置換と部分積分の併用 | `parts_with_substitution/log_over_exp` e⁻ˣ log(eˣ+a)（定数を足した部分積分） | 9 | 部分積分をする、積分する側に都合のよい定数を足す |  | $\int e^{- x} \log{\left(e^{x} + 1 \right)}\,dx=x - \left(1 + e^{- x}\right) \log{\left(e^{x} + 1 \right)}+C$ |
@@ -196,8 +222,11 @@
 | 積分する側を工夫する部分積分 | `parts_design/log_ratio` x log|(x+a)/(x−a) | 9 | 部分積分をする、積分する側に都合のよい定数を足す |  | $\int x \log{\left(\left|{\frac{x + 1}{x - 1}}\right| \right)}\,dx=x + \left(\frac{x^{2}}{2} - \frac{1}{2}\right) \log{\left(\left|{\frac{x + 1}{x - 1}}\right| \right)}+C$ |
 | 積分する側を工夫する部分積分 | `parts_design/log_power_over` log(xⁿ+a)/xⁿ⁺¹ | 9 | 部分積分をする、積分する側に都合のよい定数を足す |  | $\int \frac{\log{\left(x + 1 \right)}}{x^{2}}\,dx=\log{\left(x \right)} + \frac{\left(- x - 1\right) \log{\left(x + 1 \right)}}{x}+C$ |
 | 置換と部分積分の併用 | `parts_with_substitution/log_quadratic_definite` log(1+x²)（tan置換に続く） | 10 | 部分積分をする、多項式の割り算をする、x=a tanθ と置く、置換に合わせて積分区間を変える、端点を代入して値を整理する |  | $\int_{0}^{1} \log{\left(x^{2} + 1 \right)}\,dx=-2 + \log{\left(2 \right)} + \frac{\pi}{2}$（ヒント：$1=(x)'$ とみて部分積分し、残った分数式で $x=\tan\theta$ と置く） |
+| 置換と部分積分の組み合わせ | `substitution_parts/tan_parts` e^{tan x} と三角関数の積 | 10 | t=tan x と置く（sin²x・cos²x の式）、部分積分をする |  | $\int \frac{e^{\tan{\left(x \right)}} \sin{\left(x \right)}}{\cos^{3}{\left(x \right)}}\,dx=\left(\tan{\left(x \right)} - 1\right) e^{\tan{\left(x \right)}}+C$ |
 | 積分する側を工夫する部分積分 | `parts_design/exp_sine_double` sin 2x と指数が三角関数の式 | 11 | 加法定理で被積分関数を変形する、置換して被積分関数全体を書き直す、部分積分をする |  | $\int e^{\sin{\left(x \right)}} \sin{\left(2 x \right)}\,dx=\left(2 \sin{\left(x \right)} - 2\right) e^{\sin{\left(x \right)}}+C$ |
+| 置換と部分積分の組み合わせ | `substitution_parts/trig_parts` sin 2x・cos 2x と sin x・cos x の式の積 | 11 | 加法定理で被積分関数を変形する、置換して被積分関数全体を書き直す、部分積分をする |  | $\int \log{\left(\sin{\left(x \right)} \right)} \sin{\left(2 x \right)}\,dx=\log{\left(\sin{\left(x \right)} \right)} \sin^{2}{\left(x \right)} - \frac{\sin^{2}{\left(x \right)}}{2}+C$ |
 | 積分する側を工夫する部分積分 | `parts_design/simple_log_derivative` 導関数が簡単になる log の部分積分 | 12 | 部分積分をする、隠れた関数とその導関数を見抜く |  | $\int \log{\left(\frac{\sin{\left(x \right)} + 1}{\cos{\left(x \right)}} \right)} \cos{\left(x \right)}\,dx=\log{\left(\frac{\sin{\left(x \right)} + 1}{\cos{\left(x \right)}} \right)} \sin{\left(x \right)} + \log{\left(\cos{\left(x \right)} \right)}+C$ |
+| 置換と部分積分の組み合わせ | `substitution_parts/trig_parts_twice` cos³x と e^{sin x} の積 | 12 | sin²x+cos²x=1 で書き換える、置換して被積分関数全体を書き直す、部分積分をする、部分積分を繰り返す（追加1回ごと） |  | $\int e^{\sin{\left(x \right)}} \cos^{3}{\left(x \right)}\,dx=- \left(1 - \sin{\left(x \right)}\right)^{2} e^{\sin{\left(x \right)}}+C$ |
 | 置換と部分積分の併用 | `parts_with_substitution/x_sine_over_cos_squared` x sin x/cos²x（部分積分の後に 1/cos x の積分） | 16 | f(g(x))g'(x) の形を見つける、部分積分をする、sin²x+cos²x=1 で書き換える、置換して被積分関数全体を書き直す、異なる一次因数の部分分数に分解する |  | $\int \frac{x \sin{\left(x \right)}}{\cos^{2}{\left(x \right)}}\,dx=\frac{x}{\cos{\left(x \right)}} + \frac{\log{\left(\frac{1 - \sin{\left(x \right)}}{\sin{\left(x \right)} + 1} \right)}}{2}+C$ |
 | 部分分数（重複因数） | `partial_fraction_repeated/high_power` 1/(xⁿ(x²−1))・1/(xⁿ(x²+1))（分子を書き換えて次数を下げる） | 8 | 足して引いて、分子を分母や導関数にそろえる、f'/f の公式（log|f|）を使う |  | $\int \frac{1}{x^{3} \left(x^{2} - 1\right)}\,dx=\frac{\log{\left(\left|{\frac{x^{2} - 1}{x^{2}}}\right| \right)}}{2} + \frac{1}{2 x^{2}}+C$（途中式のまま $- \log{\left(\left|{x}\right| \right)} + \frac{\log{\left(\left|{x^{2} - 1}\right| \right)}}{2} + \frac{1}{2 x^{2}}$ を最後に整理） |
 | 平方完成とtan置換 | `complete_square_tangent/numerator_split` 分子を f' と定数に分ける | 9 | 平方完成する、f'/f の公式（log|f|）を使う、x=a tanθ と置く、置換に合わせて積分区間を変える、基本公式を当てはめる |  | $\int_{-1}^{0} \frac{x + 2}{x^{2} + 2 x + 2}\,dx=\frac{\log{\left(2 \right)}}{2} + \frac{\pi}{4}$（ヒント：分子を分母の導関数の定数倍と定数に分け、定数の項は分母を平方完成する） |
@@ -267,6 +296,7 @@
 | 隠れた関数とその導関数 | `hidden_derivative/log_squared` log の式とその導関数の積 | 8 | 隠れた関数とその導関数を見抜く |  | $\int \frac{\log{\left(1 + \frac{1}{x} \right)}}{x \left(x + 1\right)}\,dx=- \frac{\log{\left(1 + \frac{1}{x} \right)}^{2}}{2}+C$ |
 | 隠れた関数とその導関数 | `hidden_derivative/root_sum_power` (x+√(x²+1))ⁿ/√(x²+1) | 8 | 隠れた関数とその導関数を見抜く |  | $\int \frac{\left(x + \sqrt{x^{2} + 1}\right)^{2}}{\sqrt{x^{2} + 1}}\,dx=\frac{\left(x + \sqrt{x^{2} + 1}\right)^{2}}{2}+C$ |
 | xˣ などの微分の逆向き | `function_power/self_power` xˣ などの微分の逆向き | 8 | f(x) の g(x) 乗を、e の g(x) log f(x) 乗と書く、f(g(x))g'(x) の形を見つける |  | $\int \left(\log{\left(x \right)} + 1\right) e^{x \log{\left(x \right)}}\,dx=e^{x \log{\left(x \right)}}+C$ |
+| 商・積の微分が隠れた置換 | `hidden_rule_substitution/product_direct` 分母に e^{−x} を含み、eˣ を掛けると見える形 | 9 | 掛ける・割る・くくり出すことで導関数を作る、f'/f の公式（log|f|）を使う |  | $\int \frac{x + 1}{x - e^{- x}}\,dx=\log{\left(\left|{x e^{x} - 1}\right| \right)}+C$ |
 
 ## Lv4（スコア 13〜18）
 
@@ -277,9 +307,15 @@
 | eᵍ を含む積の微分の逆向き（g は x の式） | `exp_product/hidden_square_core` 置換すると eᵗ((1−t)/(1+t²))² になる形 | 15 | 置換して被積分関数全体を書き直す、足して引いて、分子を分母や導関数にそろえる、積・商の微分の逆向き（eˣ(f+f') など）を公式として使う |  | $\int \frac{\left(1 - \log{\left(x \right)}\right)^{2}}{\left(\log{\left(x \right)}^{2} + 1\right)^{2}}\,dx=\frac{x}{\log{\left(x \right)}^{2} + 1}+C$ |
 | eᵍ を含む積の微分の逆向き（g は x の式） | `exp_product/log_inserted` log x の式に項を足して引く形 | 15 | 置換して被積分関数全体を書き直す、足して引いて、分子を分母や導関数にそろえる、積・商の微分の逆向き（eˣ(f+f') など）を公式として使う |  | $\int \left(\log{\left(\log{\left(x \right)} \right)} + \frac{1}{\log{\left(x \right)}^{2}}\right)\,dx=x \left(\log{\left(\log{\left(x \right)} \right)} - \frac{1}{\log{\left(x \right)}}\right)+C$ |
 | 半角置換 t=tan(x/2) | `half_angle/with_tangent` tan置換に続く | 13 | t=tan(x/2) と置く、置換に合わせて積分区間を変える、x=a tanθ と置く、置換に合わせて積分区間を変える |  | $\int_{0}^{\frac{\pi}{2}} \frac{1}{\cos{\left(x \right)} + 2}\,dx=\frac{\sqrt{3} \pi}{9}$（ヒント：$t=\tan\frac{x}{2}$ と置いて分数式にし、続けて $t=a\tan\theta$ と置く） |
+| 三角関数の式を1つの文字の式に戻す | `one_variable_trig/tan_double_partial` 分母が sin 2x と cos 2x の1次式 | 13 | 加法定理で被積分関数を変形する、t=tan x と置く（sin²x・cos²x の式）、異なる一次因数の部分分数に分解する |  | $\int \frac{1}{2 \sin{\left(2 x \right)} + \cos{\left(2 x \right)} + 2}\,dx=\frac{\log{\left(\left|{\frac{\tan{\left(x \right)} + 1}{\tan{\left(x \right)} + 3}}\right| \right)}}{2}+C$ |
 | 恒等式で形を変える | `trig_rewrite/sum_to_product` sin 3x を掛けて和積の公式を使う | 14 | 掛ける・割る・くくり出すことで導関数を作る、加法定理で被積分関数を変形する、加法定理で被積分関数を変形する、因数分解して約分する |  | $\int \frac{\cos{\left(4 x \right)} + \cos{\left(5 x \right)}}{1 - 2 \cos{\left(3 x \right)}}\,dx=- \sin{\left(x \right)} - \frac{\sin{\left(2 x \right)}}{2}+C$ |
 | 半角置換 t=tan(x/2) | `half_angle/sine_tangent` 1/(2+sin x)（平方完成とtan置換に続く） | 15 | t=tan(x/2) と置く、置換に合わせて積分区間を変える、平方完成する、x=a tanθ と置く、置換に合わせて積分区間を変える |  | $\int_{0}^{\frac{\pi}{2}} \frac{1}{\sin{\left(x \right)} + 2}\,dx=\frac{\sqrt{3} \pi}{9}$（ヒント：$t=\tan\frac{x}{2}$ と置き、分母の2次式を平方完成する） |
+| 三角関数の式を1つの文字の式に戻す | `one_variable_trig/tan_poly_partial` tan x の式を展開した分数（部分分数に分ける） | 15 | 因数分解と sin²x+cos²x=1 で式をまとめる、t=tan x と置く（sin²x・cos²x の式）、異なる一次因数の部分分数に分解する |  | $\int \frac{\tan^{3}{\left(x \right)} + 2 \tan^{2}{\left(x \right)} + \tan{\left(x \right)} + 2}{\left(\tan{\left(x \right)} + 1\right) \tan{\left(x \right)}}\,dx=\log{\left(\frac{\tan^{2}{\left(x \right)}}{\left|{\tan{\left(x \right)} + 1}\right|} \right)}+C$ |
 | 奇数乗・逆数の三角関数 | `trig_odd_power/tangent_factor_definite` (tan⁴x+…)/(tan²x−a²)（分子から tan²x+1 をくくり出す） | 16 | 因数分解と sin²x+cos²x=1 で式をまとめる、t=tan x と置く（sin²x・cos²x の式）、多項式の割り算をする、異なる一次因数の部分分数に分解する、置換に合わせて積分区間を変える |  | $\int_{0}^{\frac{\pi}{4}} \frac{\tan^{4}{\left(x \right)} - \tan^{2}{\left(x \right)} - 2}{\tan^{2}{\left(x \right)} - 4}\,dx=1 - \frac{\log{\left(3 \right)}}{2}$ |
+| x+1/x・x−1/x の置換 | `reciprocal_form/factored_partial` x の累乗で割ると x±1/x の式になる分数式（部分分数） | 15 | 掛ける・割る・くくり出すことで導関数を作る、置換して被積分関数全体を書き直す、異なる一次因数の部分分数に分解する |  | $\int \frac{x^{3} - x}{\left(x^{2} + 1\right) \left(x^{4} + 3 x^{2} + 1\right)}\,dx=\log{\left(x^{2} + 1 \right)} - \frac{\log{\left(x^{4} + 3 x^{2} + 1 \right)}}{2}+C$ |
+| x+1/x・x−1/x の置換 | `reciprocal_form/expanded_square` 係数が左右対称な4次の分母（平方になる） | 15 | 掛ける・割る・くくり出すことで導関数を作る、根号や分母の中を平方の形にする、f(g(x))g'(x) の形を見つける |  | $\int \frac{x^{2} + 1}{x^{4} + 2 x^{3} - x^{2} - 2 x + 1}\,dx=- \frac{x}{x^{2} + x - 1}+C$ |
+| x+1/x・x−1/x の置換 | `reciprocal_form/expanded_partial` 係数が左右対称な4次の分母（部分分数に分ける） | 15 | 掛ける・割る・くくり出すことで導関数を作る、置換して被積分関数全体を書き直す、異なる一次因数の部分分数に分解する |  | $\int \frac{x^{2} - 1}{x^{4} + 4 x^{3} + 5 x^{2} + 4 x + 1}\,dx=\frac{\log{\left(\left|{\frac{x^{2} + x + 1}{x^{2} + 3 x + 1}}\right| \right)}}{2}+C$ |
+| x+1/x・x−1/x の置換 | `reciprocal_form/factored_repeated` x の累乗で割ると x±1/x の式になる分数式（重複因数） | 16 | 掛ける・割る・くくり出すことで導関数を作る、置換して被積分関数全体を書き直す、重複因数を含む部分分数に分解する |  | $\int \frac{x^{4} - 1}{x \left(x^{2} + x - 1\right)^{2}}\,dx=\frac{x}{x^{2} + x - 1} + \log{\left(\left|{\frac{x^{2} + x - 1}{x}}\right| \right)}+C$ |
 | 置換して全体を書き直す | `substitution_rewrite/reciprocal_sum` x⁴ の分母（t=x±1/x と部分分数） | 17 | 掛ける・割る・くくり出すことで導関数を作る、平方完成する、置換して被積分関数全体を書き直す、異なる一次因数の部分分数に分解する |  | $\int \frac{x^{2} - 1}{x^{4} + x^{2} + 1}\,dx=\frac{\log{\left(\frac{x^{2} - x + 1}{x^{2} + x + 1} \right)}}{2}+C$ |
 | 置換して全体を書き直す | `substitution_rewrite/hidden_exp_quotient` e^{sin²x} を含む分数（置換2回の後に商の微分の逆向き） | 17 | sin²x+cos²x=1 で書き換える、置換して被積分関数全体を書き直す、足して引いて、分子を分母や導関数にそろえる、積・商の微分の逆向き（eˣ(f+f') など）を公式として使う |  | $\int \frac{\left(\cos^{2}{\left(x \right)} + 1\right) e^{\sin^{2}{\left(x \right)}} \cos{\left(x \right)}}{\sin^{5}{\left(x \right)}}\,dx=- \frac{e^{\sin^{2}{\left(x \right)}}}{2 \sin^{4}{\left(x \right)}}+C$ |
 | 置換して全体を書き直す | `substitution_rewrite/reciprocal_difference` x⁴ の分母の定積分（t=x−1/x） | 18 | 掛ける・割る・くくり出すことで導関数を作る、平方完成する、置換して被積分関数全体を書き直す、x=a tanθ と置く、置換に合わせて積分区間を変える |  | $\int_{1}^{\frac{1}{2} + \frac{\sqrt{5}}{2}} \frac{x^{2} + 1}{x^{4} - x^{2} + 1}\,dx=\frac{\pi}{4}$ |
@@ -287,7 +323,9 @@
 | 置換と部分積分の併用 | `parts_with_substitution/log_over_quadratic_square` x log x/(x²+a)²（定数を足した部分積分） | 13 | f(g(x))g'(x) の形を見つける、部分積分をする、積分する側に都合のよい定数を足す、f'/f の公式（log|f|）を使う |  | $\int \frac{x \log{\left(x \right)}}{\left(x^{2} + 1\right)^{2}}\,dx=\frac{x^{2} \log{\left(x \right)}}{2 x^{2} + 2} - \frac{\log{\left(x^{2} + 1 \right)}}{4}+C$ |
 | 部分積分で打ち消す | `cancel_by_parts/exp_remainder` 求まらない積分を部分積分で打ち消す | 13 | 部分積分をする、部分積分を繰り返す（追加1回ごと）、求まらない積分どうしを部分積分で打ち消す |  | $\int \frac{\left(x \cos^{3}{\left(x \right)} - \sin{\left(x \right)}\right) e^{\sin{\left(x \right)}}}{\cos^{2}{\left(x \right)}}\,dx=\left(x - \frac{1}{\cos{\left(x \right)}}\right) e^{\sin{\left(x \right)}}+C$ |
 | 隠れた形と部分積分 | `parts_hidden/log_tangent_square` log(tan x)/(sin x+a cos x)² | 15 | t=tan x と置く（sin²x・cos²x の式）、部分積分をする、積分する側に都合のよい定数を足す |  | $\int \frac{\log{\left(\tan{\left(x \right)} \right)}}{\left(\sin{\left(x \right)} + \cos{\left(x \right)}\right)^{2}}\,dx=- \log{\left(\tan{\left(x \right)} + 1 \right)} + \frac{\log{\left(\tan{\left(x \right)} \right)} \sin{\left(x \right)}}{\sin{\left(x \right)} + \cos{\left(x \right)}}+C$ |
+| 置換と部分積分の組み合わせ | `substitution_parts/reciprocal_parts` x+1/x・x−1/x を中にもつ式 | 15 | 掛ける・割る・くくり出すことで導関数を作る、置換して被積分関数全体を書き直す、部分積分をする |  | $\int \frac{\left(x^{4} - 1\right) e^{x + \frac{1}{x}}}{x^{3}}\,dx=\left(x - 1 + \frac{1}{x}\right) e^{x + \frac{1}{x}}+C$ |
 | 隠れた形と部分積分 | `parts_hidden/log_of_inner` ∫u' log u の形を見抜く | 16 | 隠れた関数とその導関数を見抜く、置換して被積分関数全体を書き直す、部分積分をする |  | $\int \left(x + 1\right) \left(x + \log{\left(x \right)}\right) e^{x}\,dx=x \left(x + \log{\left(x \right)} - 1\right) e^{x}+C$ |
+| 置換と部分積分の組み合わせ | `substitution_parts/exp_hidden` xeˣ・x log x を中にもつ式 | 16 | 隠れた関数とその導関数を見抜く、置換して被積分関数全体を書き直す、部分積分をする |  | $\int x \left(x + 1\right) e^{x e^{x} + 2 x}\,dx=\left(x e^{x} - 1\right) e^{x e^{x}}+C$ |
 | 置換と部分積分の併用 | `parts_with_substitution/log_two_roots` log(√x+√(x+a))（定数を足した部分積分） | 17 | 隠れた関数とその導関数を見抜く、部分積分をする、積分する側に都合のよい定数を足す |  | $\int \log{\left(\sqrt{x} + \sqrt{x + 1} \right)}\,dx=\left(x + \frac{1}{2}\right) \log{\left(\sqrt{x} + \sqrt{x + 1} \right)} - \frac{\sqrt{x^{2} + x}}{2}+C$ |
 | 積分する側を工夫する部分積分 | `parts_design/sum_square` x/(sin x+cos x)² | 17 | t=tan x と置く（sin²x・cos²x の式）、部分積分をする、積分する側に都合のよい定数を足す、f'/f の公式（log|f|）を使う |  | $\int \frac{x}{\left(\sin{\left(x \right)} + \cos{\left(x \right)}\right)^{2}}\,dx=\frac{x \left(\sin{\left(x \right)} - \cos{\left(x \right)}\right)}{2 \sin{\left(x \right)} + 2 \cos{\left(x \right)}} + \frac{\log{\left(\left|{\sin{\left(x \right)} + \cos{\left(x \right)}}\right| \right)}}{2}+C$ |
 | 部分分数（既約二次因数） | `rational_quadratic_factor/linear_quadratic` 一次因数と x²+1（相方と組にする） | 14 | 相方の積分と組にする、f'/f の公式（log|f|）を使う、x=a tanθ と置く、置換に合わせて積分区間を変える |  | $\int_{0}^{1} \frac{1}{\left(x + 1\right) \left(x^{2} + 1\right)}\,dx=\frac{\log{\left(2 \right)}}{4} + \frac{\pi}{8}$ |
@@ -317,18 +355,27 @@
 | 隠れた関数とその導関数 | `hidden_derivative/product_pair` 2つの因数の積の分母（対数の差に分ける） | 14 | 隠れた関数とその導関数を見抜く、足して引いて、分子を分母や導関数にそろえる |  | $\int \frac{x^{2}}{\left(x \sin{\left(x \right)} + \cos{\left(x \right)}\right) \left(x \cos{\left(x \right)} - \sin{\left(x \right)}\right)}\,dx=\log{\left(\left|{\frac{x \sin{\left(x \right)} + \cos{\left(x \right)}}{x \cos{\left(x \right)} - \sin{\left(x \right)}}}\right| \right)}+C$ |
 | 隠れた関数とその導関数 | `hidden_derivative/sum_difference` (sin x+cos x)/(a+b sin 2x)（t=sin x−cos x） | 14 | 隠れた関数とその導関数を見抜く、sin²x+cos²x=1 で書き換える、異なる一次因数の部分分数に分解する |  | $\int_{0}^{\frac{\pi}{4}} \frac{\sin{\left(x \right)} + \cos{\left(x \right)}}{16 \sin{\left(2 x \right)} + 9}\,dx=\frac{\log{\left(3 \right)}}{20}$ |
 | 隠れた関数とその導関数 | `hidden_derivative/ratio_square` g/x の導関数を作る（2乗の分母） | 15 | 掛ける・割る・くくり出すことで導関数を作る、隠れた関数とその導関数を見抜く |  | $\int \frac{1 - \log{\left(x \right)}}{\left(x + \log{\left(x \right)}\right)^{2}}\,dx=- \frac{x}{x + \log{\left(x \right)}}+C$ |
+| 商・積の微分が隠れた置換 | `hidden_rule_substitution/quotient_direct` 2つの関数の比をまとめる形 | 15 | 掛ける・割る・くくり出すことで導関数を作る、隠れた関数とその導関数を見抜く |  | $\int \frac{x \sin{\left(x \right)} + \cos{\left(x \right)}}{\left(x + \cos{\left(x \right)}\right)^{2}}\,dx=\frac{x}{x + \cos{\left(x \right)}}+C$ |
+| 商・積の微分が隠れた置換 | `hidden_rule_substitution/sum_log` 分母と分子を同じ式で割る形 | 15 | 掛ける・割る・くくり出すことで導関数を作る、隠れた関数とその導関数を見抜く |  | $\int \frac{x + 1}{x^{2} + x \log{\left(x \right)}}\,dx=\log{\left(\left|{x + \log{\left(x \right)}}\right| \right)}+C$ |
+| 商・積の微分が隠れた置換 | `hidden_rule_substitution/quotient_divide` 2つの関数の比をまとめる形（割り算する） | 16 | 掛ける・割る・くくり出すことで導関数を作る、隠れた関数とその導関数を見抜く、多項式の割り算をする |  | $\int \frac{\left(x - 1\right) e^{2 x}}{x^{2} \left(x + e^{x}\right)}\,dx=\log{\left(\left|{\frac{x}{x + e^{x}}}\right| \right)} + \frac{e^{x}}{x}+C$ |
+| 商・積の微分が隠れた置換 | `hidden_rule_substitution/sum_square` 分母と分子を同じ式で割る形（分母が2乗） | 17 | 掛ける・割る・くくり出すことで導関数を作る、隠れた関数とその導関数を見抜く、f(g(x))g'(x) の形を見つける |  | $\int \frac{\cos^{2}{\left(x \right)} + 1}{\left(x \cos{\left(x \right)} + \sin{\left(x \right)}\right)^{2}}\,dx=- \frac{1}{x + \tan{\left(x \right)}}+C$ |
 | 隠れた関数とその導関数 | `hidden_derivative/xexp_fraction` (x+1)/(x(xeˣ+a))（t=xeˣ を見抜く） | 19 | 掛ける・割る・くくり出すことで導関数を作る、隠れた関数とその導関数を見抜く、異なる一次因数の部分分数に分解する |  | $\int \frac{x + 1}{x \left(x e^{x} + 1\right)}\,dx=\log{\left(e^{x} \left|{\frac{x}{x e^{x} + 1}}\right| \right)}+C$ |
 | 隠れた関数とその導関数 | `hidden_derivative/ratio_difference` g/x の導関数を作る（2乗の差の分母） | 19 | 掛ける・割る・くくり出すことで導関数を作る、隠れた関数とその導関数を見抜く、異なる一次因数の部分分数に分解する |  | $\int \frac{1 - \log{\left(x \right)}}{x^{2} - \log{\left(x \right)}^{2}}\,dx=\frac{\log{\left(\left|{\frac{x + \log{\left(x \right)}}{x - \log{\left(x \right)}}}\right| \right)}}{2}+C$ |
 | 隠れた関数とその導関数 | `hidden_derivative/trig_quotient_square` 分母が (x sin x+n cos x)² の式 | 19 | 掛ける・割る・くくり出すことで導関数を作る、隠れた関数とその導関数を見抜く、部分積分をする |  | $\int \frac{x^{2}}{\left(x \sin{\left(x \right)} + \cos{\left(x \right)}\right)^{2}}\,dx=\frac{- x \cos{\left(x \right)} + \sin{\left(x \right)}}{x \sin{\left(x \right)} + \cos{\left(x \right)}}+C$（途中式のまま $- \frac{x}{\left(x \sin{\left(x \right)} + \cos{\left(x \right)}\right) \cos{\left(x \right)}} + \tan{\left(x \right)}$ を最後に整理） |
+| 商・積の微分が隠れた置換 | `hidden_rule_substitution/product_partial` xeˣ・x log x などをまとめる形 | 19 | 掛ける・割る・くくり出すことで導関数を作る、隠れた関数とその導関数を見抜く、異なる一次因数の部分分数に分解する |  | $\int \frac{\log{\left(x \right)} + 1}{x \left(x \log{\left(x \right)} + 1\right) \log{\left(x \right)}}\,dx=\log{\left(\left|{\frac{x \log{\left(x \right)}}{x \log{\left(x \right)} + 1}}\right| \right)}+C$ |
+| 商・積の微分が隠れた置換 | `hidden_rule_substitution/quotient_partial` 2つの関数の比をまとめる形（部分分数に分ける） | 19 | 掛ける・割る・くくり出すことで導関数を作る、隠れた関数とその導関数を見抜く、異なる一次因数の部分分数に分解する |  | $\int \frac{1 - \log{\left(x \right)}}{\left(x + \log{\left(x \right)}\right) \log{\left(x \right)}}\,dx=\log{\left(\left|{\frac{\log{\left(x \right)}}{x + \log{\left(x \right)}}}\right| \right)}+C$ |
+| 商・積の微分が隠れた置換 | `hidden_rule_substitution/quotient_repeated` 2つの関数の比をまとめる形（重複因数が残る） | 20 | 掛ける・割る・くくり出すことで導関数を作る、隠れた関数とその導関数を見抜く、重複因数を含む部分分数に分解する |  | $\int \frac{\left(1 - \log{\left(x \right)}\right) \log{\left(x \right)}}{x \left(x + \log{\left(x \right)}\right)^{2}}\,dx=\frac{x}{x + \log{\left(x \right)}} + \log{\left(\left|{\frac{x + \log{\left(x \right)}}{x}}\right| \right)}+C$ |
 
 ## Lv5（スコア 19〜99）
 
 | 系統 | 細分類 | スコア | 主解法の操作 | 別解（スコア） | 例 |
 | --- | --- | ---: | --- | --- | --- |
+| 置換と部分積分の組み合わせ | `substitution_parts/log_outside` log x と、分数式の微分になる式の積 | 19 | 掛ける・割る・くくり出すことで導関数を作る、置換して被積分関数全体を書き直す、部分積分をする、異なる一次因数の部分分数に分解する |  | $\int \frac{\left(x^{2} - 1\right) \log{\left(x \right)}}{4 x^{4} + 20 x^{3} + 33 x^{2} + 20 x + 4}\,dx=- \frac{x \log{\left(x \right)}}{4 x^{2} + 10 x + 4} + \frac{\log{\left(\left|{\frac{2 x + 1}{x + 2}}\right| \right)}}{6}+C$ |
 | 隠れた形と部分積分 | `parts_hidden/log_over_square_partner` x log(x+1)/(x²+1)² | 20 | f(g(x))g'(x) の形を見つける、部分積分をする、相方の積分と組にする、f'/f の公式（log|f|）を使う、x=a tanθ と置く |  | $\int_{0}^{1} \frac{x \log{\left(x + 1 \right)}}{\left(x^{2} + 1\right)^{2}}\,dx=- \frac{\log{\left(2 \right)}}{8} + \frac{\pi}{16}$ |
 | 隠れた形と部分積分 | `parts_hidden/self_power_log` 指数の部分を t と置いて teᵗ にする | 22 | f(x) の g(x) 乗を、e の g(x) log f(x) 乗と書く、隠れた関数とその導関数を見抜く、置換して被積分関数全体を書き直す、部分積分をする |  | $\int x \left(\log{\left(x \right)} + 1\right) e^{x \log{\left(x \right)}} \log{\left(x \right)}\,dx=\left(x \log{\left(x \right)} - 1\right) e^{x \log{\left(x \right)}}+C$ |
 | 隠れた形と部分積分 | `parts_hidden/king_square_weight` x² cos x/(1+sin x)² | 22 | f(g(x))g'(x) の形を見つける、部分積分をする、x=a+b−t と置いて元の積分と比べる、次数下げ・積和の公式を使う（組み合わせ +5） |  | $\int_{0}^{\pi} \frac{x^{2} \cos{\left(x \right)}}{\left(\sin{\left(x \right)} + 1\right)^{2}}\,dx=- \pi^{2} + 2 \pi$ |
 | 隠れた形と部分積分 | `parts_hidden/power_log_root` xⁿ+1 の n乗根と log の積 | 23 | 掛ける・割る・くくり出すことで導関数を作る、隠れた関数とその導関数を見抜く、置換して被積分関数全体を書き直す、部分積分をする |  | $\int \frac{\sqrt{x^{2} + 1} \left(- 2 \log{\left(x \right)} + \log{\left(x^{2} + 1 \right)}\right)}{x^{4}}\,dx=\frac{\left(1 + \frac{1}{x^{2}}\right)^{\frac{3}{2}} \left(2 - 3 \log{\left(1 + \frac{1}{x^{2}} \right)}\right)}{9}+C$ |
+| 置換と部分積分の組み合わせ | `substitution_parts/quotient_parts` 2つの関数の比を中にもつ式 | 23 | 掛ける・割る・くくり出すことで導関数を作る、隠れた関数とその導関数を見抜く、置換して被積分関数全体を書き直す、部分積分をする |  | $\int \frac{\left(1 - \log{\left(x \right)}\right) \log{\left(\frac{\log{\left(x \right)}}{x} \right)}}{x^{2}}\,dx=\frac{\left(\log{\left(\frac{\log{\left(x \right)}}{x} \right)} - 1\right) \log{\left(x \right)}}{x}+C$ |
 | 隠れた形と部分積分 | `parts_hidden/log_over_root_cube` log x と (x²+a) の 3/2 乗の逆数 | 25 | 掛ける・割る・くくり出すことで導関数を作る、置換して被積分関数全体を書き直す、部分積分をする、t=x+√(x²+A) と置く |  | $\int \frac{\log{\left(x \right)}}{\left(x^{2} + 1\right)^{\frac{3}{2}}}\,dx=\frac{x \log{\left(x \right)}}{\sqrt{x^{2} + 1}} - \log{\left(x + \sqrt{x^{2} + 1} \right)}+C$ |
 | 隠れた形と部分積分 | `parts_hidden/root_log_over_cube` log(x+√(x²+1)) と (x²+1) の 3/2 乗の逆数 | 25 | 掛ける・割る・くくり出すことで導関数を作る、置換して被積分関数全体を書き直す、部分積分をする、隠れた関数とその導関数を見抜く、f'/f の公式（log|f|）を使う |  | $\int \frac{\log{\left(x + \sqrt{x^{2} + 1} \right)}}{\left(x^{2} + 1\right)^{\frac{3}{2}}}\,dx=\frac{x \log{\left(x + \sqrt{x^{2} + 1} \right)}}{\sqrt{x^{2} + 1}} - \frac{\log{\left(x^{2} + 1 \right)}}{2}+C$ |
 | 隠れた形と部分積分 | `parts_hidden/weighted_root_log` x log(x+√(x²+1))/(x²+1)² | 25 | f(g(x))g'(x) の形を見つける、部分積分をする、隠れた関数とその導関数を見抜く、掛ける・割る・くくり出すことで導関数を作る、置換して被積分関数全体を書き直す |  | $\int \frac{x \log{\left(x + \sqrt{x^{2} + 1} \right)}}{\left(x^{2} + 1\right)^{2}}\,dx=\frac{x}{2 \sqrt{x^{2} + 1}} - \frac{\log{\left(x + \sqrt{x^{2} + 1} \right)}}{2 x^{2} + 2}+C$ |
@@ -499,47 +546,47 @@
 | `exception_check` | 例外や符号（指数−1・約分・絶対値）を確かめる | 0 |  | 2 |
 | `formula` | 基本公式を当てはめる | 0 |  | 56 |
 | `interval_transform` | 置換に合わせて積分区間を変える | 0 |  | 40 |
-| `linear_inner` | 一次式の合成を戻す | 0 |  | 11 |
+| `linear_inner` | 一次式の合成を戻す | 0 |  | 12 |
 | `reduction_apply` | 積分の漸化式を具体的なnまで適用する | 0 |  | 6 |
-| `divide` | 多項式の割り算をする | 1 |  | 9 |
+| `divide` | 多項式の割り算をする | 1 |  | 18 |
 | `expand` | 展開・項の分割をする | 1 |  | 27 |
 | `factor_cancel` | 因数分解して約分する | 1 |  | 11 |
 | `abs_split` | 絶対値の中の符号で区間を分ける | 2 |  | 2 |
-| `by_parts_repeat` | 部分積分を繰り返す（追加1回ごと） | 2 |  | 6 |
+| `by_parts_repeat` | 部分積分を繰り返す（追加1回ごと） | 2 |  | 7 |
 | `complete_square` | 平方完成する | 2 |  | 7 |
-| `composition` | f(g(x))g'(x) の形を見つける | 2 |  | 36 |
+| `composition` | f(g(x))g'(x) の形を見つける | 2 |  | 40 |
 | `hyperbolic_identity` | (eˣ+e^{−x})²−(eˣ−e^{−x})²=4 を使う | 2 |  | 1 |
-| `log_derivative` | f'/f の公式（log|f|）を使う | 2 |  | 30 |
-| `trig_pythagorean` | sin²x+cos²x=1 で書き換える | 2 |  | 25 |
+| `log_derivative` | f'/f の公式（log|f|）を使う | 2 |  | 32 |
+| `trig_pythagorean` | sin²x+cos²x=1 で書き換える | 2 |  | 28 |
 | `trig_reduce` | 次数下げ・積和の公式を使う | 2 |  | 19 |
-| `addition_formula` | 加法定理で被積分関数を変形する | 3 |  | 13 |
-| `by_parts` | 部分積分をする | 4 |  | 56 |
+| `addition_formula` | 加法定理で被積分関数を変形する | 3 |  | 20 |
+| `by_parts` | 部分積分をする | 4 |  | 64 |
 | `by_parts_cyclic` | もとの積分が再び現れる等式を解く | 4 |  | 0 |
 | `conjugate` | 分母の共役を掛ける | 4 |  | 4 |
 | `exp_trig_formula` | e^{ax}sin bx・e^{ax}cos bx の公式（同型出現）を使う | 4 |  | 4 |
 | `parity` | 偶関数・奇関数を見分ける | 4 |  | 4 |
-| `partial_fraction` | 異なる一次因数の部分分数に分解する | 4 |  | 16 |
+| `partial_fraction` | 異なる一次因数の部分分数に分解する | 4 |  | 31 |
 | `periodicity` | 周期性で積分区間を移す | 4 |  | 2 |
 | `root_substitution` | 根号全体を置き換えて有理化する | 4 |  | 9 |
-| `substitution` | 置換して被積分関数全体を書き直す | 4 |  | 32 |
+| `substitution` | 置換して被積分関数全体を書き直す | 4 |  | 53 |
 | `choose_constant` | 積分する側に都合のよい定数を足す | 5 |  | 11 |
-| `factor_identity` | 因数分解と sin²x+cos²x=1 で式をまとめる | 5 |  | 4 |
+| `factor_identity` | 因数分解と sin²x+cos²x=1 で式をまとめる | 5 |  | 6 |
 | `inverse_substitution` | x=f(t) と置いて逆関数を外す | 5 |  | 6 |
-| `partial_fraction_repeated` | 重複因数を含む部分分数に分解する | 5 |  | 1 |
+| `partial_fraction_repeated` | 重複因数を含む部分分数に分解する | 5 |  | 4 |
 | `reverse_product` | 積・商の微分の逆向き（eˣ(f+f') など）を公式として使う | 5 |  | 20 |
 | `sin_substitution` | x=a sinθ と置く | 5 |  | 8 |
 | `tan_substitution` | x=a tanθ と置く | 5 |  | 29 |
 | `add_subtract` | 足して引いて、分子を分母や導関数にそろえる | 6 |  | 19 |
-| `perfect_square` | 根号や分母の中を平方の形にする | 6 |  | 6 |
+| `perfect_square` | 根号や分母の中を平方の形にする | 6 |  | 7 |
 | `power_log` | f(x) の g(x) 乗を、e の g(x) log f(x) 乗と書く | 6 |  | 2 |
-| `tan_x_substitution` | t=tan x と置く（sin²x・cos²x の式） | 6 |  | 9 |
+| `tan_x_substitution` | t=tan x と置く（sin²x・cos²x の式） | 6 |  | 18 |
 | `angle_split` | 角を差に分けて加法定理を使う | 7 |  | 3 |
 | `cancel_parts` | 求まらない積分どうしを部分積分で打ち消す | 7 |  | 1 |
-| `make_derivative` | 掛ける・割る・くくり出すことで導関数を作る | 7 |  | 32 |
+| `make_derivative` | 掛ける・割る・くくり出すことで導関数を作る | 7 |  | 49 |
 | `partner` | 相方の積分と組にする | 7 |  | 4 |
 | `reduction_formula` | 積分の漸化式を導く | 7 |  | 6 |
-| `half_angle` | t=tan(x/2) と置く | 8 |  | 4 |
-| `hidden_derivative` | 隠れた関数とその導関数を見抜く | 8 |  | 25 |
+| `half_angle` | t=tan(x/2) と置く | 8 |  | 5 |
+| `hidden_derivative` | 隠れた関数とその導関数を見抜く | 8 |  | 34 |
 | `sum_to_one` | f(x)+f(−x) が一定になる組を作る | 8 | 5 | 5 |
 | `interval_reversal` | x=a+b−t と置いて元の積分と比べる | 9 | 5 | 16 |
 | `reciprocal_substitution` | x=1/t と置いて元の積分と比べる | 9 | 5 | 5 |

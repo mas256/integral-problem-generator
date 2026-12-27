@@ -15,14 +15,15 @@
 //! Here @n is a parameter or a column, @(n+1) an exact number, and [[…]] an
 //! expression set in TeX; [[∫ …]] is its integral in x, [[∫t …]] in t, and
 //! [[∫ a, b, …]] a definite one. [[(…)]], in parentheses as a whole, is set in
-//! brackets; [[+…]] is a term with its sign; [[c · …]] is the coefficient c
+//! brackets, as is [[@n]] when the column n is; [[+…]] is a term with its
+//! sign; [[c · …]] is the coefficient c
 //! before the bracketed expression and [[+c · …]] the same with its sign.
 use super::Def;
 use crate::expr::*;
 use crate::model::*;
 use crate::parse::{ex, split_args};
 
-const FILES: [(&str, &str); 9] = [
+const FILES: [(&str, &str); 10] = [
     ("scaling", include_str!("kinds/scaling.txt")),
     ("pairing", include_str!("kinds/pairing.txt")),
     ("hidden", include_str!("kinds/hidden.txt")),
@@ -32,6 +33,7 @@ const FILES: [(&str, &str); 9] = [
     ("algebra", include_str!("kinds/algebra.txt")),
     ("definite", include_str!("kinds/definite.txt")),
     ("rework", include_str!("kinds/rework.txt")),
+    ("composed", include_str!("kinds/composed.txt")),
 ];
 
 #[derive(Default, Debug)]
@@ -195,6 +197,9 @@ impl Marks<'_> {
         }
         let Some(body) = s.strip_prefix('∫') else {
             let t = tex(&self.expr(s)?);
+            // a column alone is in brackets as a whole when its text is
+            let alone = s.strip_prefix('@').and_then(|n| self.texts.iter().find(|(k, _)| *k == n));
+            let s = alone.map_or(s, |(_, t)| *t);
             let whole = s.starts_with('(') && closing(s) == Some(s.len() - 1);
             return Ok(if whole { bracket(&t) } else { t });
         };

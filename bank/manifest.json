@@ -1,23 +1,23 @@
 {
- "count": 149,
+ "count": 150,
  "counts": {
   "1": 30,
   "2": 30,
   "3": 30,
   "4": 30,
-  "5": 29
+  "5": 30
  },
- "engine_version": "0.7.0",
- "generated_at": "2026-12-27T05:33:14+00:00",
+ "engine_version": "0.8.0",
+ "generated_at": "2026-12-27T07:36:33+00:00",
  "lean": {
-  "proved": 149
+  "proved": 150
  },
  "lean_version": "leanprover/lean4:v4.19.0",
  "per_level": 30,
- "problems_sha256": "23518e23e5b2b121799314b52986fbcb1ae559480755ae742bc72459d921b564",
+ "problems_sha256": "a4be7cd0ac9faa3c3803e55830989ff83f811c7a07f0256cc0deff67ea7cdf2a",
  "rules_version": "education-integral-2.0",
  "schema_version": "integral-bank-1",
- "seed": "3913356045503725675",
+ "seed": "3887562301284094841",
  "selection_policy_version": "curriculum-balance-3",
- "theorems": 175
+ "theorems": 168
 }

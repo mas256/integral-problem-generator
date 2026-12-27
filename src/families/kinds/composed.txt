@@ -1,0 +1,530 @@
+# Written by scripts/compose.py; do not edit.
+
+== one_variable_trig/tan_poly_direct
+table p | G | a | b | c | u | w | H
+| (tan(x)^3 + tan(x))/(tan(x)^2 + 4) | log(tan(x)^2 + 4)/2 | sub(t/(t^2 + 4),tan(x)) | (1+tan(x)^2) | (1+tan(x)^2) | tan(x) | t/(t^2 + 4) | log(t^2 + 4)/2
+| (tan(x)^3 + tan(x))/(tan(x)^2 + 2)^2 | -1/(2*(tan(x)^2+2)) | sub(t/(t^2 + 2)^2,tan(x)) | (1+tan(x)^2) | (1+tan(x)^2) | tan(x) | t/(t^2 + 2)^2 | -1/(2*(t^2 + 2))
+| (tan(x)^3 + tan(x))/(tan(x)^2 - 1) | log(abs(tan(x)^2-1))/2 | sub(t/(t^2 - 1),tan(x)) | (1+tan(x)^2) | (1+tan(x)^2) | tan(x) | t/(t^2 - 1) | log(abs(t - 1))/2 + log(abs(t + 1))/2
+key 分子を $\tan x$ の式とみて $\tan^{2}x+1=\frac{1}{\cos^{2}x}$ をくくり出せないか調べる
+f @p
+F @G
+step 分子から $\tan^{2}x+1$ をくくり出すと :: [[@f]] = [[@a]] \cdot [[@b]]
+step $t=[[@u]]$ とおくと $dt=[[@c]]\,dx$ なので :: [[∫ @f]] = [[∫t @w]]
+step 積分して $x$ に戻すと :: [[∫t @w]] = [[@H]] + C = [[@F]] + C
+
+== one_variable_trig/tan_poly_divide
+table p | G | a | b | c | u | w | v | H
+| (tan(x)^3 - tan(x)^2 + tan(x) - 1)/tan(x)^2 | log(abs(tan(x))) + 1/tan(x) | sub((t - 1)/t^2,tan(x)) | (1+tan(x)^2) | (1+tan(x)^2) | tan(x) | (t - 1)/t^2 | 1/t - 1/t^2 | log(abs(t)) + 1/t
+| (tan(x)^3 + tan(x)^2 + tan(x) + 1)/(tan(x) + 2) | tan(x)-log(abs(tan(x)+2)) | sub((t + 1)/(t + 2),tan(x)) | (1+tan(x)^2) | (1+tan(x)^2) | tan(x) | (t + 1)/(t + 2) | 1 - 1/(t + 2) | t - log(abs(t + 2))
+| (tan(x)^3 + tan(x)^2 + tan(x) + 1)/(tan(x) - 1) | 2*log(abs(tan(x) - 1)) + tan(x) | sub((t + 1)/(t - 1),tan(x)) | (1+tan(x)^2) | (1+tan(x)^2) | tan(x) | (t + 1)/(t - 1) | 1 + 2/(t - 1) | t + 2*log(abs(t - 1))
+key 分子を $\tan x$ の式とみて $\tan^{2}x+1=\frac{1}{\cos^{2}x}$ をくくり出せないか調べる
+f @p
+F @G
+step 分子から $\tan^{2}x+1$ をくくり出すと :: [[@f]] = [[@a]] \cdot [[@b]]
+step $t=[[@u]]$ とおくと $dt=[[@c]]\,dx$ なので :: [[∫ @f]] = [[∫t @w]]
+step 割り算や部分分数分解をすると :: [[@w]] = [[@v]]
+step 積分して $x$ に戻すと :: [[∫t @w]] = [[@H]] + C = [[@F]] + C
+
+== one_variable_trig/tan_poly_partial
+table p | G | a | b | c | u | w | v | H
+| (tan(x)^3 + 2*tan(x)^2 + tan(x) + 2)/(tan(x)*(tan(x) + 1)) | log(tan(x)^2/abs(1+tan(x))) | sub((t + 2)/(t*(t + 1)),tan(x)) | (1+tan(x)^2) | (1+tan(x)^2) | tan(x) | (t + 2)/(t*(t + 1)) | -1/(t + 1) + 2/t | 2*log(abs(t)) - log(abs(t + 1))
+| (tan(x)^4 - tan(x)^2 - 2)/(tan(x)^2 - 1) | log(abs((tan(x) + 1)/(tan(x) - 1)))/2 + tan(x) | sub((t^2 - 2)/(t^2 - 1),tan(x)) | (1+tan(x)^2) | (1+tan(x)^2) | tan(x) | (t^2 - 2)/(t^2 - 1) | 1 + 1/(2*(t + 1)) - 1/(2*(t - 1)) | t - log(abs(t - 1))/2 + log(abs(t + 1))/2
+key 分子を $\tan x$ の式とみて $\tan^{2}x+1=\frac{1}{\cos^{2}x}$ をくくり出せないか調べる
+f @p
+F @G
+step 分子から $\tan^{2}x+1$ をくくり出すと :: [[@f]] = [[@a]] \cdot [[@b]]
+step $t=[[@u]]$ とおくと $dt=[[@c]]\,dx$ なので :: [[∫ @f]] = [[∫t @w]]
+step 割り算や部分分数分解をすると :: [[@w]] = [[@v]]
+step 積分して $x$ に戻すと :: [[∫t @w]] = [[@H]] + C = [[@F]] + C
+
+== one_variable_trig/tan_homog_direct
+table p | G | a | b | c | u | w | H
+| 1/(cos(x)*(sin(x) + 2*cos(x))) | log(abs(tan(x) + 2)) | sub(1/(t + 2),tan(x)) | (1+tan(x)^2) | (1+tan(x)^2) | tan(x) | 1/(t + 2) | log(abs(t + 2))
+key 分母と分子の次数を比べて $\frac{1}{\cos^{2}x}$ を作り、$\tan x$ だけの式にする
+f @p
+F @G
+step $\tan x$ の式と $\tan^{2}x+1=\frac{1}{\cos^{2}x}$ の積に直すと :: [[@f]] = [[@a]] \cdot [[@b]]
+step $t=[[@u]]$ とおくと $dt=[[@c]]\,dx$ なので :: [[∫ @f]] = [[∫t @w]]
+step 積分して $x$ に戻すと :: [[∫t @w]] = [[@H]] + C = [[@F]] + C
+
+== one_variable_trig/tan_homog_divide
+table p | G | a | b | c | u | w | v | H
+| sin(x)/(cos(x)^2*(sin(x) - cos(x))) | log(abs(tan(x) - 1)) + tan(x) | sub(t/(t - 1),tan(x)) | (1+tan(x)^2) | (1+tan(x)^2) | tan(x) | t/(t - 1) | 1 + 1/(t - 1) | t + log(abs(t - 1))
+| sin(x)/(cos(x)^2*(sin(x) + cos(x))) | tan(x)-log(abs(tan(x)+1)) | sub(t/(t + 1),tan(x)) | (1+tan(x)^2) | (1+tan(x)^2) | tan(x) | t/(t + 1) | 1 - 1/(t + 1) | t - log(abs(t + 1))
+key 分母と分子の次数を比べて $\frac{1}{\cos^{2}x}$ を作り、$\tan x$ だけの式にする
+f @p
+F @G
+step $\tan x$ の式と $\tan^{2}x+1=\frac{1}{\cos^{2}x}$ の積に直すと :: [[@f]] = [[@a]] \cdot [[@b]]
+step $t=[[@u]]$ とおくと $dt=[[@c]]\,dx$ なので :: [[∫ @f]] = [[∫t @w]]
+step 割り算や部分分数分解をすると :: [[@w]] = [[@v]]
+step 積分して $x$ に戻すと :: [[∫t @w]] = [[@H]] + C = [[@F]] + C
+
+== one_variable_trig/tan_homog_repeated
+table p | G | a | b | c | u | w | v | H
+| sin(x)/(cos(x)*(sin(x) + 2*cos(x))^2) | log(abs(tan(x) + 2)) + 2/(tan(x) + 2) | sub(t/(t + 2)^2,tan(x)) | (1+tan(x)^2) | (1+tan(x)^2) | tan(x) | t/(t + 2)^2 | 1/(t + 2) - 2/(t + 2)^2 | log(abs(t + 2)) + 2/(t + 2)
+key 分母と分子の次数を比べて $\frac{1}{\cos^{2}x}$ を作り、$\tan x$ だけの式にする
+f @p
+F @G
+step $\tan x$ の式と $\tan^{2}x+1=\frac{1}{\cos^{2}x}$ の積に直すと :: [[@f]] = [[@a]] \cdot [[@b]]
+step $t=[[@u]]$ とおくと $dt=[[@c]]\,dx$ なので :: [[∫ @f]] = [[∫t @w]]
+step 割り算や部分分数分解をすると :: [[@w]] = [[@v]]
+step 積分して $x$ に戻すと :: [[∫t @w]] = [[@H]] + C = [[@F]] + C
+
+== one_variable_trig/tan_homog_divide_partial
+table p | G | a | b | c | u | w | v | H
+| sin(x)^2/(cos(x)^2*(sin(x)^2 - 4*cos(x)^2)) | log(abs((tan(x) - 2)/(tan(x) + 2))) + tan(x) | sub(t^2/(t^2 - 4),tan(x)) | (1+tan(x)^2) | (1+tan(x)^2) | tan(x) | t^2/(t^2 - 4) | 1 - 1/(t + 2) + 1/(t - 2) | t + log(abs(t - 2)) - log(abs(t + 2))
+| sin(x)^2/(cos(x)^2*(sin(x)^2 - cos(x)^2)) | log(abs((tan(x) - 1)/(tan(x) + 1)))/2 + tan(x) | sub(t^2/(t^2 - 1),tan(x)) | (1+tan(x)^2) | (1+tan(x)^2) | tan(x) | t^2/(t^2 - 1) | 1 - 1/(2*(t + 1)) + 1/(2*(t - 1)) | t + log(abs(t - 1))/2 - log(abs(t + 1))/2
+key 分母と分子の次数を比べて $\frac{1}{\cos^{2}x}$ を作り、$\tan x$ だけの式にする
+f @p
+F @G
+step $\tan x$ の式と $\tan^{2}x+1=\frac{1}{\cos^{2}x}$ の積に直すと :: [[@f]] = [[@a]] \cdot [[@b]]
+step $t=[[@u]]$ とおくと $dt=[[@c]]\,dx$ なので :: [[∫ @f]] = [[∫t @w]]
+step 割り算や部分分数分解をすると :: [[@w]] = [[@v]]
+step 積分して $x$ に戻すと :: [[∫t @w]] = [[@H]] + C = [[@F]] + C
+
+== one_variable_trig/tan_homog_partial
+table p | G | a | b | c | u | w | v | H
+| 1/(sin(x)*(sin(x) + 2*cos(x))) | log(abs(tan(x)/(tan(x) + 2)))/2 | sub(1/(t*(t + 2)),tan(x)) | (1+tan(x)^2) | (1+tan(x)^2) | tan(x) | 1/(t*(t + 2)) | -1/(2*(t + 2)) + 1/(2*t) | log(abs(t))/2 - log(abs(t + 2))/2
+| 1/(sin(x)^2 - 4*cos(x)^2) | log(abs((tan(x) - 2)/(tan(x) + 2)))/4 | sub(1/(t^2 - 4),tan(x)) | (1+tan(x)^2) | (1+tan(x)^2) | tan(x) | 1/(t^2 - 4) | -1/(4*(t + 2)) + 1/(4*(t - 2)) | log(abs(t - 2))/4 - log(abs(t + 2))/4
+key 分母と分子の次数を比べて $\frac{1}{\cos^{2}x}$ を作り、$\tan x$ だけの式にする
+f @p
+F @G
+step $\tan x$ の式と $\tan^{2}x+1=\frac{1}{\cos^{2}x}$ の積に直すと :: [[@f]] = [[@a]] \cdot [[@b]]
+step $t=[[@u]]$ とおくと $dt=[[@c]]\,dx$ なので :: [[∫ @f]] = [[∫t @w]]
+step 割り算や部分分数分解をすると :: [[@w]] = [[@v]]
+step 積分して $x$ に戻すと :: [[∫t @w]] = [[@H]] + C = [[@F]] + C
+
+== one_variable_trig/tan_double_partial
+table p | G | a | b | c | u | w | v | H
+| 1/(2+cos(2*x)+2*sin(2*x)) | log(abs((tan(x)+1)/(tan(x)+3)))/2 | sub(1/((t+1)*(t+3)),tan(x)) | (1+tan(x)^2) | (1+tan(x)^2) | tan(x) | 1/((t+1)*(t+3)) | -1/(2*(t + 3)) + 1/(2*(t + 1)) | log(abs(t + 1))/2 - log(abs(t + 3))/2
+| 1/(3+cos(2*x)+3*sin(2*x)) | log(abs((tan(x)+1)/(tan(x)+2)))/2 | sub(1/(2*(t+1)*(t+2)),tan(x)) | (1+tan(x)^2) | (1+tan(x)^2) | tan(x) | 1/(2*(t+1)*(t+2)) | -1/(2*(t + 2)) + 1/(2*(t + 1)) | log(abs(t + 1))/2 - log(abs(t + 2))/2
+| 1/(sin(2*x)-2*cos(2*x)-1) | log(abs((tan(x)-1)/(tan(x)+3)))/4 | sub(1/((t-1)*(t+3)),tan(x)) | (1+tan(x)^2) | (1+tan(x)^2) | tan(x) | 1/((t-1)*(t+3)) | -1/(4*(t + 3)) + 1/(4*(t - 1)) | log(abs(t - 1))/4 - log(abs(t + 3))/4
+key $1$ と $\cos 2x$、$\sin 2x$ を $\sin x$、$\cos x$ の2次式に直す
+f @p
+F @G
+step 2倍角の公式で2次式に直し、$\cos^{2}x$ でくくると :: [[@f]] = [[@a]] \cdot [[@b]]
+step $t=[[@u]]$ とおくと $dt=[[@c]]\,dx$ なので :: [[∫ @f]] = [[∫t @w]]
+step 割り算や部分分数分解をすると :: [[@w]] = [[@v]]
+step 積分して $x$ に戻すと :: [[∫t @w]] = [[@H]] + C = [[@F]] + C
+
+== one_variable_trig/tan_over_cos
+table p | G | a | b | c | u | w | v | H
+| tan(x)/(cos(x) + 1) | log(abs((1+cos(x))/cos(x))) | sub(-1/(t*(t + 1)),cos(x)) | (-sin(x)) | -sin(x) | cos(x) | -1/(t*(t + 1)) | 1/(t + 1) - 1/t | -log(abs(t)) + log(abs(t + 1))
+| tan(x)/(cos(x)^2 + 2) | log((cos(x)^2+2)/cos(x)^2)/4 | sub(-1/(t*(t^2 + 2)),cos(x)) | (-sin(x)) | -sin(x) | cos(x) | -1/(t*(t^2 + 2)) | t/(2*(t^2 + 2)) - 1/(2*t) | log(t^2 + 2)/4 - log(abs(t))/2
+| tan(x)/(cos(x) + 2) | log(abs((2+cos(x))/cos(x)))/2 | sub(-1/(t*(t + 2)),cos(x)) | (-sin(x)) | -sin(x) | cos(x) | -1/(t*(t + 2)) | 1/(2*(t + 2)) - 1/(2*t) | -log(abs(t))/2 + log(abs(t + 2))/2
+key $\tan x=\frac{\sin x}{\cos x}$ と直して、分母に合う置き換えができる形にする
+f @p
+F @G
+step $\tan x=\frac{\sin x}{\cos x}$ を使って書き直すと :: [[@f]] = [[@a]] \cdot [[@b]]
+step $t=[[@u]]$ とおくと $dt=[[@c]]\,dx$ なので :: [[∫ @f]] = [[∫t @w]]
+step 割り算や部分分数分解をすると :: [[@w]] = [[@v]]
+step 積分して $x$ に戻すと :: [[∫t @w]] = [[@H]] + C = [[@F]] + C
+
+== one_variable_trig/tan_over_sin
+table p | G | a | b | c | u | w | v | H
+| tan(x)/(sin(x)^2 + 2) | log((sin(x)^2 + 2)/cos(x)^2)/6 | sub(t/((-t^2 + 1)*(t^2 + 2)),sin(x)) | cos(x) | cos(x) | sin(x) | t/((-t^2 + 1)*(t^2 + 2)) | t/(3*(t^2 + 2)) - 1/(6*(t + 1)) - 1/(6*(t - 1)) | log(t^2 + 2)/6 - log(abs(t - 1))/6 - log(abs(t + 1))/6
+| tan(x)/(sin(x) + 1) | log((1+sin(x))/(1-sin(x)))/4+1/(2*(1+sin(x))) | sub(t/((-t^2 + 1)*(t + 1)),sin(x)) | cos(x) | cos(x) | sin(x) | t/((-t^2 + 1)*(t + 1)) | 1/(4*(t + 1)) - 1/(2*(t + 1)^2) - 1/(4*(t - 1)) | -log(abs(t - 1))/4 + log(abs(t + 1))/4 + 1/(2*(t + 1))
+key $\tan x=\frac{\sin x}{\cos x}$ と直して、分母に合う置き換えができる形にする
+f @p
+F @G
+step $\tan x=\frac{\sin x}{\cos x}$ を使って書き直すと :: [[@f]] = [[@a]] \cdot [[@b]]
+step $t=[[@u]]$ とおくと $dt=[[@c]]\,dx$ なので :: [[∫ @f]] = [[∫t @w]]
+step 割り算や部分分数分解をすると :: [[@w]] = [[@v]]
+step 積分して $x$ に戻すと :: [[∫t @w]] = [[@H]] + C = [[@F]] + C
+
+== one_variable_trig/sum_double_divide
+table p | G | a | b | c | u | w | v | H
+| cos(2*x)/((sin(x) + cos(x) - 1)) | sin(x)+cos(x)+log(abs(sin(x)+cos(x)-1)) | sub(t/(t - 1),sin(x) + cos(x)) | (-sin(x) + cos(x)) | (-sin(x) + cos(x)) | sin(x) + cos(x) | t/(t - 1) | 1 + 1/(t - 1) | t + log(abs(t - 1))
+| cos(2*x)/((sin(x) + cos(x) + 2)) | sin(x)+cos(x)-2*log(sin(x)+cos(x)+2) | sub(t/(t + 2),sin(x) + cos(x)) | (-sin(x) + cos(x)) | (-sin(x) + cos(x)) | sin(x) + cos(x) | t/(t + 2) | 1 - 2/(t + 2) | t - 2*log(abs(t + 2))
+key $\cos 2x=(\cos x-\sin x)(\cos x+\sin x)$ と分けて、$\sin x\pm\cos x$ をまとまりとみる
+f @p
+F @G
+step $\cos 2x$ を因数分解すると :: [[@f]] = [[@a]] \cdot [[@b]]
+step $t=[[@u]]$ とおくと $dt=[[@c]]\,dx$ なので :: [[∫ @f]] = [[∫t @w]]
+step 割り算や部分分数分解をすると :: [[@w]] = [[@v]]
+step 積分して $x$ に戻すと :: [[∫t @w]] = [[@H]] + C = [[@F]] + C
+
+== one_variable_trig/sum_double_partial
+table p | G | a | b | c | u | w | v | H
+| cos(2*x)/((sin(x) + cos(x) + 1)^2) | log(abs(sin(x) + cos(x) + 1)) + 1/(sin(x) + cos(x) + 1) | sub(t/(t + 1)^2,sin(x) + cos(x)) | (-sin(x) + cos(x)) | (-sin(x) + cos(x)) | sin(x) + cos(x) | t/(t + 1)^2 | 1/(t + 1) - 1/(t + 1)^2 | log(abs(t + 1)) + 1/(t + 1)
+| cos(2*x)/((sin(x) + cos(x) + 1)*(sin(x) + cos(x) + 2)) | 2*log(sin(x) + cos(x) + 2) - log(abs(sin(x) + cos(x) + 1)) | sub(t/((t + 1)*(t + 2)),sin(x) + cos(x)) | (-sin(x) + cos(x)) | (-sin(x) + cos(x)) | sin(x) + cos(x) | t/((t + 1)*(t + 2)) | 2/(t + 2) - 1/(t + 1) | -log(abs(t + 1)) + 2*log(abs(t + 2))
+key $\cos 2x=(\cos x-\sin x)(\cos x+\sin x)$ と分けて、$\sin x\pm\cos x$ をまとまりとみる
+f @p
+F @G
+step $\cos 2x$ を因数分解すると :: [[@f]] = [[@a]] \cdot [[@b]]
+step $t=[[@u]]$ とおくと $dt=[[@c]]\,dx$ なので :: [[∫ @f]] = [[∫t @w]]
+step 割り算や部分分数分解をすると :: [[@w]] = [[@v]]
+step 積分して $x$ に戻すと :: [[∫t @w]] = [[@H]] + C = [[@F]] + C
+
+== one_variable_trig/sin_double_divide
+table p | G | a | b | c | u | w | v | H
+| sin(2*x)/(cos(x) + 1) | 2*log(cos(x) + 1) - 2*cos(x) | sub(-2*t/(t + 1),cos(x)) | (-sin(x)) | -sin(x) | cos(x) | -2*t/(t + 1) | -2 + 2/(t + 1) | -2*t + 2*log(abs(t + 1))
+| sin(2*x)/(cos(x) + 2) | 4*log(cos(x) + 2) - 2*cos(x) | sub(-2*t/(t + 2),cos(x)) | (-sin(x)) | -sin(x) | cos(x) | -2*t/(t + 2) | -2 + 4/(t + 2) | -2*t + 4*log(abs(t + 2))
+key $\sin 2x=2\sin x\cos x$ と分けて、$\sin x$ か $\cos x$ をまとまりとみる
+f @p
+F @G
+step 2倍角の公式を使うと :: [[@f]] = [[@a]] \cdot [[@b]]
+step $t=[[@u]]$ とおくと $dt=[[@c]]\,dx$ なので :: [[∫ @f]] = [[∫t @w]]
+step 割り算や部分分数分解をすると :: [[@w]] = [[@v]]
+step 積分して $x$ に戻すと :: [[∫t @w]] = [[@H]] + C = [[@F]] + C
+
+== one_variable_trig/sin_double_partial
+table p | G | a | b | c | u | w | v | H
+| sin(2*x)/(sin(x) + 1)^2 | 2*log(sin(x) + 1) + 2/(sin(x) + 1) | sub(2*t/(t + 1)^2,sin(x)) | cos(x) | cos(x) | sin(x) | 2*t/(t + 1)^2 | 2/(t + 1) - 2/(t + 1)^2 | 2*log(abs(t + 1)) + 2/(t + 1)
+| sin(2*x)/((cos(x) + 1)*(cos(x) + 2)) | 2*log(cos(x) + 1) - 4*log(cos(x) + 2) | sub(-2*t/((t + 1)*(t + 2)),cos(x)) | (-sin(x)) | -sin(x) | cos(x) | -2*t/((t + 1)*(t + 2)) | -4/(t + 2) + 2/(t + 1) | 2*log(abs(t + 1)) - 4*log(abs(t + 2))
+key $\sin 2x=2\sin x\cos x$ と分けて、$\sin x$ か $\cos x$ をまとまりとみる
+f @p
+F @G
+step 2倍角の公式を使うと :: [[@f]] = [[@a]] \cdot [[@b]]
+step $t=[[@u]]$ とおくと $dt=[[@c]]\,dx$ なので :: [[∫ @f]] = [[∫t @w]]
+step 割り算や部分分数分解をすると :: [[@w]] = [[@v]]
+step 積分して $x$ に戻すと :: [[∫t @w]] = [[@H]] + C = [[@F]] + C
+
+== one_variable_trig/triple_angle
+table p | G | a | b | c | u | w | v | H
+| cos(3*x)/sin(x) | log(abs(sin(x))) - 2*sin(x)^2 | sub((-4*t^2 + 1)/t,sin(x)) | cos(x) | cos(x) | sin(x) | (-4*t^2 + 1)/t | -4*t + 1/t | -2*t^2 + log(abs(t))
+| cos(3*x)/sin(x)^2 | -1/sin(x)-4*sin(x) | sub((-4*t^2 + 1)/t^2,sin(x)) | cos(x) | cos(x) | sin(x) | (-4*t^2 + 1)/t^2 | -4 + t^(-2) | -4*t - 1/t
+| cos(3*x)/(sin(x) + 1) | 4*sin(x)-2*sin(x)^2-3*log(1+sin(x)) | sub((-4*t^2 + 1)/(t + 1),sin(x)) | cos(x) | cos(x) | sin(x) | (-4*t^2 + 1)/(t + 1) | -4*t + 4 - 3/(t + 1) | -2*t^2 + 4*t - 3*log(abs(t + 1))
+| cos(3*x)/(sin(x) + 2) | 8*sin(x)-2*sin(x)^2-15*log(2+sin(x)) | sub((-4*t^2 + 1)/(t + 2),sin(x)) | cos(x) | cos(x) | sin(x) | (-4*t^2 + 1)/(t + 2) | -4*t + 8 - 15/(t + 2) | -2*t^2 + 8*t - 15*log(abs(t + 2))
+key 3倍角の公式で書き直すと、1つの三角関数の式にできる
+f @p
+F @G
+step 3倍角の公式で書き直すと :: [[@f]] = [[@a]] \cdot [[@b]]
+step $t=[[@u]]$ とおくと $dt=[[@c]]\,dx$ なので :: [[∫ @f]] = [[∫t @w]]
+step 割り算や部分分数分解をすると :: [[@w]] = [[@v]]
+step 積分して $x$ に戻すと :: [[∫t @w]] = [[@H]] + C = [[@F]] + C
+
+== one_variable_trig/half_angle_partial
+table p | G | w | v | H
+| 1/(2*sin(x) + cos(x) + 2) | log(abs((tan(x/2) + 1)/(tan(x/2) + 3))) | 2/((t + 1)*(t + 3)) | -1/(t + 3) + 1/(t + 1) | log(abs(t + 1)) - log(abs(t + 3))
+| 1/(sin(x) + 2*cos(x) + 1) | log(abs((tan(x/2) + 1)/(tan(x/2) - 3)))/2 | -2/((t - 3)*(t + 1)) | 1/(2*(t + 1)) - 1/(2*(t - 3)) | -log(abs(t - 3))/2 + log(abs(t + 1))/2
+| 1/(3*sin(x) + 4*cos(x)) | log(abs((2*tan(x/2) + 1)/(tan(x/2) - 2)))/5 | -1/((t - 2)*(2*t + 1)) | 2/(5*(2*t + 1)) - 1/(5*(t - 2)) | -log(abs(t - 2))/5 + log(abs(2*t + 1))/5
+| 1/(4*sin(x) + 3*cos(x)) | log(abs((3*tan(x/2) + 1)/(tan(x/2) - 3)))/5 | -2/((t - 3)*(3*t + 1)) | 3/(5*(3*t + 1)) - 1/(5*(t - 3)) | -log(abs(t - 3))/5 + log(abs(3*t + 1))/5
+key $t=\tan\frac{x}{2}$ とおくと、$\sin x$、$\cos x$ は $t$ の分数式になる
+f @p
+F @G
+step $t=\tan\frac{x}{2}$ とおくと $\sin x=\frac{2t}{1+t^{2}}$、$\cos x=\frac{1-t^{2}}{1+t^{2}}$、$dx=\frac{2}{1+t^{2}}\,dt$ なので :: [[∫ @f]] = [[∫t @w]]
+step 分母を因数分解して整理すると :: [[@w]] = [[@v]]
+step 積分して $x$ に戻すと :: [[∫t @w]] = [[@H]] + C = [[@F]] + C
+
+== exp_form/poly_divide
+table p | G | a | b | c | u | w | v | H
+| (exp(2*x)+exp(x))/((exp(x)+2)) | exp(x) - log(exp(x) + 2) | sub((t + 1)/(t + 2),exp(x)) | exp(x) | exp(x) | exp(x) | (t + 1)/(t + 2) | 1 - 1/(t + 2) | t - log(abs(t + 2))
+| (exp(3*x)+exp(x))/((exp(x)+1)) | exp(2*x)/2 - exp(x) + 2*log(exp(x) + 1) | sub((t^2 + 1)/(t + 1),exp(x)) | exp(x) | exp(x) | exp(x) | (t^2 + 1)/(t + 1) | t - 1 + 2/(t + 1) | t^2/2 - t + 2*log(abs(t + 1))
+| (exp(2*x)+2*exp(x))/((exp(x)+1)) | exp(x) + log(exp(x) + 1) | sub((t + 2)/(t + 1),exp(x)) | exp(x) | exp(x) | exp(x) | (t + 2)/(t + 1) | 1 + 1/(t + 1) | t + log(abs(t + 1))
+| (exp(2*x)+exp(x))/((exp(x)-1)) | exp(x) + 2*log(abs(exp(x) - 1)) | sub((t + 1)/(t - 1),exp(x)) | exp(x) | exp(x) | exp(x) | (t + 1)/(t - 1) | 1 + 2/(t - 1) | t + 2*log(abs(t - 1))
+key 分子から $e^{x}$ をくくり出すと、残りは $e^{x}$ だけの式になる
+f @p
+F @G
+step $e^{x}$ をくくり出すと :: [[@f]] = [[@a]] \cdot [[@b]]
+step $t=[[@u]]$ とおくと $dt=[[@c]]\,dx$ なので :: [[∫ @f]] = [[∫t @w]]
+step 割り算や部分分数分解をすると :: [[@w]] = [[@v]]
+step 積分して $x$ に戻すと :: [[∫t @w]] = [[@H]] + C = [[@F]] + C
+
+== exp_form/balance_direct
+table p | G | a | b | c | u | w | H
+| 1/(exp(x)+2+exp(-x)) | -1/(exp(x) + 1) | sub((t + 1)^(-2),exp(x)) | exp(x) | exp(x) | exp(x) | (t + 1)^(-2) | -1/(t + 1)
+| 1/(exp(x)-2+exp(-x)) | -1/(exp(x) - 1) | sub((t - 1)^(-2),exp(x)) | exp(x) | exp(x) | exp(x) | (t - 1)^(-2) | -1/(t - 1)
+key 分母と分子に $e^{x}$ を掛けて、$e^{x}$ だけの式にする
+f @p
+F @G
+step 分母と分子に $e^{x}$ を掛けると :: [[@f]] = [[@a]] \cdot [[@b]]
+step $t=[[@u]]$ とおくと $dt=[[@c]]\,dx$ なので :: [[∫ @f]] = [[∫t @w]]
+step 積分して $x$ に戻すと :: [[∫t @w]] = [[@H]] + C = [[@F]] + C
+
+== exp_form/balance_partial
+table p | G | a | b | c | u | w | v | H
+| 1/(exp(x)+3+2*exp(-x)) | log((exp(x) + 1)/(exp(x) + 2)) | sub(1/((t + 1)*(t + 2)),exp(x)) | exp(x) | exp(x) | exp(x) | 1/((t + 1)*(t + 2)) | -1/(t + 2) + 1/(t + 1) | log(abs(t + 1)) - log(abs(t + 2))
+| 1/(exp(x)-exp(-x)) | log(abs((exp(x)-1)/(exp(x)+1)))/2 | sub(1/(t^2 - 1),exp(x)) | exp(x) | exp(x) | exp(x) | 1/(t^2 - 1) | -1/(2*(t + 1)) + 1/(2*(t - 1)) | log(abs(t - 1))/2 - log(abs(t + 1))/2
+| 1/(exp(x)+1-2*exp(-x)) | log(abs((exp(x)-1)/(exp(x)+2)))/3 | sub(1/((t - 1)*(t + 2)),exp(x)) | exp(x) | exp(x) | exp(x) | 1/((t - 1)*(t + 2)) | -1/(3*(t + 2)) + 1/(3*(t - 1)) | log(abs(t - 1))/3 - log(abs(t + 2))/3
+| 1/(exp(x)+4+3*exp(-x)) | log((exp(x) + 1)/(exp(x) + 3))/2 | sub(1/((t + 1)*(t + 3)),exp(x)) | exp(x) | exp(x) | exp(x) | 1/((t + 1)*(t + 3)) | -1/(2*(t + 3)) + 1/(2*(t + 1)) | log(abs(t + 1))/2 - log(abs(t + 3))/2
+key 分母と分子に $e^{x}$ を掛けて、$e^{x}$ だけの式にする
+f @p
+F @G
+step 分母と分子に $e^{x}$ を掛けると :: [[@f]] = [[@a]] \cdot [[@b]]
+step $t=[[@u]]$ とおくと $dt=[[@c]]\,dx$ なので :: [[∫ @f]] = [[∫t @w]]
+step 割り算や部分分数分解をすると :: [[@w]] = [[@v]]
+step 積分して $x$ に戻すと :: [[∫t @w]] = [[@H]] + C = [[@F]] + C
+
+== reciprocal_form/factored_direct
+table p | G | a | b | c | u | w | H
+| (x^5 - x)/(x^4 + 1)^2 | -x^2/(2*(x^4+1)) | sub(t/(t^2 + 2)^2,x - 1/x) | (1 + x^(-2)) | (1 + x^(-2)) | x - 1/x | t/(t^2 + 2)^2 | -1/(2*(t^2 + 2))
+| (x^4 - 1)/(x*(x^4 + 3*x^2 + 1)) | log((x^4 + 3*x^2 + 1)/x^2)/2 | sub(t/(t^2 + 1),x + 1/x) | (1 - 1/x^2) | (1 - 1/x^2) | x + 1/x | t/(t^2 + 1) | log(t^2 + 1)/2
+| (x^4 - 1)/(x*(x^4 + 4*x^2 + 1)) | log((x^4 + 4*x^2 + 1)/x^2)/2 | sub(t/(t^2 + 2),x + 1/x) | (1 - 1/x^2) | (1 - 1/x^2) | x + 1/x | t/(t^2 + 2) | log(t^2 + 2)/2
+| (x^2 + 1)/(x^2 + 2*x - 1)^2 | -x/(x^2 + 2*x - 1) | sub((t + 2)^(-2),x - 1/x) | (1 + x^(-2)) | (1 + x^(-2)) | x - 1/x | (t + 2)^(-2) | -1/(t + 2)
+key 分母と分子を $x$ の累乗で割り、$x+\frac{1}{x}$ か $x-\frac{1}{x}$ のまとまりを作る
+f @p
+F @G
+step 分母と分子を $x$ の累乗で割ってまとめると :: [[@f]] = [[@a]] \cdot [[@b]]
+step $t=[[@u]]$ とおくと $dt=[[@c]]\,dx$ なので :: [[∫ @f]] = [[∫t @w]]
+step 積分して $x$ に戻すと :: [[∫t @w]] = [[@H]] + C = [[@F]] + C
+
+== reciprocal_form/factored_divide
+table p | G | a | b | c | u | w | v | H
+| (x^4 - 1)/(x^2*(x^2 + x + 1)) | x + log(abs(x/(x^2 + x + 1))) + 1/x | sub(t/(t + 1),x + 1/x) | (1 - 1/x^2) | (1 - 1/x^2) | x + 1/x | t/(t + 1) | 1 - 1/(t + 1) | t - log(abs(t + 1))
+| (x^4 - 1)/(x^2*(x^2 - x - 1)) | x+log(abs((x^2-x-1)/x))-1/x | sub(t/(t - 1),x - 1/x) | (1 + x^(-2)) | (1 + x^(-2)) | x - 1/x | t/(t - 1) | 1 + 1/(t - 1) | t + log(abs(t - 1))
+key 分母と分子を $x$ の累乗で割り、$x+\frac{1}{x}$ か $x-\frac{1}{x}$ のまとまりを作る
+f @p
+F @G
+step 分母と分子を $x$ の累乗で割ってまとめると :: [[@f]] = [[@a]] \cdot [[@b]]
+step $t=[[@u]]$ とおくと $dt=[[@c]]\,dx$ なので :: [[∫ @f]] = [[∫t @w]]
+step 割り算や部分分数分解をすると :: [[@w]] = [[@v]]
+step 積分して $x$ に戻すと :: [[∫t @w]] = [[@H]] + C = [[@F]] + C
+
+== reciprocal_form/factored_repeated
+table p | G | a | b | c | u | w | v | H
+| (x^4 - 1)/(x*(x^2 + x - 1)^2) | x/(x^2 + x - 1) + log(abs((x^2 + x - 1)/x)) | sub(t/(t + 1)^2,x - 1/x) | (1 + x^(-2)) | (1 + x^(-2)) | x - 1/x | t/(t + 1)^2 | 1/(t + 1) - 1/(t + 1)^2 | log(abs(t + 1)) + 1/(t + 1)
+key 分母と分子を $x$ の累乗で割り、$x+\frac{1}{x}$ か $x-\frac{1}{x}$ のまとまりを作る
+f @p
+F @G
+step 分母と分子を $x$ の累乗で割ってまとめると :: [[@f]] = [[@a]] \cdot [[@b]]
+step $t=[[@u]]$ とおくと $dt=[[@c]]\,dx$ なので :: [[∫ @f]] = [[∫t @w]]
+step 割り算や部分分数分解をすると :: [[@w]] = [[@v]]
+step 積分して $x$ に戻すと :: [[∫t @w]] = [[@H]] + C = [[@F]] + C
+
+== reciprocal_form/factored_partial
+table p | G | a | b | c | u | w | v | H
+| (x^3 - x)/((x^2 + 1)*(x^4 + 3*x^2 + 1)) | log(x^2 + 1) - log(x^4 + 3*x^2 + 1)/2 | sub(1/(t*(t^2 + 1)),x + 1/x) | (1 - 1/x^2) | (1 - 1/x^2) | x + 1/x | 1/(t*(t^2 + 1)) | -t/(t^2 + 1) + 1/t | -log(t^2 + 1)/2 + log(abs(t))
+| (x^3 - x)/((x^2 + 1)*(x^4 + 4*x^2 + 1)) | log(x^2 + 1)/2 - log(x^4 + 4*x^2 + 1)/4 | sub(1/(t*(t^2 + 2)),x + 1/x) | (1 - 1/x^2) | (1 - 1/x^2) | x + 1/x | 1/(t*(t^2 + 2)) | -t/(2*(t^2 + 2)) + 1/(2*t) | -log(t^2 + 2)/4 + log(abs(t))/2
+key 分母と分子を $x$ の累乗で割り、$x+\frac{1}{x}$ か $x-\frac{1}{x}$ のまとまりを作る
+f @p
+F @G
+step 分母と分子を $x$ の累乗で割ってまとめると :: [[@f]] = [[@a]] \cdot [[@b]]
+step $t=[[@u]]$ とおくと $dt=[[@c]]\,dx$ なので :: [[∫ @f]] = [[∫t @w]]
+step 割り算や部分分数分解をすると :: [[@w]] = [[@v]]
+step 積分して $x$ に戻すと :: [[∫t @w]] = [[@H]] + C = [[@F]] + C
+
+== reciprocal_form/expanded_square
+table p | G | a | b | c | u | w | H
+| (x^2+1)/(x^4+2*x^3-x^2-2*x+1) | -x/(x^2+x-1) | sub(1/(t+1)^2,x-1/x) | (1+1/x^2) | (1+1/x^2) | x-1/x | 1/(t+1)^2 | -1/(t + 1)
+key 分母の係数が左右対称（符号を除く）なので、$x^{2}$ で割る
+f @p
+F @G
+step 分母と分子を $x^{2}$ で割ってまとめると :: [[@f]] = [[@a]] \cdot [[@b]]
+step $t=[[@u]]$ とおくと $dt=[[@c]]\,dx$ なので :: [[∫ @f]] = [[∫t @w]]
+step 積分して $x$ に戻すと :: [[∫t @w]] = [[@H]] + C = [[@F]] + C
+
+== reciprocal_form/expanded_partial
+table p | G | a | b | c | u | w | v | H
+| (x^2-1)/(x^4+4*x^3+5*x^2+4*x+1) | log(abs((x^2+x+1)/(x^2+3*x+1)))/2 | sub(1/((t+1)*(t+3)),x+1/x) | (1-1/x^2) | (1-1/x^2) | x+1/x | 1/((t+1)*(t+3)) | -1/(2*(t + 3)) + 1/(2*(t + 1)) | log(abs(t + 1))/2 - log(abs(t + 3))/2
+| (x^2+1)/(x^4+4*x^3+x^2-4*x+1) | log(abs((x^2+x-1)/(x^2+3*x-1)))/2 | sub(1/((t+1)*(t+3)),x-1/x) | (1+1/x^2) | (1+1/x^2) | x-1/x | 1/((t+1)*(t+3)) | -1/(2*(t + 3)) + 1/(2*(t + 1)) | log(abs(t + 1))/2 - log(abs(t + 3))/2
+key 分母の係数が左右対称（符号を除く）なので、$x^{2}$ で割る
+f @p
+F @G
+step 分母と分子を $x^{2}$ で割ってまとめると :: [[@f]] = [[@a]] \cdot [[@b]]
+step $t=[[@u]]$ とおくと $dt=[[@c]]\,dx$ なので :: [[∫ @f]] = [[∫t @w]]
+step 割り算や部分分数分解をすると :: [[@w]] = [[@v]]
+step 積分して $x$ に戻すと :: [[∫t @w]] = [[@H]] + C = [[@F]] + C
+
+== hidden_rule_substitution/product_direct
+table p | G | a | b | c | u | w | H
+| (x+1)/(x-exp(-x)) | log(abs(x*exp(x) - 1)) | sub(1/(t - 1),x*exp(x)) | (x+1)*exp(x) | (x+1)*exp(x) | x*exp(x) | 1/(t - 1) | log(abs(t - 1))
+| (x^2+2*x)/(x^2+exp(-x)) | log(x^2*exp(x) + 1) | sub(1/(t + 1),x^2*exp(x)) | (x^2+2*x)*exp(x) | (x^2+2*x)*exp(x) | x^2*exp(x) | 1/(t + 1) | log(abs(t + 1))
+| (sin(x)+cos(x))/(sin(x)+exp(-x)) | log(abs(exp(x)*sin(x)+1)) | sub(1/(t+1),exp(x)*sin(x)) | exp(x)*(sin(x)+cos(x)) | exp(x)*(sin(x)+cos(x)) | exp(x)*sin(x) | 1/(t+1) | log(abs(t + 1))
+key 積の微分を思い出し、分母と分子に同じ式を掛けて $t$ とおくまとまりを作る
+f @p
+F @G
+step 分母と分子をそろえて積の微分の形にすると :: [[@f]] = [[@a]] \cdot [[@b]]
+step $t=[[@u]]$ とおくと $dt=[[@c]]\,dx$ なので :: [[∫ @f]] = [[∫t @w]]
+step 積分して $x$ に戻すと :: [[∫t @w]] = [[@H]] + C = [[@F]] + C
+
+== hidden_rule_substitution/product_partial
+table p | G | a | b | c | u | w | v | H
+| (log(x)+1)/(x*log(x)*(x*log(x) + 1)) | log(abs(x*log(x)/(x*log(x) + 1))) | sub(1/(t*(t + 1)),x*log(x)) | (log(x)+1) | (log(x)+1) | x*log(x) | 1/(t*(t + 1)) | -1/(t + 1) + 1/t | log(abs(t)) - log(abs(t + 1))
+| (x+1)/(x*(x^2*exp(2*x) + 1)) | log(x^2*exp(2*x)/(x^2*exp(2*x) + 1))/2 | sub(1/(t*(t^2 + 1)),x*exp(x)) | (x+1)*exp(x) | (x+1)*exp(x) | x*exp(x) | 1/(t*(t^2 + 1)) | -t/(t^2 + 1) + 1/t | -log(t^2 + 1)/2 + log(abs(t))
+| (2*log(x)+1)/(x*log(x)*(x^2*log(x) - 1)) | log(abs((x^2*log(x) - 1)/(x^2*log(x)))) | sub(1/(t*(t - 1)),x^2*log(x)) | x*(2*log(x)+1) | x*(2*log(x)+1) | x^2*log(x) | 1/(t*(t - 1)) | 1/(t - 1) - 1/t | -log(abs(t)) + log(abs(t - 1))
+| (x+2)/(x*(x^2*exp(x) + 2)) | log(x^2*exp(x)/(x^2*exp(x) + 2))/2 | sub(1/(t*(t + 2)),x^2*exp(x)) | (x^2+2*x)*exp(x) | (x^2+2*x)*exp(x) | x^2*exp(x) | 1/(t*(t + 2)) | -1/(2*(t + 2)) + 1/(2*t) | log(abs(t))/2 - log(abs(t + 2))/2
+| (sin(x)+cos(x))/(sin(x)*(exp(x)*sin(x) + 3)) | log(abs(exp(x)*sin(x)/(exp(x)*sin(x)+3)))/3 | sub(1/(t*(t + 3)),exp(x)*sin(x)) | exp(x)*(sin(x)+cos(x)) | exp(x)*(sin(x)+cos(x)) | exp(x)*sin(x) | 1/(t*(t + 3)) | -1/(3*(t + 3)) + 1/(3*t) | log(abs(t))/3 - log(abs(t + 3))/3
+| (x+1)/(x*(x*exp(x) - 2)) | log(abs((x*exp(x)-2)*pow(x*exp(x),-1)))/2 | sub(1/(t*(t - 2)),x*exp(x)) | (x+1)*exp(x) | (x+1)*exp(x) | x*exp(x) | 1/(t*(t - 2)) | 1/(2*(t - 2)) - 1/(2*t) | -log(abs(t))/2 + log(abs(t - 2))/2
+| (cos(x)-sin(x))/(cos(x)*(exp(x)*cos(x)+1)) | log(abs(exp(x)*cos(x)/(exp(x)*cos(x)+1))) | sub(1/(t*(t+1)),exp(x)*cos(x)) | exp(x)*(cos(x)-sin(x)) | exp(x)*(cos(x)-sin(x)) | exp(x)*cos(x) | 1/(t*(t+1)) | -1/(t + 1) + 1/t | log(abs(t)) - log(abs(t + 1))
+key 積の微分を思い出し、分母と分子に同じ式を掛けて $t$ とおくまとまりを作る
+f @p
+F @G
+step 分母と分子をそろえて積の微分の形にすると :: [[@f]] = [[@a]] \cdot [[@b]]
+step $t=[[@u]]$ とおくと $dt=[[@c]]\,dx$ なので :: [[∫ @f]] = [[∫t @w]]
+step 割り算や部分分数分解をすると :: [[@w]] = [[@v]]
+step 積分して $x$ に戻すと :: [[∫t @w]] = [[@H]] + C = [[@F]] + C
+
+== hidden_rule_substitution/quotient_direct
+table p | G | a | b | c | u | w | H
+| (x*sin(x) + cos(x))/(x + cos(x))^2 | x/(x + cos(x)) | sub((t + 1)^(-2),x/cos(x)) | (x*sin(x)+cos(x))/cos(x)^2 | (x*sin(x)+cos(x))/cos(x)^2 | x/cos(x) | (t + 1)^(-2) | -1/(t + 1)
+| (1-log(x))/(x*(x+log(x))) | log(abs((x + log(x))/x)) | sub(1/(t + 1),log(x)/x) | (1-log(x))/x^2 | (1-log(x))/x^2 | log(x)/x | 1/(t + 1) | log(abs(t + 1))
+| (x - 1)*exp(2*x)/(x*(x^2 + exp(2*x))) | log((x^2 + exp(2*x))/x^2)/2 | sub(t/(t^2 + 1),exp(x)/x) | (x-1)*exp(x)/x^2 | (x-1)*exp(x)/x^2 | exp(x)/x | t/(t^2 + 1) | log(t^2 + 1)/2
+| (-x + 1)*x*exp(2*x)/(x^2 + exp(2*x))^2 | x^2/(2*(x^2+exp(2*x))) | sub(t/(t^2 + 1)^2,x*exp(-x)) | (1-x)*exp(-x) | (1-x)*exp(-x) | x*exp(-x) | t/(t^2 + 1)^2 | -1/(2*(t^2 + 1))
+| (sin(x)-x*cos(x))/(x*(x-sin(x))) | log(abs((x - sin(x))/x)) | sub(1/(t - 1),sin(x)/x) | (x*cos(x)-sin(x))/x^2 | (x*cos(x)-sin(x))/x^2 | sin(x)/x | 1/(t - 1) | log(abs(t - 1))
+key 分子が商の微分の分子になるように、分母と分子を2乗の式で割る
+f @p
+F @G
+step 商の微分の形が現れるように割ると :: [[@f]] = [[@a]] \cdot [[@b]]
+step $t=[[@u]]$ とおくと $dt=[[@c]]\,dx$ なので :: [[∫ @f]] = [[∫t @w]]
+step 積分して $x$ に戻すと :: [[∫t @w]] = [[@H]] + C = [[@F]] + C
+
+== hidden_rule_substitution/quotient_divide
+table p | G | a | b | c | u | w | v | H
+| (x - 1)*exp(2*x)/(x^2*(x + exp(x))) | log(abs(x/(x + exp(x)))) + exp(x)/x | sub(t/(t + 1),exp(x)/x) | (x-1)*exp(x)/x^2 | (x-1)*exp(x)/x^2 | exp(x)/x | t/(t + 1) | 1 - 1/(t + 1) | t - log(abs(t + 1))
+| (x*cos(x) - sin(x))*sin(x)/(x^2*(-x + sin(x))) | log(abs((x - sin(x))/x)) + sin(x)/x | sub(t/(t - 1),sin(x)/x) | (x*cos(x)-sin(x))/x^2 | (x*cos(x)-sin(x))/x^2 | sin(x)/x | t/(t - 1) | 1 + 1/(t - 1) | t + log(abs(t - 1))
+key 分子が商の微分の分子になるように、分母と分子を2乗の式で割る
+f @p
+F @G
+step 商の微分の形が現れるように割ると :: [[@f]] = [[@a]] \cdot [[@b]]
+step $t=[[@u]]$ とおくと $dt=[[@c]]\,dx$ なので :: [[∫ @f]] = [[∫t @w]]
+step 割り算や部分分数分解をすると :: [[@w]] = [[@v]]
+step 積分して $x$ に戻すと :: [[∫t @w]] = [[@H]] + C = [[@F]] + C
+
+== hidden_rule_substitution/quotient_repeated
+table p | G | a | b | c | u | w | v | H
+| (1-log(x))*log(x)/(x*(x+log(x))^2) | x/(x + log(x)) + log(abs((x + log(x))/x)) | sub(t/(t + 1)^2,log(x)/x) | (1-log(x))/x^2 | (1-log(x))/x^2 | log(x)/x | t/(t + 1)^2 | 1/(t + 1) - 1/(t + 1)^2 | log(abs(t + 1)) + 1/(t + 1)
+key 分子が商の微分の分子になるように、分母と分子を2乗の式で割る
+f @p
+F @G
+step 商の微分の形が現れるように割ると :: [[@f]] = [[@a]] \cdot [[@b]]
+step $t=[[@u]]$ とおくと $dt=[[@c]]\,dx$ なので :: [[∫ @f]] = [[∫t @w]]
+step 割り算や部分分数分解をすると :: [[@w]] = [[@v]]
+step 積分して $x$ に戻すと :: [[∫t @w]] = [[@H]] + C = [[@F]] + C
+
+== hidden_rule_substitution/quotient_partial
+table p | G | a | b | c | u | w | v | H
+| (1-log(x))/(log(x)*(x+log(x))) | log(abs(log(x)/(x + log(x)))) | sub(1/(t*(t + 1)),log(x)/x) | (1-log(x))/x^2 | (1-log(x))/x^2 | log(x)/x | 1/(t*(t + 1)) | -1/(t + 1) + 1/t | log(abs(t)) - log(abs(t + 1))
+| (x*sin(x)+cos(x))/(x^2-cos(x)^2) | log(abs((x - cos(x))/(x + cos(x))))/2 | sub(1/(t^2 - 1),cos(x)/x) | (-(x*sin(x)+cos(x))/x^2) | -(x*sin(x)+cos(x))/x^2 | cos(x)/x | 1/(t^2 - 1) | -1/(2*(t + 1)) + 1/(2*(t - 1)) | log(abs(t - 1))/2 - log(abs(t + 1))/2
+| (x*sin(x) + cos(x))/(x*(x + 2*cos(x))) | log(abs(x/(x + 2*cos(x))))/2 | sub(1/(t*(t + 2)),x/cos(x)) | (x*sin(x)+cos(x))/cos(x)^2 | (x*sin(x)+cos(x))/cos(x)^2 | x/cos(x) | 1/(t*(t + 2)) | -1/(2*(t + 2)) + 1/(2*t) | log(abs(t))/2 - log(abs(t + 2))/2
+| (-x*cos(x) + sin(x))/(x^2 - 4*sin(x)^2) | log(abs((x - 2*sin(x))/(x + 2*sin(x))))/4 | sub(1/(t^2 - 4),x/sin(x)) | (sin(x)-x*cos(x))/sin(x)^2 | (sin(x)-x*cos(x))/sin(x)^2 | x/sin(x) | 1/(t^2 - 4) | -1/(4*(t + 2)) + 1/(4*(t - 2)) | log(abs(t - 2))/4 - log(abs(t + 2))/4
+| (1-x)*exp(x)/(x*(x+exp(x))) | log(abs(x/(x+exp(x)))) | sub(1/(t*(t+1)),x*exp(-x)) | (1-x)*exp(-x) | (1-x)*exp(-x) | x*exp(-x) | 1/(t*(t+1)) | -1/(t + 1) + 1/t | log(abs(t)) - log(abs(t + 1))
+key 分子が商の微分の分子になるように、分母と分子を2乗の式で割る
+f @p
+F @G
+step 商の微分の形が現れるように割ると :: [[@f]] = [[@a]] \cdot [[@b]]
+step $t=[[@u]]$ とおくと $dt=[[@c]]\,dx$ なので :: [[∫ @f]] = [[∫t @w]]
+step 割り算や部分分数分解をすると :: [[@w]] = [[@v]]
+step 積分して $x$ に戻すと :: [[∫t @w]] = [[@H]] + C = [[@F]] + C
+
+== hidden_rule_substitution/sum_log
+table p | G | a | b | c | u | w | H
+| (x+1)/(x^2+x*log(x)) | log(abs(x + log(x))) | sub(1/t,x + log(x)) | (1 + 1/x) | (1 + 1/x) | x + log(x) | 1/t | log(abs(t))
+| (cos(x)^2+1)/(cos(x)*(x*cos(x)+sin(x))) | log(abs(x + tan(x))) | sub(1/t,x + tan(x)) | (tan(x)^2 + 2) | (tan(x)^2 + 2) | x + tan(x) | 1/t | log(abs(t))
+| (1-x*sin(x))/(x*cos(x)+x*log(x)) | log(abs(log(x) + cos(x))) | sub(1/t,log(x) + cos(x)) | (-sin(x) + 1/x) | (-sin(x) + 1/x) | log(x) + cos(x) | 1/t | log(abs(t))
+| (x*cos(x)+1)/(x*sin(x)+x*log(x)) | log(abs(log(x) + sin(x))) | sub(1/t,log(x) + sin(x)) | (cos(x) + 1/x) | (cos(x) + 1/x) | log(x) + sin(x) | 1/t | log(abs(t))
+| (x*exp(x)+1)/(x*exp(x)+x*log(x)) | log(abs(exp(x) + log(x))) | sub(1/t,exp(x) + log(x)) | (exp(x) + 1/x) | (exp(x) + 1/x) | exp(x) + log(x) | 1/t | log(abs(t))
+| (x+cos(x)^2)/(x*cos(x)*(sin(x)+cos(x)*log(x))) | log(abs(log(x) + tan(x))) | sub(1/t,log(x) + tan(x)) | (tan(x)^2 + 1 + 1/x) | (tan(x)^2 + 1 + 1/x) | log(x) + tan(x) | 1/t | log(abs(t))
+| (exp(x)-1)/(x*exp(x)+1) | log(x*exp(x)+1)-x | sub(1/t,x + exp(-x)) | (1 - exp(-x)) | (1 - exp(-x)) | x + exp(-x) | 1/t | log(abs(t))
+| (exp(x)*cos(x)-1)/(exp(x)*sin(x)+1) | log(abs(exp(x)*sin(x)+1))-x | sub(1/t,sin(x) + exp(-x)) | (cos(x) - exp(-x)) | (cos(x) - exp(-x)) | sin(x) + exp(-x) | 1/t | log(abs(t))
+key 分母と分子を同じ式で割ると、分子が分母の中の式の微分になる
+f @p
+F @G
+step 分母と分子を同じ式で割ると :: [[@f]] = [[@a]] \cdot [[@b]]
+step $t=[[@u]]$ とおくと $dt=[[@c]]\,dx$ なので :: [[∫ @f]] = [[∫t @w]]
+step 積分して $x$ に戻すと :: [[∫t @w]] = [[@H]] + C = [[@F]] + C
+
+== hidden_rule_substitution/sum_square
+table p | G | a | b | c | u | w | H
+| (cos(x)^2+1)/(x*cos(x)+sin(x))^2 | -1/(x + tan(x)) | sub(t^(-2),x + tan(x)) | (tan(x)^2 + 2) | (tan(x)^2 + 2) | x + tan(x) | t^(-2) | -1/t
+| (exp(x)-1)*exp(x)/(x*exp(x)+1)^2 | -exp(x)/(x*exp(x) + 1) | sub(t^(-2),x + exp(-x)) | (1 - exp(-x)) | (1 - exp(-x)) | x + exp(-x) | t^(-2) | -1/t
+| (exp(x)*cos(x)-1)*exp(x)/(exp(x)*sin(x)+1)^2 | -exp(x)/(exp(x)*sin(x) + 1) | sub(t^(-2),sin(x) + exp(-x)) | (cos(x) - exp(-x)) | (cos(x) - exp(-x)) | sin(x) + exp(-x) | t^(-2) | -1/t
+key 分母と分子を同じ式で割ると、分子が分母の中の式の微分になる
+f @p
+F @G
+step 分母と分子を同じ式で割ると :: [[@f]] = [[@a]] \cdot [[@b]]
+step $t=[[@u]]$ とおくと $dt=[[@c]]\,dx$ なので :: [[∫ @f]] = [[∫t @w]]
+step 積分して $x$ に戻すと :: [[∫t @w]] = [[@H]] + C = [[@F]] + C
+
+== substitution_parts/exp_direct
+table p | G | a | b | c | u | w | m | j | r | H | s
+| exp(2*x)*exp(exp(x)) | (exp(x) - 1)*exp(exp(x)) | sub(t*exp(t),exp(x)) | exp(x) | exp(x) | exp(x) | t*exp(t) | t*exp(t) | - | exp(t) | (t-1)*exp(t) | e^{2x} e^{e^{x}}
+| exp(2*x)*exp(exp(x))/(exp(x)+1)^2 | exp(exp(x))/(exp(x) + 1) | sub(t*exp(t)/(t+1)^2,exp(x)) | exp(x) | exp(x) | exp(x) | t*exp(t)/(t+1)^2 | -t*exp(t)/(t+1) | + | exp(t) | exp(t)/(t+1) | \frac{e^{2x} e^{e^{x}}}{(e^{x} + 1)^{2}}
+key どの式の微分が掛かっているかを見抜いて $t$ と置き、そのあと部分積分する
+f @p
+show @s
+F @G
+step 置き換えるまとまりの微分をくくり出すと :: @s = [[@a]] \cdot [[@b]]
+step $t=[[@u]]$ とおくと $dt=[[@c]]\,dx$ なので :: \int @s \, dx = [[∫t @w]]
+step 部分積分すると :: [[∫t @w]] = [[@m]] @j [[∫t (@r)]]
+step 積分して $x$ に戻すと :: [[∫t @w]] = [[@H]] + C = [[@F]] + C
+
+== substitution_parts/exp_hidden
+table p | G | a | b | c | u | w | m | j | r | H | s
+| (x+1)*x*exp(2*x)*exp(x*exp(x)) | (x*exp(x) - 1)*exp(x*exp(x)) | sub(t*exp(t),x*exp(x)) | (x+1)*exp(x) | (x+1)*exp(x) | x*exp(x) | t*exp(t) | t*exp(t) | - | exp(t) | (t-1)*exp(t) | x (x + 1) e^{2x} e^{x e^{x}}
+| (log(x)+1)*log(x*log(x)+1) | -x*log(x) + (x*log(x) + 1)*log(x*log(x) + 1) | sub(log(t+1),x*log(x)) | (log(x)+1) | (log(x)+1) | x*log(x) | log(t+1) | (t+1)*log(t+1) | - | 1 | (t+1)*log(t+1)-t | (\log x + 1) \log(x \log x + 1)
+key どの式の微分が掛かっているかを見抜いて $t$ と置き、そのあと部分積分する
+f @p
+show @s
+F @G
+step 置き換えるまとまりの微分をくくり出すと :: @s = [[@a]] \cdot [[@b]]
+step $t=[[@u]]$ とおくと $dt=[[@c]]\,dx$ なので :: \int @s \, dx = [[∫t @w]]
+step 部分積分すると :: [[∫t @w]] = [[@m]] @j [[∫t (@r)]]
+step 積分して $x$ に戻すと :: [[∫t @w]] = [[@H]] + C = [[@F]] + C
+
+== substitution_parts/quotient_parts
+table p | G | a | b | c | u | w | m | j | r | H
+| (1-log(x))*log(log(x)/x)/x^2 | (log(log(x)/x) - 1)*log(x)/x | sub(log(t),log(x)/x) | (1-log(x))/x^2 | (1-log(x))/x^2 | log(x)/x | log(t) | t*log(t) | - | 1 | t*log(t)-t
+| (x*cos(x)-sin(x))*log(sin(x)/x)/x^2 | (log(sin(x)/x) - 1)*sin(x)/x | sub(log(t),sin(x)/x) | (x*cos(x)-sin(x))/x^2 | (x*cos(x)-sin(x))/x^2 | sin(x)/x | log(t) | t*log(t) | - | 1 | t*log(t)-t
+| (1-log(x))*log(x)*exp(log(x)/x)/(x*(x+log(x))^2) | x*exp(log(x)/x)/(x + log(x)) | sub(t*exp(t)/(t+1)^2,log(x)/x) | (1-log(x))/x^2 | (1-log(x))/x^2 | log(x)/x | t*exp(t)/(t+1)^2 | -t*exp(t)/(t+1) | + | exp(t) | exp(t)/(t+1)
+key どの式の微分が掛かっているかを見抜いて $t$ と置き、そのあと部分積分する
+f @p
+F @G
+step 置き換えるまとまりの微分をくくり出すと :: [[@f]] = [[@a]] \cdot [[@b]]
+step $t=[[@u]]$ とおくと $dt=[[@c]]\,dx$ なので :: [[∫ @f]] = [[∫t @w]]
+step 部分積分すると :: [[∫t @w]] = [[@m]] @j [[∫t (@r)]]
+step 積分して $x$ に戻すと :: [[∫t @w]] = [[@H]] + C = [[@F]] + C
+
+== substitution_parts/reciprocal_parts
+table p | G | a | b | c | u | w | m | j | r | H
+| (x^4-1)*exp(x+1/x)/x^3 | (x - 1 + 1/x)*exp(x + 1/x) | sub(t*exp(t),x+1/x) | (1-1/x^2) | (1-1/x^2) | x+1/x | t*exp(t) | t*exp(t) | - | exp(t) | (t-1)*exp(t)
+| (x^2+1)*log(x-1/x)/x^2 | (x-1/x)*log(x-1/x)-x+1/x | sub(log(t),x-1/x) | (1+1/x^2) | (1+1/x^2) | x-1/x | log(t) | t*log(t) | - | 1 | t*log(t)-t
+| (x^4-1)*exp(x-1/x)/x^3 | (x-1/x-1)*exp(x-1/x) | sub(t*exp(t),x-1/x) | (1+1/x^2) | (1+1/x^2) | x-1/x | t*exp(t) | t*exp(t) | - | exp(t) | (t-1)*exp(t)
+| (x^4-1)*log(x+1/x)/x^3 | (x+1/x)^2*(2*log(x+1/x)-1)/4 | sub(t*log(t),x+1/x) | (1-1/x^2) | (1-1/x^2) | x+1/x | t*log(t) | t^2*log(t)/2 | - | t/2 | t^2*log(t)/2-t^2/4
+key どの式の微分が掛かっているかを見抜いて $t$ と置き、そのあと部分積分する
+f @p
+F @G
+step 置き換えるまとまりの微分をくくり出すと :: [[@f]] = [[@a]] \cdot [[@b]]
+step $t=[[@u]]$ とおくと $dt=[[@c]]\,dx$ なので :: [[∫ @f]] = [[∫t @w]]
+step 部分積分すると :: [[∫t @w]] = [[@m]] @j [[∫t (@r)]]
+step 積分して $x$ に戻すと :: [[∫t @w]] = [[@H]] + C = [[@F]] + C
+
+== substitution_parts/trig_parts
+table p | G | a | b | c | u | w | m | j | r | H
+| sin(2*x)*log(sin(x)) | log(sin(x))*sin(x)^2 - sin(x)^2/2 | sub(2*t*log(t),sin(x)) | cos(x) | cos(x) | sin(x) | 2*t*log(t) | t^2*log(t) | - | t | t^2*log(t)-t^2/2
+| cos(2*x)*exp(sin(x)+cos(x)) | (sin(x) + cos(x) - 1)*exp(sin(x) + cos(x)) | sub(t*exp(t),sin(x)+cos(x)) | (cos(x)-sin(x)) | (cos(x)-sin(x)) | sin(x)+cos(x) | t*exp(t) | t*exp(t) | - | exp(t) | (t-1)*exp(t)
+| cos(2*x)*log(sin(x)+cos(x)) | (sin(2*x) + 1)*log(sin(x) + cos(x))/2 - sin(2*x)/4 | sub(t*log(t),sin(x)+cos(x)) | (cos(x)-sin(x)) | (cos(x)-sin(x)) | sin(x)+cos(x) | t*log(t) | t^2*log(t)/2 | - | t/2 | t^2*log(t)/2-t^2/4
+| sin(2*x)*log(1+sin(x)) | sin(x)-sin(x)^2/2-cos(x)^2*log(1+sin(x)) | sub(2*t*log(t+1),sin(x)) | cos(x) | cos(x) | sin(x) | 2*t*log(t+1) | (t^2-1)*log(t+1) | - | t-1 | (t^2-1)*log(t+1)-t^2/2+t
+key どの式の微分が掛かっているかを見抜いて $t$ と置き、そのあと部分積分する
+f @p
+F @G
+step 置き換えるまとまりの微分をくくり出すと :: [[@f]] = [[@a]] \cdot [[@b]]
+step $t=[[@u]]$ とおくと $dt=[[@c]]\,dx$ なので :: [[∫ @f]] = [[∫t @w]]
+step 部分積分すると :: [[∫t @w]] = [[@m]] @j [[∫t (@r)]]
+step 積分して $x$ に戻すと :: [[∫t @w]] = [[@H]] + C = [[@F]] + C
+
+== substitution_parts/tan_parts
+table p | G | a | b | c | u | w | m | j | r | H
+| sin(x)*exp(tan(x))/cos(x)^3 | (tan(x)-1)*exp(tan(x)) | sub(t*exp(t),tan(x)) | (1+tan(x)^2) | (1+tan(x)^2) | tan(x) | t*exp(t) | t*exp(t) | - | exp(t) | (t-1)*exp(t)
+key どの式の微分が掛かっているかを見抜いて $t$ と置き、そのあと部分積分する
+f @p
+F @G
+step 置き換えるまとまりの微分をくくり出すと :: [[@f]] = [[@a]] \cdot [[@b]]
+step $t=[[@u]]$ とおくと $dt=[[@c]]\,dx$ なので :: [[∫ @f]] = [[∫t @w]]
+step 部分積分すると :: [[∫t @w]] = [[@m]] @j [[∫t (@r)]]
+step 積分して $x$ に戻すと :: [[∫t @w]] = [[@H]] + C = [[@F]] + C
+
+== substitution_parts/trig_parts_twice
+table p | G | a | b | c | u | w | m | j | r | H
+| cos(x)^3*exp(sin(x)) | -(1-sin(x))^2*exp(sin(x)) | sub((1-t^2)*exp(t),sin(x)) | cos(x) | cos(x) | sin(x) | (1-t^2)*exp(t) | (1-t^2)*exp(t) | + | 2*t*exp(t) | -(1-t)^2*exp(t)
+key どの式の微分が掛かっているかを見抜いて $t$ と置き、そのあと部分積分する
+f @p
+F @G
+step 置き換えるまとまりの微分をくくり出すと :: [[@f]] = [[@a]] \cdot [[@b]]
+step $t=[[@u]]$ とおくと $dt=[[@c]]\,dx$ なので :: [[∫ @f]] = [[∫t @w]]
+step 部分積分を2回すると :: [[∫t @w]] = [[@m]] @j [[∫t (@r)]] = [[@H]] + C
+step 積分して $x$ に戻すと :: [[∫t @w]] = [[@H]] + C = [[@F]] + C
+
+== substitution_parts/log_outside
+table p | G | q | d | u | c | w | V | R | v
+| (x^2-1)*log(x)/(4*x^4+20*x^3+33*x^2+20*x+4) | log(abs((2*x+1)/(x+2)))/6-x*log(x)/(4*x^2+10*x+4) | (x^2-1)/(2*x^2+5*x+2)^2 | (1-1/x^2)/(2*x+5+2/x)^2 | 2*x+2/x | (2-2/x^2) | 1/(2*(t+5)^2) | -x/(2*(2*x^2+5*x+2)) | 1/(2*(2*x^2+5*x+2)) | 1/(3*(2*x+1))-1/(6*(x+2))
+| (x^2+1)*log(x)/(2*x^2+3*x-2)^2 | log(abs((2*x-1)/(x+2)))/10-x*log(x)/(4*x^2+6*x-4) | (x^2+1)/(2*x^2+3*x-2)^2 | (1+1/x^2)/(2*x+3-2/x)^2 | 2*x-2/x | (2+2/x^2) | 1/(2*(t+3)^2) | -x/(2*(2*x^2+3*x-2)) | 1/(2*(2*x^2+3*x-2)) | 1/(5*(2*x-1))-1/(10*(x+2))
+| (x^2+1)*log(x)/(x^2-1)^2 | log(abs((x-1)/(x+1)))/2-x*log(x)/(x^2-1) | (x^2+1)/(x^2-1)^2 | (1+1/x^2)/(x-1/x)^2 | x-1/x | (1+1/x^2) | 1/t^2 | -x/(x^2-1) | 1/(x^2-1) | 1/(2*(x-1))-1/(2*(x+1))
+key $\log x$ 以外の部分が、ある分数式の微分になっている
+f @p
+F @G
+step $\log x$ に掛かる分数式の分母と分子を $x^{2}$ で割ると :: [[@q]] = [[@d]]
+step $t=[[@u]]$ とおくと $dt=[[@c]]\,dx$ なので :: [[∫ @q]] = [[∫t @w]] = [[@V]] + C
+step $\log x$ 以外の部分は $[[@V]]$ の微分だから、部分積分すると :: [[∫ @f]] = [[(@V)*log(x)]] + [[∫ @R]]
+step 残った積分は、部分分数に分けると :: [[@R]] = [[@v]]
+step したがって :: [[∫ @f]] = [[@F]] + C

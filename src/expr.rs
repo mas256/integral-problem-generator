@@ -1096,12 +1096,14 @@ fn factor_rank(f: &Expr) -> u8 {
             _ => 2,
         },
         Var(_) => 4,
-        Pow(b, p) if matches!(**b, Var(_)) && p.is_positive() => 4,
+        Pow(b, p) if matches!(**b, Var(_)) && (p.is_positive() || p.is_integer()) => 4,
         // x^x (log x + 1)
         F(Fun::Exp, u) if tex_general_power(u).is_some() => 5,
         // (x^2 + 1) e^x, but e^x (log x + 1/x^2) and e^x tan x
         _ if matches!(base_exp(f).0, Add(_)) && degree(f).is_some() => 6,
         F(Fun::Exp, _) | Apow(..) => 7,
+        // sin^2 x log(sin x)
+        _ if matches!(base_exp(f).0, F(Fun::Log, u) if !matches!(*u, Var(_))) => 9,
         _ => 8,
     }
 }
@@ -1243,8 +1245,9 @@ fn tex_mul(xs: &[Expr]) -> String {
         .collect();
     // a fraction inside a function stays off the numerator, where it would be
     // tiny, unless the denominator has one too: cos(x + π/6)/sin(x + π/6)
-    let deep = bottom.iter().any(|f| matches!(f, F(..)) && tex(f).contains("\\frac"));
-    let high = |f: &Expr| !deep && matches!(f, F(..)) && tex(f).contains("\\frac");
+    let function = |f: &Expr| matches!(f, F(..)) || matches!(f, Add(terms) if terms.iter().any(|t| matches!(split_coeff(t).1, F(..))));
+    let deep = bottom.iter().any(|f| function(f) && tex(f).contains("\\frac"));
+    let high = |f: &Expr| !deep && function(f) && tex(f).contains("\\frac");
     let (after, on): (Vec<Expr>, Vec<Expr>) = top.into_iter().partition(high);
     let tail = after.iter().map(|f| format!(" {}", tex_factor(f))).collect::<String>();
     let denominator = match (&on[..], &bottom[..]) {
