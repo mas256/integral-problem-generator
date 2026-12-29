@@ -1,0 +1,426 @@
+[
+ {
+  "id": "x-log-cos",
+  "type": "denominator-derivative",
+  "problem": "\\int\\frac{1-\\tan x}{x+\\log(\\cos x)}\\,dx",
+  "answer": "=\\log|x+\\log(\\cos x)|+C",
+  "my_level": 2,
+  "key": "$\\log(\\cos x)$ を微分すると $-\\tan x$ になる"
+ },
+ {
+  "id": "x-exp-sin-three",
+  "type": "product-rule",
+  "problem": "\\int e^x(\\sin x+x\\sin x+x\\cos x)\\,dx",
+  "answer": "\\int e^x(\\sin x+x\\sin x+x\\cos x)\\,dx=xe^x\\sin x+C",
+  "my_level": 2,
+  "key": "$x\\sin x$ と、その微分 $\\sin x+x\\cos x$ が並んでいる"
+ },
+ {
+  "id": "xexp-log-square",
+  "type": "hidden-derivative+parts",
+  "problem": "\\int(x+1)e^x(x+\\log x)^2\\,dx",
+  "answer": "=xe^x\\{(x+\\log x)^2-2(x+\\log x)+2\\}+C",
+  "my_level": 4,
+  "key": "$xe^x$ の微分があり、$x+\\log x=\\log(xe^x)$ と書ける"
+ },
+ {
+  "id": "quadratic-exp",
+  "type": "denominator-derivative",
+  "problem": "\\int\\frac{x^2}{x^2+2x+2+2e^x}\\,dx",
+  "answer": "=x-\\log|x^2+2x+2+2e^x|+C",
+  "my_level": 3,
+  "key": "分母から、分母の微分を引いてみる"
+ },
+ {
+  "id": "xexp-cos",
+  "type": "hidden-derivative",
+  "problem": "\\int(x+1)e^x\\cos(xe^x)\\,dx",
+  "answer": "=\\sin(xe^x)+C",
+  "my_level": 1,
+  "key": "$\\cos$ の中の $xe^x$ を微分すると、前に掛かっている式になる"
+ },
+ {
+  "id": "xexp-partial-square",
+  "type": "multiply-exp",
+  "problem": "\\int\\frac{x+1}{x(1+xe^x)^2}\\,dx",
+  "answer": "=\\log\\left|\\frac{xe^x}{1+xe^x}\\right|+\\frac{1}{1+xe^x}+C",
+  "my_level": 4,
+  "key": "分母と分子に $e^x$ を掛けて、$xe^x$ のまとまりを作る"
+ },
+ {
+  "id": "exp-over-x-cos",
+  "type": "quotient-substitution",
+  "problem": "\\int\\frac{(x-1)e^x}{x^2}\\cos\\frac{e^x}{x}\\,dx",
+  "answer": "=\\sin\\frac{e^x}{x}+C",
+  "my_level": 2,
+  "key": "$\\cos$ の中の $\\frac{e^x}{x}$ を微分すると、前に掛かっている式になる"
+ },
+ {
+  "id": "exp-tan-fourth",
+  "type": "hidden-derivative+parts",
+  "problem": "\\int\\frac{e^{\\tan x}}{\\cos^4x}\\,dx",
+  "answer": "=(\\tan^2x-2\\tan x+3)e^{\\tan x}+C",
+  "my_level": 3,
+  "key": "$\\frac{1}{\\cos^2x}$ を1つ残し、もう1つを $1+\\tan^2x$ に直す"
+ },
+ {
+  "id": "recip-minus-even",
+  "type": "substitution+even-over-exp",
+  "problem": "\\int_{\\frac12}^{2}\\left(1+\\frac{1}{x^2}\\right)\\frac{\\left(x-\\frac1x\\right)^2}{1+e^{x-\\frac1x}}\\,dx",
+  "answer": "I=\\frac98",
+  "my_level": 4,
+  "key": "$x-\\frac1x$ を文字でおくと、区間が $0$ を中心に対称になる"
+ },
+ {
+  "id": "x-log-cube",
+  "type": "hidden-derivative",
+  "problem": "\\int\\left(1+\\frac1x\\right)(x+\\log x)^3\\,dx",
+  "answer": "=\\frac{(x+\\log x)^4}{4}+C",
+  "my_level": 1,
+  "key": "3乗の中を微分すると、前に掛かっている式になる"
+ },
+ {
+  "id": "sin-square-xcos",
+  "type": "divide-to-quotient",
+  "problem": "\\int\\frac{\\sin^2x}{(x\\cos x-\\sin x)^2}\\,dx",
+  "answer": "=\\frac{\\cos x}{x\\cos x-\\sin x}+C",
+  "my_level": 4,
+  "key": "分母と分子を $\\cos^2x$ で割り、$x-\\tan x$ のまとまりを作る"
+ },
+ {
+  "id": "x-cos-exp",
+  "type": "hidden-derivative",
+  "problem": "\\int(\\cos x-x\\sin x)e^{x\\cos x}\\,dx",
+  "answer": "=e^{x\\cos x}+C",
+  "my_level": 1,
+  "key": "指数の $x\\cos x$ を微分すると、前に掛かっている式になる"
+ },
+ {
+  "id": "sin-square-log",
+  "type": "divide-to-quotient+parts",
+  "problem": "\\int\\frac{\\sin^2x}{(\\sin x-x\\cos x)^2}\\log(\\tan x-x)\\,dx",
+  "answer": "=-\\frac{\\cos x\\{\\log(\\tan x-x)+1\\}}{\\sin x-x\\cos x}+C",
+  "my_level": 5,
+  "key": "分母と分子を $\\cos^2x$ で割ると、$\\log$ の中と同じまとまりが出る"
+ },
+ {
+  "id": "sin-log-root",
+  "type": "hidden-derivative+parts",
+  "problem": "\\int\\cos x\\log\\left(\\sin x+\\sqrt{1+\\sin^2x}\\right)dx",
+  "answer": "=\\sin x\\log\\left(\\sin x+\\sqrt{1+\\sin^2x}\\right)-\\sqrt{1+\\sin^2x}+C",
+  "my_level": 4,
+  "key": "$\\sin x$ を文字でおいたあと、$\\log$ を微分すると簡単な式になることを使う"
+ },
+ {
+  "id": "x-cos-log",
+  "type": "divide-to-quotient+parts",
+  "problem": "\\int\\frac{x\\sin x+\\cos x}{x^2}\\log\\left(1+\\frac{x}{\\cos x}\\right)dx",
+  "answer": "=-\\frac{\\cos x}{x}\\log\\left(1+\\frac{x}{\\cos x}\\right)+\\log\\left|\\frac{x}{x+\\cos x}\\right|+C",
+  "my_level": 5,
+  "key": "$\\frac{x}{\\cos x}$ を文字でおくと、前の式は $\\frac{1}{t^2}$ と $dt$ に分かれる"
+ },
+ {
+  "id": "xsin-square",
+  "type": "hidden-derivative",
+  "problem": "\\int\\frac{x\\sin x(\\sin x+x\\cos x)}{1+x^2\\sin^2x}\\,dx",
+  "answer": "=\\frac12\\log(1+x^2\\sin^2x)+C",
+  "my_level": 2,
+  "key": "分母の $x^2\\sin^2x$ を $(x\\sin x)^2$ とみる"
+ },
+ {
+  "id": "log-exp-recip",
+  "type": "product-rule",
+  "problem": "\\int\\frac{x-\\log x}{x^2}\\,e^{\\frac1x}\\,dx",
+  "answer": "\\int\\frac{x-\\log x}{x^2}\\,e^{\\frac1x}\\,dx=e^{\\frac1x}\\log x+C",
+  "my_level": 3,
+  "key": "$e^{\\frac1x}$ の微分が $-\\frac{1}{x^2}e^{\\frac1x}$ なので、積の微分を疑う"
+ },
+ {
+  "id": "exp-quadratic-log",
+  "type": "quotient-substitution+parts",
+  "problem": "\\int\\frac{(x-1)^2e^x}{(x^2+1)^2}\\{x-\\log(x^2+1)\\}\\,dx",
+  "answer": "=\\frac{e^x}{x^2+1}\\{x-\\log(x^2+1)-1\\}+C",
+  "my_level": 5,
+  "key": "$x-\\log(x^2+1)$ を1つの $\\log$ にまとめると、中身の微分が前にある"
+ },
+ {
+  "id": "x-minus-log-square",
+  "type": "denominator-derivative",
+  "problem": "\\int\\frac{x-1}{x(x-\\log x)^2}\\,dx",
+  "answer": "=-\\frac{1}{x-\\log x}+C",
+  "my_level": 2,
+  "key": "$x-\\log x$ を微分すると $1-\\frac1x=\\frac{x-1}{x}$ になる"
+ },
+ {
+  "id": "xlogx-square",
+  "type": "hidden-derivative",
+  "problem": "\\int\\frac{1+\\log x}{(x\\log x)^2}\\,dx",
+  "answer": "=-\\frac{1}{x\\log x}+C",
+  "my_level": 1,
+  "key": "$x\\log x$ の微分が分子にある"
+ },
+ {
+  "id": "exp-log-twice",
+  "type": "product-rule",
+  "problem": "\\int e^x\\left(\\log x+\\frac2x-\\frac{1}{x^2}\\right)dx",
+  "answer": "\\int e^x\\left(\\log x+\\frac2x-\\frac{1}{x^2}\\right)dx=e^x\\left(\\log x+\\frac1x\\right)+C",
+  "my_level": 4,
+  "key": "$\\log x$ を微分すると $\\frac1x$、もう一度微分すると $-\\frac{1}{x^2}$ なので、$\\frac2x$ を半分ずつ使う"
+ },
+ {
+  "id": "recip-exp",
+  "type": "hidden-derivative",
+  "problem": "\\int\\left(1-\\frac{1}{x^2}\\right)e^{x+\\frac1x}\\,dx",
+  "answer": "=e^{x+\\frac1x}+C",
+  "my_level": 1,
+  "key": "指数の $x+\\frac1x$ を微分すると、前に掛かっている式になる"
+ },
+ {
+  "id": "x-over-cos-exp",
+  "type": "quotient-substitution+parts",
+  "problem": "\\int\\frac{x(x\\sin x+\\cos x)}{\\cos^3x}\\,e^{\\frac{x}{\\cos x}}\\,dx",
+  "answer": "=\\frac{x-\\cos x}{\\cos x}\\,e^{\\frac{x}{\\cos x}}+C",
+  "my_level": 4,
+  "key": "指数の $\\frac{x}{\\cos x}$ を微分した式と、$\\frac{x}{\\cos x}$ そのものに分ける"
+ },
+ {
+  "id": "xcos-log",
+  "type": "hidden-derivative+parts",
+  "problem": "\\int x\\cos x\\log(x\\sin x+\\cos x)\\,dx",
+  "answer": "=(x\\sin x+\\cos x)\\{\\log(x\\sin x+\\cos x)-1\\}+C",
+  "my_level": 3,
+  "key": "$\\log$ の中を微分すると、項が打ち消し合って $x\\cos x$ になる"
+ },
+ {
+  "id": "exp-minus-log",
+  "type": "quotient-substitution+parts",
+  "problem": "\\int\\frac{(1-x)e^x}{x^2}\\{\\log(e^x+x)-x\\}\\,dx",
+  "answer": "=-\\frac{e^x}{x}\\{\\log(e^x+x)-x\\}+\\log\\left|\\frac{x}{e^x+x}\\right|+C",
+  "my_level": 5,
+  "key": "$\\log(e^x+x)-x$ を1つの $\\log$ にまとめて、$xe^{-x}$ のまとまりを見つける"
+ },
+ {
+  "id": "x-sin-log",
+  "type": "hidden-derivative",
+  "problem": "\\int\\frac{\\sin x+x\\cos x}{x\\sin x}\\,dx",
+  "answer": "=\\log|x\\sin x|+C",
+  "my_level": 1,
+  "key": "分子が、分母の微分になっている"
+ },
+ {
+  "id": "x-over-sin-exp",
+  "type": "quotient-substitution",
+  "problem": "\\int\\frac{\\sin x-x\\cos x}{\\sin^2x}\\,e^{\\frac{x}{\\sin x}}\\,dx",
+  "answer": "=e^{\\frac{x}{\\sin x}}+C",
+  "my_level": 2,
+  "key": "指数の $\\frac{x}{\\sin x}$ を微分すると、前に掛かっている式になる"
+ },
+ {
+  "id": "xsin-cos-log-square",
+  "type": "hidden-derivative+parts",
+  "problem": "\\int\\frac{x\\cos x\\log(x\\sin x+\\cos x)}{(x\\sin x+\\cos x)^2}\\,dx",
+  "answer": "=-\\frac{\\log(x\\sin x+\\cos x)+1}{x\\sin x+\\cos x}+C",
+  "my_level": 4,
+  "key": "$x\\sin x+\\cos x$ が2か所にあり、その微分が $x\\cos x$ になる"
+ },
+ {
+  "id": "x-square-exp-quotient",
+  "type": "divide-to-quotient",
+  "problem": "\\int\\frac{x(2-x)e^x}{(x^2+e^x)^2}\\,dx",
+  "answer": "=-\\frac{e^x}{x^2+e^x}+C",
+  "my_level": 3,
+  "key": "分母と分子を $e^{2x}$ で割り、$x^2e^{-x}$ のまとまりを作る"
+ },
+ {
+  "id": "xlogx-tan",
+  "type": "hidden-derivative",
+  "problem": "\\int\\frac{1+\\log x}{\\cos^2(x\\log x)}\\,dx",
+  "answer": "=\\tan(x\\log x)+C",
+  "my_level": 1,
+  "key": "$\\cos$ の中の $x\\log x$ を微分すると、分子になる"
+ },
+ {
+  "id": "log-ratio-power",
+  "type": "quotient-substitution",
+  "problem": "\\int\\frac{1-\\log x}{x^2}\\cdot\\frac{\\log x}{x}\\,dx",
+  "answer": "=\\frac{(\\log x)^2}{2x^2}+C",
+  "my_level": 2,
+  "key": "$\\frac{\\log x}{x}$ を微分すると、もう一方の式になる"
+ },
+ {
+  "id": "x-plus-sin-root",
+  "type": "hidden-derivative",
+  "problem": "\\int(1+\\cos x)\\sqrt{x+\\sin x}\\,dx",
+  "answer": "=\\frac23(x+\\sin x)\\sqrt{x+\\sin x}+C",
+  "my_level": 1,
+  "key": "根号の中を微分すると、前に掛かっている式になる"
+ },
+ {
+  "id": "x-square-plus-log",
+  "type": "hidden-derivative",
+  "problem": "\\int\\frac{2x^2+1}{x(x^2+\\log x)}\\,dx",
+  "answer": "=\\log|x^2+\\log x|+C",
+  "my_level": 1,
+  "key": "分母の $x^2+\\log x$ を微分すると $2x+\\frac1x$ で、分子と残りの $x$ から作れる"
+ },
+ {
+  "id": "log-over-x-plus-one",
+  "type": "quotient-rule",
+  "problem": "\\int\\frac{x+1-x\\log x}{x(x+1)^2}\\,dx",
+  "answer": "\\int\\frac{x+1-x\\log x}{x(x+1)^2}\\,dx=\\frac{\\log x}{x+1}+C",
+  "my_level": 3,
+  "key": "分母の $(x+1)^2$ を見て、$\\frac{\\log x}{x+1}$ の微分を疑う"
+ },
+ {
+  "id": "x-log-exp-even",
+  "type": "even-over-exp",
+  "problem": "\\int_{-1}^{1}x\\log(1+e^x)\\,dx",
+  "answer": "I=\\frac13",
+  "my_level": 3,
+  "key": "$x$ を $-x$ に置き換えた式と足すと、$\\log$ の差が簡単になる"
+ },
+ {
+  "id": "exp-plus-sin",
+  "type": "hidden-derivative",
+  "problem": "\\int\\frac{e^x+\\cos x}{e^x+\\sin x}\\,dx",
+  "answer": "=\\log|e^x+\\sin x|+C",
+  "my_level": 1,
+  "key": "分子が、分母の微分になっている"
+ },
+ {
+  "id": "sin-log-exp-even",
+  "type": "even-over-exp+parts",
+  "problem": "\\int_{-\\frac{\\pi}{2}}^{\\frac{\\pi}{2}}\\sin x\\log(1+e^x)\\,dx",
+  "answer": "I=1",
+  "my_level": 4,
+  "key": "$x$ を $-x$ に置き換えた式と足すと、$\\log$ の差が簡単になる"
+ },
+ {
+  "id": "x-exp-exp",
+  "type": "product-rule",
+  "problem": "\\int(1+xe^x)e^{e^x}\\,dx",
+  "answer": "\\int(1+xe^x)e^{e^x}\\,dx=xe^{e^x}+C",
+  "my_level": 2,
+  "key": "$e^{e^x}$ の微分が $e^{e^x}\\cdot e^x$ なので、積の微分を疑う"
+ },
+ {
+  "id": "sin-root-log-recip",
+  "type": "hidden-derivative+parts+root",
+  "problem": "\\int\\frac{\\cos x}{\\sin^2x}\\log\\left(\\sin x+\\sqrt{1+\\sin^2x}\\right)dx",
+  "answer": "\\int\\frac{\\cos x}{\\sin^2x}\\log\\left(\\sin x+\\sqrt{1+\\sin^2x}\\right)dx=-\\frac{1}{\\sin x}\\log\\left(\\sin x+\\sqrt{1+\\sin^2x}\\right)+\\frac12\\log\\frac{\\sqrt{1+\\sin^2x}-1}{\\sqrt{1+\\sin^2x}+1}+C",
+  "my_level": 5,
+  "key": "$\\sin x$ を文字でおき、$\\frac{1}{t^2}$ を積分する側にして $\\log$ を微分する"
+ },
+ {
+  "id": "x-sin-derivative-log",
+  "type": "parts",
+  "problem": "\\int(\\sin x+x\\cos x)\\log x\\,dx",
+  "answer": "=x\\sin x\\log x-\\int\\sin x\\,dx=x\\sin x\\log x+\\cos x+C",
+  "my_level": 3,
+  "key": "$\\sin x+x\\cos x$ が $x\\sin x$ の微分なので、こちらを積分する側にする"
+ },
+ {
+  "id": "exp-sin-product",
+  "type": "hidden-derivative",
+  "problem": "\\int e^x(\\sin x+\\cos x)e^{e^x\\sin x}\\,dx",
+  "answer": "=e^{e^x\\sin x}+C",
+  "my_level": 1,
+  "key": "指数の $e^x\\sin x$ を微分すると、前に掛かっている式になる"
+ },
+ {
+  "id": "x-log-square",
+  "type": "substitution+parts-cancel",
+  "problem": "\\int\\frac{x+\\log x}{x^2(\\log x-1)^2}\\,dx",
+  "answer": "=-\\frac{x+1}{x(\\log x-1)}+C",
+  "my_level": 5,
+  "key": "$\\log x$ を文字でおき、$\\frac{1}{(t-1)^2}$ を積分する側にすると、残りの分母が約分できる"
+ },
+ {
+  "id": "x-square-cos-log",
+  "type": "denominator-derivative",
+  "problem": "\\int\\frac{(x^2+2)\\cos x}{x^2\\sin x+2x\\cos x}\\,dx",
+  "answer": "\\int\\frac{(x^2+2)\\cos x}{x^2\\sin x+2x\\cos x}\\,dx=\\log|x^2\\sin x+2x\\cos x|+C",
+  "my_level": 2,
+  "key": "分母を微分すると、$2x\\sin x$ が打ち消し合う"
+ },
+ {
+  "id": "x-exp-log",
+  "type": "parts",
+  "problem": "\\int(x+1)e^x\\log x\\,dx",
+  "answer": "=xe^x\\log x-\\int e^x\\,dx=e^x(x\\log x-1)+C",
+  "my_level": 3,
+  "key": "$(x+1)e^x$ が $xe^x$ の微分なので、こちらを積分する側にする"
+ },
+ {
+  "id": "recip-interval-log",
+  "type": "reciprocal",
+  "problem": "\\int_{\\frac1e}^{e}\\frac{(\\log x)^2}{x(1+x)}\\,dx",
+  "answer": "I=\\frac13",
+  "my_level": 4,
+  "key": "区間が $\\frac1e$ から $e$ なので、$x$ を $\\frac1x$ に置き換えた式と足す"
+ },
+ {
+  "id": "exp-over-x-plus-one",
+  "type": "divide-to-quotient",
+  "problem": "\\int\\frac{xe^x}{(x+1)(x+1+e^x)}\\,dx",
+  "answer": "=\\log\\left|1+\\frac{e^x}{x+1}\\right|+C",
+  "my_level": 3,
+  "key": "分母と分子を $(x+1)^2$ で割り、$\\frac{e^x}{x+1}$ のまとまりを作る"
+ },
+ {
+  "id": "exp-root-x",
+  "type": "product-rule",
+  "problem": "\\int(2+\\sqrt x)e^{\\sqrt x}\\,dx",
+  "answer": "=2xe^{\\sqrt x}+C",
+  "my_level": 2,
+  "key": "$\\sqrt x$ を丸ごと文字でおく"
+ },
+ {
+  "id": "x-tan-partial",
+  "type": "multiply-cos",
+  "problem": "\\int\\frac{1-x\\tan x}{x(1+x\\cos x)}\\,dx",
+  "answer": "=\\log\\left|\\frac{x\\cos x}{1+x\\cos x}\\right|+C",
+  "my_level": 3,
+  "key": "分母と分子に $\\cos x$ を掛けて、$x\\cos x$ のまとまりを作る"
+ },
+ {
+  "id": "log-exp-sin",
+  "type": "product-rule",
+  "problem": "\\int\\left(\\cos x\\log x+\\frac1x\\right)e^{\\sin x}\\,dx",
+  "answer": "\\int\\left(\\cos x\\log x+\\frac1x\\right)e^{\\sin x}\\,dx=e^{\\sin x}\\log x+C",
+  "my_level": 2,
+  "key": "$e^{\\sin x}$ の微分が $e^{\\sin x}\\cos x$ なので、積の微分を疑う"
+ },
+ {
+  "id": "xsin-even",
+  "type": "even-over-exp",
+  "problem": "\\int_{-\\frac{\\pi}{2}}^{\\frac{\\pi}{2}}\\frac{x\\sin x}{1+e^{x^3}}\\,dx",
+  "answer": "I=\\left[-x\\cos x+\\sin x\\right]_0^{\\frac{\\pi}{2}}=1",
+  "my_level": 3,
+  "key": "$x$ を $-x$ に置き換えた式と足す"
+ },
+ {
+  "id": "x-tan-cos",
+  "type": "divide-to-quotient",
+  "problem": "\\int\\frac{1+x\\tan x}{x+\\cos x}\\,dx",
+  "answer": "=\\log\\left|\\frac{x+\\cos x}{\\cos x}\\right|+C",
+  "my_level": 4,
+  "key": "分母と分子を $\\cos x$ で割り、$\\frac{x}{\\cos x}$ のまとまりを作る"
+ },
+ {
+  "id": "x-cos-sin",
+  "type": "hidden-derivative",
+  "problem": "\\int x\\sin x(\\sin x-x\\cos x)^2\\,dx",
+  "answer": "=\\frac{(\\sin x-x\\cos x)^3}{3}+C",
+  "my_level": 1,
+  "key": "2乗の中を微分すると、項が打ち消し合って $x\\sin x$ になる"
+ },
+ {
+  "id": "xlogx-half-square",
+  "type": "product-rule",
+  "problem": "\\int(1+\\log x+x^2\\log x)e^{\\frac{x^2}{2}}\\,dx",
+  "answer": "\\int(1+\\log x+x^2\\log x)e^{\\frac{x^2}{2}}\\,dx=x\\log x\\cdot e^{\\frac{x^2}{2}}+C",
+  "my_level": 3,
+  "key": "$1+\\log x$ が $x\\log x$ の微分であることと、$e^{\\frac{x^2}{2}}$ の微分が $xe^{\\frac{x^2}{2}}$ であることを合わせる"
+ }
+]

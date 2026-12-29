@@ -1,0 +1,306 @@
+# exp-plus-sin | 1 | hidden-derivative
+\int\frac{e^x+\cos x}{e^x+\sin x}\,dx
+分子が、分母の微分になっている
+$t=e^x+\sin x$ とおくと $dt=(e^x+\cos x)\,dx$ なので :: @=\int\frac1t\,dt=\log|t|+C
+$x$ に戻すと :: =\log|e^x+\sin x|+C
+# xexp-cos | 1 | hidden-derivative
+\int(x+1)e^x\cos(xe^x)\,dx
+$\cos$ の中の $xe^x$ を微分すると、前に掛かっている式になる
+$t=xe^x$ とおくと $dt=(x+1)e^x\,dx$ なので :: @=\int\cos t\,dt=\sin t+C
+$x$ に戻すと :: =\sin(xe^x)+C
+# recip-exp | 1 | hidden-derivative
+\int\left(1-\frac{1}{x^2}\right)e^{x+\frac1x}\,dx
+指数の $x+\frac1x$ を微分すると、前に掛かっている式になる
+$t=x+\frac1x$ とおくと $dt=\left(1-\frac{1}{x^2}\right)\,dx$ なので :: @=\int e^t\,dt=e^t+C
+$x$ に戻すと :: =e^{x+\frac1x}+C
+# x-plus-sin-root | 1 | hidden-derivative
+\int(1+\cos x)\sqrt{x+\sin x}\,dx
+根号の中を微分すると、前に掛かっている式になる
+$t=x+\sin x$ とおくと $dt=(1+\cos x)\,dx$ なので :: @=\int\sqrt t\,dt=\frac23t\sqrt t+C
+$x$ に戻すと :: =\frac23(x+\sin x)\sqrt{x+\sin x}+C
+# xlogx-square | 1 | hidden-derivative
+\int\frac{1+\log x}{(x\log x)^2}\,dx
+$x\log x$ の微分が分子にある
+$t=x\log x$ とおくと $dt=(1+\log x)\,dx$ なので :: @=\int\frac{1}{t^2}\,dt=-\frac1t+C
+$x$ に戻すと :: =-\frac{1}{x\log x}+C
+# x-sin-log | 1 | hidden-derivative
+\int\frac{\sin x+x\cos x}{x\sin x}\,dx
+分子が、分母の微分になっている
+$t=x\sin x$ とおくと $dt=(\sin x+x\cos x)\,dx$ なので :: @=\int\frac1t\,dt=\log|t|+C
+$x$ に戻すと :: =\log|x\sin x|+C
+# x-log-cube | 1 | hidden-derivative
+\int\left(1+\frac1x\right)(x+\log x)^3\,dx
+3乗の中を微分すると、前に掛かっている式になる
+$t=x+\log x$ とおくと $dt=\left(1+\frac1x\right)\,dx$ なので :: @=\int t^3\,dt=\frac{t^4}{4}+C
+$x$ に戻すと :: =\frac{(x+\log x)^4}{4}+C
+# exp-sin-product | 1 | hidden-derivative
+\int e^x(\sin x+\cos x)e^{e^x\sin x}\,dx
+指数の $e^x\sin x$ を微分すると、前に掛かっている式になる
+$t=e^x\sin x$ とおくと $dt=e^x(\sin x+\cos x)\,dx$ なので :: @=\int e^t\,dt=e^t+C
+$x$ に戻すと :: =e^{e^x\sin x}+C
+# x-cos-sin | 1 | hidden-derivative
+\int x\sin x(\sin x-x\cos x)^2\,dx
+2乗の中を微分すると、項が打ち消し合って $x\sin x$ になる
+$t=\sin x-x\cos x$ とおくと $dt=x\sin x\,dx$ なので :: @=\int t^2\,dt=\frac{t^3}{3}+C
+$x$ に戻すと :: =\frac{(\sin x-x\cos x)^3}{3}+C
+# log-ratio-power | 2 | quotient-substitution
+\int\frac{1-\log x}{x^2}\cdot\frac{\log x}{x}\,dx
+$\frac{\log x}{x}$ を微分すると、もう一方の式になる
+$t=\frac{\log x}{x}$ とおくと $dt=\frac{1-\log x}{x^2}\,dx$ なので :: @=\int t\,dt=\frac{t^2}{2}+C
+$x$ に戻すと :: =\frac{(\log x)^2}{2x^2}+C
+# x-over-sin-exp | 2 | quotient-substitution
+\int\frac{\sin x-x\cos x}{\sin^2x}\,e^{\frac{x}{\sin x}}\,dx
+指数の $\frac{x}{\sin x}$ を微分すると、前に掛かっている式になる
+$t=\frac{x}{\sin x}$ とおくと $dt=\frac{\sin x-x\cos x}{\sin^2x}\,dx$ なので :: @=\int e^t\,dt=e^t+C
+$x$ に戻すと :: =e^{\frac{x}{\sin x}}+C
+# xsin-square | 2 | hidden-derivative
+\int\frac{x\sin x(\sin x+x\cos x)}{1+x^2\sin^2x}\,dx
+分母の $x^2\sin^2x$ を $(x\sin x)^2$ とみる
+$t=x\sin x$ とおくと $dt=(\sin x+x\cos x)\,dx$ なので :: @=\int\frac{t}{1+t^2}\,dt=\frac12\log(1+t^2)+C
+$x$ に戻すと :: =\frac12\log(1+x^2\sin^2x)+C
+# exp-root-x | 2 | product-rule
+\int(2+\sqrt x)e^{\sqrt x}\,dx
+$\sqrt x$ を丸ごと文字でおく
+$t=\sqrt x$ とおくと $x=t^2$、$dx=2t\,dt$ なので :: @=\int(2t^2+4t)e^t\,dt
+$(2t^2)'=4t$ なので、積の微分の形になって :: =\int(2t^2e^t)'\,dt=2t^2e^t+C
+$x$ に戻すと :: =2xe^{\sqrt x}+C
+# quadratic-exp | 3 | denominator-derivative
+\int\frac{x^2}{x^2+2x+2+2e^x}\,dx
+分母から、分母の微分を引いてみる
+分母を微分すると $2x+2+2e^x$ なので :: x^2=(x^2+2x+2+2e^x)-(2x+2+2e^x)
+これで割ると :: @=\int\left(1-\frac{2x+2+2e^x}{x^2+2x+2+2e^x}\right)dx
+したがって :: =x-\log|x^2+2x+2+2e^x|+C
+# x-exp-log | 3 | parts
+\int(x+1)e^x\log x\,dx
+$(x+1)e^x$ が $xe^x$ の微分なので、こちらを積分する側にする
+$(xe^x)'=(x+1)e^x$ なので、部分積分すると :: @=xe^x\log x-\int xe^x\cdot\frac1x\,dx
+$x$ が約分されて :: =xe^x\log x-\int e^x\,dx=e^x(x\log x-1)+C
+# xcos-log | 3 | hidden-derivative+parts
+\int x\cos x\log(x\sin x+\cos x)\,dx
+$\log$ の中を微分すると、項が打ち消し合って $x\cos x$ になる
+$t=x\sin x+\cos x$ とおくと $dt=x\cos x\,dx$ なので :: @=\int\log t\,dt
+部分積分すると :: =t\log t-t+C
+$x$ に戻すと :: =(x\sin x+\cos x)\{\log(x\sin x+\cos x)-1\}+C
+# exp-tan-fourth | 3 | hidden-derivative+parts
+\int\frac{e^{\tan x}}{\cos^4x}\,dx
+$\frac{1}{\cos^2x}$ を1つ残し、もう1つを $1+\tan^2x$ に直す
+$\frac{1}{\cos^2x}=1+\tan^2x$ なので :: @=\int(1+\tan^2x)e^{\tan x}\cdot\frac{1}{\cos^2x}\,dx
+$t=\tan x$ とおくと $dt=\frac{1}{\cos^2x}\,dx$ なので :: =\int(1+t^2)e^t\,dt
+部分積分を2回すると :: =(1+t^2)e^t-\int2te^t\,dt=(1+t^2)e^t-2te^t+2e^t+C
+$x$ に戻すと :: =(\tan^2x-2\tan x+3)e^{\tan x}+C
+# log-exp-recip | 3 | product-rule
+\int\frac{x-\log x}{x^2}\,e^{\frac1x}\,dx
+$e^{\frac1x}$ の微分が $-\frac{1}{x^2}e^{\frac1x}$ なので、積の微分を疑う
+分けると :: \frac{x-\log x}{x^2}\,e^{\frac1x}=\frac1x\cdot e^{\frac1x}+\log x\cdot\left(-\frac{1}{x^2}e^{\frac1x}\right)
+$(\log x)'=\frac1x$ なので、積の微分の形になって :: =(e^{\frac1x}\log x)'
+したがって :: @=e^{\frac1x}\log x+C
+# log-over-x-plus-one | 3 | quotient-rule
+\int\frac{x+1-x\log x}{x(x+1)^2}\,dx
+分母の $(x+1)^2$ を見て、$\frac{\log x}{x+1}$ の微分を疑う
+分けると :: \frac{x+1-x\log x}{x(x+1)^2}=\frac{\frac1x(x+1)-\log x}{(x+1)^2}
+$(\log x)'=\frac1x$、$(x+1)'=1$ なので、商の微分の形になって :: =\left(\frac{\log x}{x+1}\right)'
+したがって :: @=\frac{\log x}{x+1}+C
+# xsin-even | 3 | even-over-exp
+\int_{-\frac{\pi}{2}}^{\frac{\pi}{2}}\frac{x\sin x}{1+e^{x^3}}\,dx
+$x$ を $-x$ に置き換えた式と足す
+求める積分を $I$ とし、$x=-t$ とおくと :: I=\int_{-\frac{\pi}{2}}^{\frac{\pi}{2}}\frac{t\sin t}{1+e^{-t^3}}\,dt=\int_{-\frac{\pi}{2}}^{\frac{\pi}{2}}\frac{e^{t^3}t\sin t}{1+e^{t^3}}\,dt
+もとの式と足すと :: 2I=\int_{-\frac{\pi}{2}}^{\frac{\pi}{2}}x\sin x\,dx=2\int_0^{\frac{\pi}{2}}x\sin x\,dx
+部分積分すると :: I=\left[-x\cos x+\sin x\right]_0^{\frac{\pi}{2}}=1
+# x-tan-cos | 4 | divide-to-quotient
+\int\frac{1+x\tan x}{x+\cos x}\,dx
+分母と分子を $\cos x$ で割り、$\frac{x}{\cos x}$ のまとまりを作る
+分母と分子を $\cos x$ で割ると :: @=\int\frac{1}{\frac{x}{\cos x}+1}\cdot\frac{\cos x+x\sin x}{\cos^2x}\,dx
+$t=\frac{x}{\cos x}$ とおくと $dt=\frac{\cos x+x\sin x}{\cos^2x}\,dx$ なので :: =\int\frac{1}{t+1}\,dt=\log|t+1|+C
+$x$ に戻すと :: =\log\left|\frac{x+\cos x}{\cos x}\right|+C
+# sin-square-xcos | 4 | divide-to-quotient
+\int\frac{\sin^2x}{(x\cos x-\sin x)^2}\,dx
+分母と分子を $\cos^2x$ で割り、$x-\tan x$ のまとまりを作る
+分母と分子を $\cos^2x$ で割ると :: @=\int\frac{\tan^2x}{(x-\tan x)^2}\,dx
+$t=x-\tan x$ とおくと $dt=-\tan^2x\,dx$ なので :: =-\int\frac{1}{t^2}\,dt=\frac1t+C
+$x$ に戻すと :: =\frac{\cos x}{x\cos x-\sin x}+C
+# exp-log-twice | 4 | product-rule
+\int e^x\left(\log x+\frac2x-\frac{1}{x^2}\right)dx
+$\log x$ を微分すると $\frac1x$、もう一度微分すると $-\frac{1}{x^2}$ なので、$\frac2x$ を半分ずつ使う
+$\frac2x$ を2つに分けると :: e^x\left(\log x+\frac2x-\frac{1}{x^2}\right)=e^x\left(\log x+\frac1x\right)+e^x\left(\frac1x-\frac{1}{x^2}\right)
+どちらも積の微分の形なので :: =(e^x\log x)'+\left(\frac{e^x}{x}\right)'
+したがって :: @=e^x\left(\log x+\frac1x\right)+C
+# xexp-log-square | 4 | hidden-derivative+parts
+\int(x+1)e^x(x+\log x)^2\,dx
+$xe^x$ の微分があり、$x+\log x=\log(xe^x)$ と書ける
+$x+\log x=\log(xe^x)$ なので、$t=xe^x$ とおくと :: @=\int(\log t)^2\,dt
+部分積分を2回すると :: =t(\log t)^2-\int2\log t\,dt=t(\log t)^2-2t\log t+2t+C
+$x$ に戻すと :: =xe^x\{(x+\log x)^2-2(x+\log x)+2\}+C
+# x-over-cos-exp | 4 | quotient-substitution+parts
+\int\frac{x(x\sin x+\cos x)}{\cos^3x}\,e^{\frac{x}{\cos x}}\,dx
+指数の $\frac{x}{\cos x}$ を微分した式と、$\frac{x}{\cos x}$ そのものに分ける
+分けると :: @=\int\frac{x}{\cos x}\,e^{\frac{x}{\cos x}}\cdot\frac{x\sin x+\cos x}{\cos^2x}\,dx
+$t=\frac{x}{\cos x}$ とおくと $dt=\frac{x\sin x+\cos x}{\cos^2x}\,dx$ なので :: =\int te^t\,dt=te^t-e^t+C
+$x$ に戻すと :: =\frac{x-\cos x}{\cos x}\,e^{\frac{x}{\cos x}}+C
+# xexp-partial-square | 4 | multiply-exp
+\int\frac{x+1}{x(1+xe^x)^2}\,dx
+分母と分子に $e^x$ を掛けて、$xe^x$ のまとまりを作る
+$e^x$ を掛けると :: @=\int\frac{(x+1)e^x}{xe^x(1+xe^x)^2}\,dx
+$t=xe^x$ とおいて、部分分数に分けると :: =\int\frac{1}{t(1+t)^2}\,dt=\int\left\{\frac1t-\frac{1}{1+t}-\frac{1}{(1+t)^2}\right\}dt
+積分すると :: =\log\left|\frac{t}{1+t}\right|+\frac{1}{1+t}+C
+$x$ に戻すと :: =\log\left|\frac{xe^x}{1+xe^x}\right|+\frac{1}{1+xe^x}+C
+# recip-interval-log | 4 | reciprocal
+\int_{\frac1e}^{e}\frac{(\log x)^2}{x(1+x)}\,dx
+区間が $\frac1e$ から $e$ なので、$x$ を $\frac1x$ に置き換えた式と足す
+求める積分を $I$ とし、$x=\frac1t$ とおくと $dx=-\frac{1}{t^2}\,dt$ なので :: I=\int_{\frac1e}^{e}\frac{(\log t)^2}{\frac1t\left(1+\frac1t\right)}\cdot\frac{1}{t^2}\,dt=\int_{\frac1e}^{e}\frac{(\log t)^2}{1+t}\,dt
+$\frac{1}{x(1+x)}+\frac{1}{1+x}=\frac1x$ なので、もとの式と足すと :: 2I=\int_{\frac1e}^{e}\frac{(\log x)^2}{x}\,dx=\left[\frac{(\log x)^3}{3}\right]_{\frac1e}^{e}=\frac23
+したがって :: I=\frac13
+# sin-log-root | 4 | hidden-derivative+parts
+\int\cos x\log\left(\sin x+\sqrt{1+\sin^2x}\right)dx
+$\sin x$ を文字でおいたあと、$\log$ を微分すると簡単な式になることを使う
+$t=\sin x$ とおくと $dt=\cos x\,dx$ なので :: @=\int\log\left(t+\sqrt{1+t^2}\right)dt
+$\left\{\log\left(t+\sqrt{1+t^2}\right)\right\}'=\frac{1}{\sqrt{1+t^2}}$ なので、部分積分すると :: =t\log\left(t+\sqrt{1+t^2}\right)-\int\frac{t}{\sqrt{1+t^2}}\,dt=t\log\left(t+\sqrt{1+t^2}\right)-\sqrt{1+t^2}+C
+$x$ に戻すと :: =\sin x\log\left(\sin x+\sqrt{1+\sin^2x}\right)-\sqrt{1+\sin^2x}+C
+# exp-quadratic-log | 5 | quotient-substitution+parts
+\int\frac{(x-1)^2e^x}{(x^2+1)^2}\{x-\log(x^2+1)\}\,dx
+$x-\log(x^2+1)$ を1つの $\log$ にまとめると、中身の微分が前にある
+$x=\log e^x$ なので :: x-\log(x^2+1)=\log\frac{e^x}{x^2+1}
+$\frac{e^x}{x^2+1}$ を微分すると :: \left(\frac{e^x}{x^2+1}\right)'=\frac{(x^2+1)e^x-2xe^x}{(x^2+1)^2}=\frac{(x-1)^2e^x}{(x^2+1)^2}
+$t=\frac{e^x}{x^2+1}$ とおいて、部分積分すると :: @=\int\log t\,dt=t\log t-t+C
+$x$ に戻すと :: =\frac{e^x}{x^2+1}\{x-\log(x^2+1)-1\}+C
+# sin-square-log | 5 | divide-to-quotient+parts
+\int\frac{\sin^2x}{(\sin x-x\cos x)^2}\log(\tan x-x)\,dx
+分母と分子を $\cos^2x$ で割ると、$\log$ の中と同じまとまりが出る
+分母と分子を $\cos^2x$ で割ると :: @=\int\frac{\tan^2x}{(\tan x-x)^2}\log(\tan x-x)\,dx
+$t=\tan x-x$ とおくと $dt=\tan^2x\,dx$ なので :: =\int\frac{\log t}{t^2}\,dt
+部分積分すると :: =-\frac{\log t}{t}+\int\frac{1}{t^2}\,dt=-\frac{\log t+1}{t}+C
+$x$ に戻すと :: =-\frac{\cos x\{\log(\tan x-x)+1\}}{\sin x-x\cos x}+C
+# exp-minus-log | 5 | quotient-substitution+parts
+\int\frac{(1-x)e^x}{x^2}\{\log(e^x+x)-x\}\,dx
+$\log(e^x+x)-x$ を1つの $\log$ にまとめて、$xe^{-x}$ のまとまりを見つける
+$x=\log e^x$ なので :: \log(e^x+x)-x=\log(1+xe^{-x})
+$t=xe^{-x}$ とおくと $dt=(1-x)e^{-x}\,dx$、$\frac{e^x}{x^2}=\frac{e^{-x}}{t^2}$ なので :: @=\int\frac{\log(1+t)}{t^2}\,dt
+部分積分すると :: =-\frac{\log(1+t)}{t}+\int\frac{1}{t(1+t)}\,dt=-\frac{\log(1+t)}{t}+\log\left|\frac{t}{1+t}\right|+C
+$x$ に戻すと :: =-\frac{e^x}{x}\{\log(e^x+x)-x\}+\log\left|\frac{x}{e^x+x}\right|+C
+# x-log-square | 5 | substitution+parts-cancel
+\int\frac{x+\log x}{x^2(\log x-1)^2}\,dx
+$\log x$ を文字でおき、$\frac{1}{(t-1)^2}$ を積分する側にすると、残りの分母が約分できる
+$t=\log x$ とおくと $x=e^t$、$dx=e^t\,dt$ なので :: @=\int\frac{e^t+t}{e^t(t-1)^2}\,dt=\int\frac{1}{(t-1)^2}\,dt+\int\frac{te^{-t}}{(t-1)^2}\,dt
+$(te^{-t})'=-(t-1)e^{-t}$ なので、後半を部分積分すると :: \int\frac{te^{-t}}{(t-1)^2}\,dt=-\frac{te^{-t}}{t-1}-\int e^{-t}\,dt=-\frac{te^{-t}}{t-1}+e^{-t}+C
+前半と合わせて、まとめると :: @=-\frac{1}{t-1}-\frac{te^{-t}}{t-1}+e^{-t}+C=-\frac{1+e^{-t}}{t-1}+C
+$x$ に戻すと :: =-\frac{x+1}{x(\log x-1)}+C
+# x-cos-log | 5 | divide-to-quotient+parts
+\int\frac{x\sin x+\cos x}{x^2}\log\left(1+\frac{x}{\cos x}\right)dx
+$\frac{x}{\cos x}$ を文字でおくと、前の式は $\frac{1}{t^2}$ と $dt$ に分かれる
+$t=\frac{x}{\cos x}$ とおくと $dt=\frac{x\sin x+\cos x}{\cos^2x}\,dx$、$\frac{1}{x^2}=\frac{1}{t^2\cos^2x}$ なので :: @=\int\frac{\log(1+t)}{t^2}\,dt
+部分積分すると :: =-\frac{\log(1+t)}{t}+\int\frac{1}{t(1+t)}\,dt=-\frac{\log(1+t)}{t}+\log\left|\frac{t}{1+t}\right|+C
+$x$ に戻すと :: =-\frac{\cos x}{x}\log\left(1+\frac{x}{\cos x}\right)+\log\left|\frac{x}{x+\cos x}\right|+C
+# x-square-plus-log | 1 | hidden-derivative
+\int\frac{2x^2+1}{x(x^2+\log x)}\,dx
+分母の $x^2+\log x$ を微分すると $2x+\frac1x$ で、分子と残りの $x$ から作れる
+$2x+\frac1x=\frac{2x^2+1}{x}$ なので :: @=\int\frac{1}{x^2+\log x}\left(2x+\frac1x\right)dx
+$t=x^2+\log x$ とおくと $dt=\left(2x+\frac1x\right)\,dx$ なので :: =\int\frac1t\,dt=\log|t|+C
+$x$ に戻すと :: =\log|x^2+\log x|+C
+# x-cos-exp | 1 | hidden-derivative
+\int(\cos x-x\sin x)e^{x\cos x}\,dx
+指数の $x\cos x$ を微分すると、前に掛かっている式になる
+$t=x\cos x$ とおくと $dt=(\cos x-x\sin x)\,dx$ なので :: @=\int e^t\,dt=e^t+C
+$x$ に戻すと :: =e^{x\cos x}+C
+# xlogx-tan | 1 | hidden-derivative
+\int\frac{1+\log x}{\cos^2(x\log x)}\,dx
+$\cos$ の中の $x\log x$ を微分すると、分子になる
+$t=x\log x$ とおくと $dt=(1+\log x)\,dx$ なので :: @=\int\frac{1}{\cos^2t}\,dt=\tan t+C
+$x$ に戻すと :: =\tan(x\log x)+C
+# log-exp-sin | 2 | product-rule
+\int\left(\cos x\log x+\frac1x\right)e^{\sin x}\,dx
+$e^{\sin x}$ の微分が $e^{\sin x}\cos x$ なので、積の微分を疑う
+積の微分を考えると :: (e^{\sin x}\log x)'=e^{\sin x}\cos x\log x+e^{\sin x}\cdot\frac1x
+したがって :: @=e^{\sin x}\log x+C
+# exp-over-x-cos | 2 | quotient-substitution
+\int\frac{(x-1)e^x}{x^2}\cos\frac{e^x}{x}\,dx
+$\cos$ の中の $\frac{e^x}{x}$ を微分すると、前に掛かっている式になる
+$t=\frac{e^x}{x}$ とおくと $dt=\frac{(x-1)e^x}{x^2}\,dx$ なので :: @=\int\cos t\,dt=\sin t+C
+$x$ に戻すと :: =\sin\frac{e^x}{x}+C
+# x-log-cos | 2 | denominator-derivative
+\int\frac{1-\tan x}{x+\log(\cos x)}\,dx
+$\log(\cos x)$ を微分すると $-\tan x$ になる
+$t=x+\log(\cos x)$ とおくと $dt=(1-\tan x)\,dx$ なので :: @=\int\frac1t\,dt=\log|t|+C
+$x$ に戻すと :: =\log|x+\log(\cos x)|+C
+# x-minus-log-square | 2 | denominator-derivative
+\int\frac{x-1}{x(x-\log x)^2}\,dx
+$x-\log x$ を微分すると $1-\frac1x=\frac{x-1}{x}$ になる
+$t=x-\log x$ とおくと $dt=\frac{x-1}{x}\,dx$ なので :: @=\int\frac{1}{t^2}\,dt=-\frac1t+C
+$x$ に戻すと :: =-\frac{1}{x-\log x}+C
+# x-square-cos-log | 2 | denominator-derivative
+\int\frac{(x^2+2)\cos x}{x^2\sin x+2x\cos x}\,dx
+分母を微分すると、$2x\sin x$ が打ち消し合う
+分母を微分すると :: (x^2\sin x+2x\cos x)'=2x\sin x+x^2\cos x+2\cos x-2x\sin x=(x^2+2)\cos x
+分子が分母の微分になっているので :: @=\log|x^2\sin x+2x\cos x|+C
+# x-exp-exp | 2 | product-rule
+\int(1+xe^x)e^{e^x}\,dx
+$e^{e^x}$ の微分が $e^{e^x}\cdot e^x$ なので、積の微分を疑う
+積の微分を考えると :: (xe^{e^x})'=e^{e^x}+x\cdot e^{e^x}\cdot e^x
+したがって :: @=xe^{e^x}+C
+# x-exp-sin-three | 2 | product-rule
+\int e^x(\sin x+x\sin x+x\cos x)\,dx
+$x\sin x$ と、その微分 $\sin x+x\cos x$ が並んでいる
+並べかえると :: e^x(\sin x+x\sin x+x\cos x)=e^x\cdot x\sin x+e^x(\sin x+x\cos x)
+積の微分の形なので :: =(e^x\cdot x\sin x)'
+したがって :: @=xe^x\sin x+C
+# x-sin-derivative-log | 3 | parts
+\int(\sin x+x\cos x)\log x\,dx
+$\sin x+x\cos x$ が $x\sin x$ の微分なので、こちらを積分する側にする
+$(x\sin x)'=\sin x+x\cos x$ なので、部分積分すると :: @=x\sin x\log x-\int x\sin x\cdot\frac1x\,dx
+$x$ が約分されて :: =x\sin x\log x-\int\sin x\,dx=x\sin x\log x+\cos x+C
+# x-tan-partial | 3 | multiply-cos
+\int\frac{1-x\tan x}{x(1+x\cos x)}\,dx
+分母と分子に $\cos x$ を掛けて、$x\cos x$ のまとまりを作る
+$\cos x$ を掛けると :: @=\int\frac{\cos x-x\sin x}{x\cos x(1+x\cos x)}\,dx
+$t=x\cos x$ とおくと $dt=(\cos x-x\sin x)\,dx$ なので :: =\int\frac{1}{t(1+t)}\,dt=\int\left(\frac1t-\frac{1}{1+t}\right)dt=\log\left|\frac{t}{1+t}\right|+C
+$x$ に戻すと :: =\log\left|\frac{x\cos x}{1+x\cos x}\right|+C
+# exp-over-x-plus-one | 3 | divide-to-quotient
+\int\frac{xe^x}{(x+1)(x+1+e^x)}\,dx
+分母と分子を $(x+1)^2$ で割り、$\frac{e^x}{x+1}$ のまとまりを作る
+分母と分子を $(x+1)^2$ で割ると :: @=\int\frac{1}{1+\frac{e^x}{x+1}}\cdot\frac{xe^x}{(x+1)^2}\,dx
+$t=\frac{e^x}{x+1}$ とおくと $dt=\frac{xe^x}{(x+1)^2}\,dx$ なので :: =\int\frac{1}{1+t}\,dt=\log|1+t|+C
+$x$ に戻すと :: =\log\left|1+\frac{e^x}{x+1}\right|+C
+# x-square-exp-quotient | 3 | divide-to-quotient
+\int\frac{x(2-x)e^x}{(x^2+e^x)^2}\,dx
+分母と分子を $e^{2x}$ で割り、$x^2e^{-x}$ のまとまりを作る
+分母と分子を $e^{2x}$ で割ると :: @=\int\frac{(2x-x^2)e^{-x}}{(x^2e^{-x}+1)^2}\,dx
+$t=x^2e^{-x}$ とおくと $dt=(2x-x^2)e^{-x}\,dx$ なので :: =\int\frac{1}{(t+1)^2}\,dt=-\frac{1}{t+1}+C
+$x$ に戻すと :: =-\frac{e^x}{x^2+e^x}+C
+# xlogx-half-square | 3 | product-rule
+\int(1+\log x+x^2\log x)e^{\frac{x^2}{2}}\,dx
+$1+\log x$ が $x\log x$ の微分であることと、$e^{\frac{x^2}{2}}$ の微分が $xe^{\frac{x^2}{2}}$ であることを合わせる
+分けると :: (1+\log x+x^2\log x)e^{\frac{x^2}{2}}=(1+\log x)\cdot e^{\frac{x^2}{2}}+x\log x\cdot xe^{\frac{x^2}{2}}
+積の微分の形なので :: =\left(x\log x\cdot e^{\frac{x^2}{2}}\right)'
+したがって :: @=x\log x\cdot e^{\frac{x^2}{2}}+C
+# x-log-exp-even | 3 | even-over-exp
+\int_{-1}^{1}x\log(1+e^x)\,dx
+$x$ を $-x$ に置き換えた式と足すと、$\log$ の差が簡単になる
+求める積分を $I$ とし、$x=-t$ とおくと :: I=-\int_{-1}^{1}t\log(1+e^{-t})\,dt
+$1+e^x=e^x(1+e^{-x})$ なので :: \log(1+e^x)-\log(1+e^{-x})=x
+もとの式と足すと :: 2I=\int_{-1}^{1}x\{\log(1+e^x)-\log(1+e^{-x})\}\,dx=\int_{-1}^{1}x^2\,dx=\frac23
+したがって :: I=\frac13
+# recip-minus-even | 4 | substitution+even-over-exp
+\int_{\frac12}^{2}\left(1+\frac{1}{x^2}\right)\frac{\left(x-\frac1x\right)^2}{1+e^{x-\frac1x}}\,dx
+$x-\frac1x$ を文字でおくと、区間が $0$ を中心に対称になる
+$t=x-\frac1x$ とおくと $dt=\left(1+\frac{1}{x^2}\right)\,dx$ で、$t$ は $-\frac32$ から $\frac32$ まで動くので :: @=\int_{-\frac32}^{\frac32}\frac{t^2}{1+e^t}\,dt
+この積分を $I$ とし、$t$ を $-t$ に置き換えると :: I=\int_{-\frac32}^{\frac32}\frac{t^2}{1+e^{-t}}\,dt=\int_{-\frac32}^{\frac32}\frac{t^2e^t}{1+e^t}\,dt
+足すと :: 2I=\int_{-\frac32}^{\frac32}t^2\,dt=\frac94
+したがって :: I=\frac98
+# xsin-cos-log-square | 4 | hidden-derivative+parts
+\int\frac{x\cos x\log(x\sin x+\cos x)}{(x\sin x+\cos x)^2}\,dx
+$x\sin x+\cos x$ が2か所にあり、その微分が $x\cos x$ になる
+$t=x\sin x+\cos x$ とおくと $dt=x\cos x\,dx$ なので :: @=\int\frac{\log t}{t^2}\,dt
+部分積分すると :: =-\frac{\log t}{t}+\int\frac{1}{t^2}\,dt=-\frac{\log t+1}{t}+C
+$x$ に戻すと :: =-\frac{\log(x\sin x+\cos x)+1}{x\sin x+\cos x}+C
+# sin-log-exp-even | 4 | even-over-exp+parts
+\int_{-\frac{\pi}{2}}^{\frac{\pi}{2}}\sin x\log(1+e^x)\,dx
+$x$ を $-x$ に置き換えた式と足すと、$\log$ の差が簡単になる
+求める積分を $I$ とし、$x=-t$ とおくと :: I=-\int_{-\frac{\pi}{2}}^{\frac{\pi}{2}}\sin t\log(1+e^{-t})\,dt
+$1+e^x=e^x(1+e^{-x})$ なので :: \log(1+e^x)-\log(1+e^{-x})=x
+もとの式と足して、部分積分すると :: 2I=\int_{-\frac{\pi}{2}}^{\frac{\pi}{2}}x\sin x\,dx=\left[-x\cos x+\sin x\right]_{-\frac{\pi}{2}}^{\frac{\pi}{2}}=2
+したがって :: I=1
+# sin-root-log-recip | 5 | hidden-derivative+parts+root
+\int\frac{\cos x}{\sin^2x}\log\left(\sin x+\sqrt{1+\sin^2x}\right)dx
+$\sin x$ を文字でおき、$\frac{1}{t^2}$ を積分する側にして $\log$ を微分する
+$t=\sin x$ とおくと $dt=\cos x\,dx$ なので :: @=\int\frac{1}{t^2}\log\left(t+\sqrt{1+t^2}\right)dt
+$\left\{\log\left(t+\sqrt{1+t^2}\right)\right\}'=\frac{1}{\sqrt{1+t^2}}$ なので、部分積分すると :: =-\frac1t\log\left(t+\sqrt{1+t^2}\right)+\int\frac{1}{t\sqrt{1+t^2}}\,dt
+残りは $u=\sqrt{1+t^2}$ とおくと $u\,du=t\,dt$ なので :: \int\frac{1}{t\sqrt{1+t^2}}\,dt=\int\frac{1}{u^2-1}\,du=\frac12\log\frac{u-1}{u+1}+C
+$x$ に戻すと :: @=-\frac{1}{\sin x}\log\left(\sin x+\sqrt{1+\sin^2x}\right)+\frac12\log\frac{\sqrt{1+\sin^2x}-1}{\sqrt{1+\sin^2x}+1}+C
