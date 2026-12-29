@@ -37,12 +37,26 @@ pub struct Route {
     #[serde(default)]
     pub label: String,
     pub operations: Vec<String>,
+    /// Shown before the main route: the one that is easier to notice.
+    #[serde(default)]
+    pub first: bool,
+    /// Expands everything instead of using the transformation the problem
+    /// trains: shown last, and it does not set the level.
+    #[serde(default)]
+    pub brute: bool,
+    /// The problems it applies to, when not all of the kind (the engine
+    /// gives no steps for the others).
+    #[serde(default)]
+    pub only: Option<String>,
 }
 #[derive(Deserialize, Debug, Clone)]
 pub struct Variant {
     pub id: String,
     pub label: String,
     pub operations: Vec<String>,
+    /// Name of the main route, where the label does not say it.
+    #[serde(default)]
+    pub route: Option<String>,
     #[serde(default)]
     pub lean: Option<String>,
     #[serde(default)]
@@ -112,10 +126,11 @@ impl Taxonomy {
         };
         self.level_bands[..=at].iter().rev().find(meets).map(|b| b.level)
     }
-    /// The score and level of a variant: those of its lowest route.
-    pub fn rank(&self, v: &Variant) -> (u32, Option<u8>) {
+    /// The score and level of a problem of a variant: those of its lowest
+    /// route. `applies` says whether the problem has the i-th alternative.
+    pub fn rank(&self, v: &Variant, applies: impl Fn(usize) -> bool) -> (u32, Option<u8>) {
         std::iter::once(&v.operations)
-            .chain(v.alternatives.iter().map(|a| &a.operations))
+            .chain(v.alternatives.iter().enumerate().filter(|(i, a)| !a.brute && applies(*i)).map(|(_, a)| &a.operations))
             .map(|ops| {
                 let score = self.route_score(ops);
                 (score, self.level(score, ops))

@@ -333,6 +333,31 @@ def steps(fam, extra):
     return out + [LAST]
 
 
+# further solutions of some kinds: (more columns, one row of them each, lines)
+ALTERNATIVES = {
+    "one_variable_trig/tan_over_sin": ([], [[], []], r"""alt where @k = 0
+key $\sin^{2}x$ と定数だけの分母なので、$\cos^{2}x$ で割って $t=\tan x$ の式にする
+step $1=\sin^{2}x+\cos^{2}x$ より $\sin^{2}x+2=3\sin^{2}x+2\cos^{2}x$ なので、分母と分子を $\cos^{2}x$ で割ると :: [[@f]] = [[tan(x)/(3*tan(x)^2+2)]] \cdot [[1/cos(x)^2]]
+step $t=\tan x$ とおくと $dt=[[1/cos(x)^2]]\,dx$ なので :: [[∫ @f]] = [[∫t t/(3*t^2+2)]] = [[log(3*t^2+2)/6]] + C
+step $x$ に戻すと :: [[∫ @f]] = [[log(3*tan(x)^2+2)/6]] + C = [[@F]] + C"""),
+    "reciprocal_form/factored_partial": (["o", "r", "s"], [
+        ["(t-1)/(2*(t+1)*(t^2+3*t+1))", "1/(t+1)-(2*t+3)/(2*(t^2+3*t+1))", "log(t+1)-log(t^2+3*t+1)/2"],
+        ["(t-1)/(2*(t+1)*(t^2+4*t+1))", "1/(2*(t+1))-(2*t+4)/(4*(t^2+4*t+1))", "log(t+1)/2-log(t^2+4*t+1)/4"]], r"""alt
+key 分子が $x(x^{2}-1)$ で、残りは $x^{2}$ だけの式なので、$t=x^{2}$ とおく
+step $t=x^{2}$ とおくと $x\,dx=\frac{1}{2}\,dt$ なので :: [[∫ @f]] = [[∫t @o]]
+step 部分分数に分けると、2つ目の分子は分母の導関数の定数倍になって :: [[@o]] = [[@r]]
+step 積分して $t$ を戻すと :: [[∫ @f]] = [[@s]] + C = [[@F]] + C"""),
+    "substitution_parts/log_outside_square": (["o", "r"], [
+        ["1/(x+1)^2-2/(x+1)^3", "-1/(x+1)+1/(x+1)^2"],
+        ["1/(x-1)^2+2/(x-1)^3", "-1/(x-1)-1/(x-1)^2"]], r"""alt
+key 分子を分母の中の式で書いて2つに分けると、$\log x$ 以外の部分を積分できる
+step $\log x$ に掛かる分数式を、分子を分母の中の式で書いて分けると :: [[@q]] = [[@o]]
+step 積分すると :: [[∫ @q]] = [[@r]] + C = [[@V]] + C
+step これを使って部分積分すると :: [[∫ @f]] = [[(@V)*log(x)]] + [[∫ @R]]
+step 残りを積分して :: [[∫ @f]] = [[@F]] + C"""),
+}
+
+
 # ---------- writing ----------
 
 def parse(text):
@@ -398,13 +423,14 @@ def render():
         table = [cells(fam, extra, row) for row in rows]
         lines = steps(fam, extra)
         shown = "s" in table[0]
+        more, more_rows, more_lines = ALTERNATIVES.get(name, ([], [[] for _ in rows], ""))
         if shown:  # an integrand that is not written as the engine would
             lines = [line.replace("[[∫ @f]]", "\\int @s \\, dx").replace("[[@f]]", "@s") for line in lines]
         used = set(re.findall(r"@([a-zA-Z]+)", " ".join(lines))) | ({"s"} if shown else set())
         columns = ["p", "G"] + [c for c in table[0] if c in used and c not in ("p", "G")]
-        out += [f"== {name}", "table " + " | ".join(columns)]
-        out += ["| " + " | ".join(row[c] for c in columns) for row in table]
-        out += [f"key {KEYS[fam]}", "f @p", *(["show @s"] if shown else []), "F @G", *lines, ""]
+        out += [f"== {name}", "table " + " | ".join(columns + more)]
+        out += ["| " + " | ".join([row[c] for c in columns] + extra_cells) for row, extra_cells in zip(table, more_rows, strict=True)]
+        out += [f"key {KEYS[fam]}", "f @p", *(["show @s"] if shown else []), "F @G", *lines, *more_lines.splitlines(), ""]
     return "\n".join(out)
 
 

@@ -1,10 +1,11 @@
 {
   "schema_version": "taxonomy-0.9",
-  "rules_version": "education-integral-3.0",
+  "rules_version": "education-integral-3.1",
   "combination": {"partner_min_weight": 3, "note": "combo_bonus を持つ操作は、重み3以上の別の操作と同じ解法で使うと、その分を加える。単独で使うより、ほかの技巧と組み合わせると大きく難しくなることを表す。"},
   "level_rule": "点数は変形の見つけにくさだけを表し、計算の量や係数の大きさは入れない。点数は主解法の操作の重みの和（組み合わせの加点を含む）。重みと区切りは、入試の積分を級に分けた公開の問題集「積分ガチャ」の級に合わせて決めた。Lv1 は初級と中級の一部、Lv2 は中級の一部と上級の一部、Lv3 は上級の一部、Lv4 は上級の中でも特に技巧的なもの、Lv5 はそれらを上回る最難関。別解があるときは、点数の最も低い解法で決める。",
   "level4_rule": "Lv4とLv5は、鍵になる変形（key の操作）を1つ以上含むものに限る。含まないものはスコアが15以上でもLv3とする。",
   "level5_rule": "Lv5は、スコアが20以上で、鍵になる変形に加えて、部分積分（漸化式と積の微分の逆向きを含む）と置換（隠れた導関数、x=1/t、区間の反転、半角置換を含む）の両方がある解法に限る。満たさないものは、条件を満たす段まで1つずつ下げる。",
+  "route_rule": "最初に見せる解法は、気づきやすさで選ぶ。同じくらいなら短い方にする。点数の低い順に並べ、作った人の比較で気づきやすいと決めた解法（first）を先頭に置く。係数によって使える解法が違うときは、使える問題だけに付ける（only）。展開し切るだけの解法（brute）は、その問題で練習したい変形を使わないので、最後に置き、難易度の計算には入れない。",
   "answer_rule": "答えが短くまとまる係数だけを出題する。",
   "scope_rule": "技巧的な式変形を身につけるための、積分の計算問題に絞る。不定積分を中心にし、定積分は、定積分でしか使えない技巧（x=a sinθ・x=a tanθ、対称性、区間の反転、積分の漸化式など）だけを扱う。積分の式だけで問題が完結しないもの（立式、極限、方程式、近似、証明）は扱わない。ただし、逆関数の定積分は、問題文で f(x) と f⁻¹(x) を定めて扱う。",
   "inverse_trig_rule": "逆三角関数の名前・記号は、問題文・途中式・答えのどこにも書かない。1/(a²+x²)・1/√(a²−x²) の形は、x=a tanθ・x=a sinθ と置いて値が求まる定積分にだけ使う。sin x・tan x の逆関数は、問題文で f(x) と定義域を示し、f⁻¹(x) と書く。",
@@ -68,7 +69,9 @@
     "root_substitution": {"label": "根号全体を置き換えて有理化する", "weight": 4},
     "sin_substitution": {"label": "x=a sinθ と置く", "weight": 3},
     "tan_substitution": {"label": "x=a tanθ と置く", "weight": 3},
+    "back_to_x": {"label": "θ の式を x の式に戻す", "weight": 3},
     "partial_fraction_repeated": {"label": "重複因数を含む部分分数に分解する", "weight": 5},
+    "partial_fraction_quadratic": {"label": "分母に二次式を含む部分分数に分解する", "weight": 5},
     "sum_to_one": {"label": "f(x)+f(−x) が一定になる組を作る", "weight": 11, "key": true, "combo_bonus": 5},
     "reduction_formula": {"label": "積分の漸化式を導く", "weight": 7, "key": true},
     "reciprocal_substitution": {"label": "x=1/t と置いて元の積分と比べる", "weight": 12, "key": true, "combo_bonus": 5},
@@ -143,7 +146,9 @@
          "example": {"type": "indefinite", "integrand": "x**2/(x*cos(x) - sin(x))**2", "antiderivative": "(x*sin(x) + cos(x))/(x*cos(x) - sin(x))", "raw_antiderivative": "x/(sin(x)*(x*cos(x) - sin(x))) - cos(x)/sin(x)", "samples": [-0.8, 0.3, 1.2]}},
         {"id": "half_angle_pair", "label": "(x±sin x)/(1±cos x) の形（半角に直す）", "operations": ["trig_reduce", "expand", "reverse_product"],
          "example": {"type": "indefinite", "integrand": "(x + sin(x))/(cos(x) + 1)", "antiderivative": "x*tan(x/2)", "samples": [-2.7, 0.35, 2.6]}},
-        {"id": "multiple_angle_power", "label": "sin((n+1)x)sinⁿ⁻¹x の形", "operations": ["addition_formula", "reverse_product"],
+        {"id": "multiple_angle_power", "label": "sin((n+1)x)sinⁿ⁻¹x の形", "route": "加法定理で積の微分の形にする", "operations": ["addition_formula", "reverse_product"],
+         "alternatives": [
+           {"label": "2倍角の公式を使い、t=sin²x（または cos²x）と置く", "operations": ["addition_formula", "substitution", "expand"], "first": true, "only": "sin 4x と sin²x か cos²x の積のとき"}],
          "example": {"type": "indefinite", "integrand": "sin(x)**2*sin(4*x)", "antiderivative": "sin(x)**3*sin(3*x)/3", "samples": [-2.7, 0.35, 3.3]}}
       ]
     },
@@ -208,7 +213,9 @@
       "variants": [
         {"id": "power_reduction", "label": "2乗の次数下げ", "operations": ["trig_reduce", "linear_inner", "formula"],
          "example": {"type": "indefinite", "integrand": "sin(x)**2", "antiderivative": "x/2 - sin(2*x)/4", "samples": [-1.0, 0.3, 1.2]}},
-        {"id": "product_to_sum", "label": "積を和に直す", "operations": ["trig_reduce", "linear_inner", "formula"],
+        {"id": "product_to_sum", "label": "積を和に直す", "route": "積和の公式で和に直す", "operations": ["trig_reduce", "linear_inner", "formula"],
+         "alternatives": [
+           {"label": "2倍角の公式で f(g(x))g'(x) の形にする", "operations": ["addition_formula", "substitution"], "first": true, "only": "角がちょうど2倍のとき"}],
          "example": {"type": "indefinite", "integrand": "sin(3*x)*cos(x)", "antiderivative": "-cos(4*x)/8 - cos(2*x)/4", "samples": [-1.0, 0.3, 1.2]}},
         {"id": "orthogonal_square", "label": "(sin x+2sin 2x+3sin 3x)²（異なる角の積は0になる）", "operations": ["expand", "trig_reduce", "trig_reduce", "orthogonality", "definite_eval"], "lean": "P2",
          "example": {"type": "definite", "integrand": "(sin(x) + 2*sin(2*x) + 3*sin(3*x))**2", "lower": "0", "upper": "2*pi", "value": "14*pi"}},
@@ -294,7 +301,9 @@
       "variants": [
         {"id": "linear_product", "label": "x(x+a)ⁿ", "operations": ["substitution", "expand"],
          "example": {"type": "indefinite", "integrand": "x*(x + 1)**3", "antiderivative": "(x + 1)**4*(4*x - 1)/20", "raw_antiderivative": "(x + 1)**5/5 - (x + 1)**4/4", "samples": [-2.7, 0.15, 1.9]}},
-        {"id": "linear_root", "label": "x√(x+a)・x/√(x+a)", "operations": ["substitution", "expand"],
+        {"id": "linear_root", "label": "x√(x+a)・x/√(x+a)", "route": "t=x+a と置く", "operations": ["substitution", "expand"],
+         "alternatives": [
+           {"label": "t=√(x+a) と置く", "operations": ["root_substitution", "expand"], "first": true}],
          "example": {"type": "indefinite", "integrand": "x*sqrt(x + 1)", "antiderivative": "Rational(2,5)*(x + 1)**Rational(5,2) - Rational(2,3)*(x + 1)**Rational(3,2)", "samples": [-0.5, 0.3, 1.8]}},
         {"id": "linear_quotient", "label": "一次式のべきで割った式", "operations": ["substitution", "expand", "formula"],
          "example": {"type": "indefinite", "integrand": "x/(x + 1)**3", "antiderivative": "-(2*x + 1)/(2*(x + 1)**2)", "raw_antiderivative": "-1/(x + 1) + 1/(2*(x + 1)**2)", "samples": [-0.8, 0.3, 1.2]}},
@@ -304,7 +313,9 @@
          "example": {"type": "definite", "integrand": "(x**2 + 1)/(x**4 - x**2 + 1)", "lower": "1", "upper": "1/2 + sqrt(5)/2", "value": "pi/4"}},
         {"id": "reciprocal_sum", "label": "x⁴ の分母（t=x±1/x と部分分数）", "operations": ["make_derivative", "complete_square", "substitution", "partial_fraction"],
          "example": {"type": "indefinite", "integrand": "(x**2 - 1)/(x**4 + x**2 + 1)", "antiderivative": "log((x**2 - x + 1)/(x**2 + x + 1))/2", "samples": [-0.8, 0.3, 1.2]}},
-        {"id": "hidden_exp_quotient", "label": "e^{sin²x} を含む分数（置換2回の後に商の微分の逆向き）", "operations": ["trig_pythagorean", "make_derivative", "substitution", "add_subtract", "reverse_product"], "hint": "$t=\\sin x$（または $\\cos x$）、続いて $u=t^{2}$ と置き、$\\frac{e^{u}}{u^{n}}$ の微分と比べる",
+        {"id": "hidden_exp_quotient", "label": "e^{sin²x} を含む分数（商の微分の逆向き）", "route": "t=sin x、u=t² と2回置換する", "operations": ["trig_pythagorean", "make_derivative", "substitution", "add_subtract", "reverse_product"], "hint": "$t=\\sin x$（または $\\cos x$）、続いて $u=t^{2}$ と置き、$\\frac{e^{u}}{u^{n}}$ の微分と比べる",
+         "alternatives": [
+           {"label": "t=sin²x（または cos²x）と一度に置く", "operations": ["trig_pythagorean", "substitution", "reverse_product"], "first": true}],
          "example": {"type": "indefinite", "integrand": "exp(sin(x)**2)*cos(x)*(1 + cos(x)**2)/sin(x)**5", "antiderivative": "-exp(sin(x)**2)/(2*sin(x)**4)", "samples": [-0.8, 0.3, 1.2]}}
       ]
     },
@@ -353,9 +364,13 @@
       "chapter": "第7章 部分積分／05 置換との併用",
       "lean": "P1",
       "variants": [
-        {"id": "log_linear", "label": "x log(x+a)（定数を足した部分積分）", "operations": ["by_parts", "choose_constant"],
+        {"id": "log_linear", "label": "x log(x+a)", "route": "積分する側に定数を足して部分積分する", "operations": ["by_parts", "choose_constant"],
+         "alternatives": [
+           {"label": "t=x+a と置いて部分積分する", "operations": ["substitution", "by_parts"], "first": true}],
          "example": {"type": "indefinite", "integrand": "x*log(x + 2)", "antiderivative": "-x**2/4 + x + (x**2/2 - 2)*log(x + 2)", "samples": [-1.85, -0.75, 1.2999999999999998]}},
-        {"id": "log_over_linear_square", "label": "log x/(x+a)²（定数を足した部分積分）", "operations": ["by_parts", "choose_constant"],
+        {"id": "log_over_linear_square", "label": "log x/(x+a)²", "route": "積分する側に定数を足して部分積分する", "operations": ["by_parts", "choose_constant"],
+         "alternatives": [
+           {"label": "そのまま部分積分し、残りを部分分数に分ける", "operations": ["by_parts", "partial_fraction"], "first": true}],
          "example": {"type": "indefinite", "integrand": "log(x)/(x + 1)**2", "antiderivative": "x*log(x)/(x + 1) - log(x + 1)", "raw_antiderivative": "-log(x)/(x + 1) + log(x) - log(x + 1)", "samples": [0.4, 1.3, 2.6]}},
         {"id": "odd_power_exp", "label": "x³ e^{x²}", "operations": ["substitution", "by_parts", "formula"], "hint": "$t=x^{2}$ と置いてから部分積分する",
          "example": {"type": "indefinite", "integrand": "x**3*exp(x**2)", "antiderivative": "(x**2 - 1)*exp(x**2)/2", "samples": [-1.0, 0.3, 1.2]}},
@@ -363,11 +378,17 @@
          "example": {"type": "indefinite", "integrand": "exp(sqrt(x))", "antiderivative": "2*(sqrt(x) - 1)*exp(sqrt(x))", "samples": [0.4, 1.1, 2.7]}},
         {"id": "log_quadratic_definite", "label": "log(1+x²)（tan置換に続く）", "operations": ["by_parts", "divide", "tan_substitution", "interval_transform", "definite_eval"], "lean": "P2", "hint": "$1=(x)'$ とみて部分積分し、残った分数式で $x=\\tan\\theta$ と置く",
          "example": {"type": "definite", "integrand": "log(1 + x**2)", "lower": "0", "upper": "1", "value": "log(2) - 2 + pi/2"}},
-        {"id": "exp_quotient_square", "label": "xeˣ/(eˣ+a)²（定数を足した部分積分）", "operations": ["composition", "by_parts", "choose_constant", "log_derivative"],
+        {"id": "exp_quotient_square", "label": "xeˣ/(eˣ+a)²", "route": "積分する側に定数を足して部分積分する", "operations": ["composition", "by_parts", "choose_constant", "log_derivative"],
+         "alternatives": [
+           {"label": "t=eˣ と置き、部分積分と部分分数に分ける", "operations": ["substitution", "by_parts", "partial_fraction"], "first": true}],
          "example": {"type": "indefinite", "integrand": "x*exp(x)/(exp(x) + 1)**2", "antiderivative": "x*exp(x)/(exp(x) + 1) - log(exp(x) + 1)", "raw_antiderivative": "-x/(exp(x) + 1) + x - log(exp(x) + 1)", "samples": [-0.8, 0.3, 1.2]}},
-        {"id": "log_over_exp", "label": "e⁻ˣ log(eˣ+a)（定数を足した部分積分）", "operations": ["by_parts", "choose_constant"],
+        {"id": "log_over_exp", "label": "e⁻ˣ log(eˣ+a)", "route": "積分する側に定数を足して部分積分する", "operations": ["by_parts", "choose_constant"],
+         "alternatives": [
+           {"label": "t=eˣ と置き、部分積分と部分分数に分ける", "operations": ["substitution", "by_parts", "partial_fraction"], "first": true}],
          "example": {"type": "indefinite", "integrand": "exp(-x)*log(exp(x) + 1)", "antiderivative": "x - (1 + exp(-x))*log(exp(x) + 1)", "samples": [-0.8, 0.3, 1.2]}},
-        {"id": "log_over_quadratic_square", "label": "x log x/(x²+a)²（定数を足した部分積分）", "operations": ["composition", "by_parts", "choose_constant", "log_derivative"],
+        {"id": "log_over_quadratic_square", "label": "x log x/(x²+a)²", "route": "積分する側に定数を足して部分積分する", "operations": ["composition", "by_parts", "choose_constant", "log_derivative"],
+         "alternatives": [
+           {"label": "そのまま部分積分し、残りの分子を分ける", "operations": ["composition", "by_parts", "add_subtract", "log_derivative"], "first": true}],
          "example": {"type": "indefinite", "integrand": "x*log(x)/(x**2 + 1)**2", "antiderivative": "x**2*log(x)/(2*(x**2 + 1)) - log(x**2 + 1)/4", "samples": [0.4, 1.3, 2.6]}},
         {"id": "x_sine_over_cos_squared", "label": "x sin x/cos²x（部分積分の後に 1/cos x の積分）", "operations": ["composition", "by_parts", "trig_pythagorean", "partial_fraction"], "hint": "$\\frac{\\sin x}{\\cos^{2} x}$ が $\\frac{1}{\\cos x}$ の導関数であることを使って部分積分する",
          "example": {"type": "indefinite", "integrand": "x*sin(x)/cos(x)**2", "antiderivative": "x/cos(x) + log((1 - sin(x))/(1 + sin(x)))/2", "samples": [-0.8, 0.3, 1.2]}},
@@ -412,9 +433,11 @@
       "chapter": "第5章 積分の計算／04 部分分数・05 平方完成",
       "lean": "P2",
       "variants": [
-        {"id": "linear_quadratic", "label": "一次因数と x²+1（相方と組にする）", "operations": ["partner", "log_derivative", "tan_substitution", "interval_transform"],
+        {"id": "linear_quadratic", "label": "一次因数と x²+1", "route": "相方の積分と組にして和と差を作る", "operations": ["partner", "log_derivative", "tan_substitution", "interval_transform"],
+         "alternatives": [
+           {"label": "部分分数に分ける", "operations": ["partial_fraction_quadratic", "log_derivative", "tan_substitution", "interval_transform"], "first": true}],
          "example": {"type": "definite", "integrand": "1/((x + 1)*(x**2 + 1))", "lower": "0", "upper": "1", "value": "log(2)/4 + pi/8"}},
-        {"id": "cubic_sum", "label": "x³+1 の分母（相方と組にする）", "operations": ["partner", "complete_square", "log_derivative", "tan_substitution", "interval_transform"],
+        {"id": "cubic_sum", "label": "x³+1 の分母", "route": "部分分数に分ける", "operations": ["partial_fraction_quadratic", "log_derivative", "complete_square", "tan_substitution", "interval_transform"],
          "example": {"type": "definite", "integrand": "1/(x**3 + 1)", "lower": "0", "upper": "1", "value": "log(2)/3 + pi/(3*sqrt(3))"}},
         {"id": "even_power", "label": "1/(x²(x²+a²))（x² の部分分数とtan置換）", "operations": ["add_subtract", "tan_substitution", "interval_transform"], "hint": "分子の1を $(x^{2}+a^{2})-x^{2}$ とみて、2つの分数に分ける",
          "example": {"type": "definite", "integrand": "1/(x**2*(x**2 + 1))", "lower": "1", "upper": "sqrt(3)", "value": "1 - sqrt(3)/3 - pi/12"}},
@@ -487,7 +510,9 @@
         {"id": "euler", "label": "1/√(x²+1)", "operations": ["euler_substitution", "formula", "exception_check"], "lean": "P1", "hint": "$t=x+\\sqrt{x^{2}+1}$ と置くと、$\\frac{dx}{\\sqrt{x^{2}+1}}=\\frac{dt}{t}$ になる",
          "example": {"type": "indefinite", "integrand": "1/sqrt(x**2 + 1)", "antiderivative": "log(x + sqrt(x**2 + 1))", "samples": [-0.8, 0.3, 1.2]}},
         {"id": "root_square", "label": "√(x²+1)（x=(eᵗ−e^{−t})/2）", "operations": ["hyperbolic_substitution", "hyperbolic_identity", "expand", "linear_inner", "formula"], "lean": "P1", "hint": "$x=\\frac{e^{t}-e^{-t}}{2}$ と置くと、根号が外れる",
-         "alternatives": [{"label": "部分積分で同じ積分を出し、t=x+√(x²+1) と置く", "operations": ["by_parts", "by_parts_cyclic", "euler_substitution"]}],
+         "alternatives": [
+           {"label": "部分積分で同じ積分を出し、t=x+√(x²+1) と置く", "operations": ["by_parts", "by_parts_cyclic", "euler_substitution"]},
+           {"label": "x=a tanθ と置く", "operations": ["tan_substitution", "trig_pythagorean", "substitution", "partial_fraction_repeated", "back_to_x"]}],
          "example": {"type": "indefinite", "integrand": "sqrt(x**2 + 1)", "antiderivative": "(x*sqrt(x**2 + 1) + log(x + sqrt(x**2 + 1)))/2", "samples": [-0.8, 0.3, 1.2]}},
         {"id": "root_to_tangent", "label": "√x/(x+1)（t=√x の後にtan置換）", "operations": ["root_substitution", "interval_transform", "divide", "tan_substitution", "interval_transform", "definite_eval"], "hint": "$t=\\sqrt{x}$ と置き、割り算をしてから $t=\\tan\\theta$ と置く",
          "example": {"type": "definite", "integrand": "sqrt(x)/(x + 1)", "lower": "0", "upper": "1", "value": "2 - pi/2"}},
@@ -651,7 +676,9 @@
         {"id": "beta_integer", "label": "(x−α)ᵐ(β−x)ⁿ（ベータ積分）", "operations": ["add_subtract", "expand", "definite_eval"],
          "alternatives": [{"label": "x−1=2t と置き、部分積分で次数を移す", "operations": ["substitution", "interval_transform", "by_parts", "by_parts_repeat"]}],
          "example": {"type": "definite", "integrand": "(x - 1)**2*(3 - x)**3", "lower": "1", "upper": "3", "value": "Rational(16,15)"}},
-        {"id": "one_plus_trig", "label": "(1+sin x)ⁿ・(1+cos x)ⁿ（半角の公式の後に漸化式）", "operations": ["trig_reduce", "by_parts", "reduction_formula", "reduction_apply", "definite_eval"], "hint": "$1+\\cos x=2\\cos^{2}\\frac{x}{2}$ を使う。$\\sin x$ は $\\cos\\left(\\frac{\\pi}{2}-x\\right)$ と書く",
+        {"id": "one_plus_trig", "label": "(1+sin x)ⁿ・(1+cos x)ⁿ（半角の公式の後に漸化式）", "route": "半角の公式で cos の累乗に直し、漸化式を使う", "operations": ["trig_reduce", "by_parts", "reduction_formula", "reduction_apply", "definite_eval"], "hint": "$1+\\cos x=2\\cos^{2}\\frac{x}{2}$ を使う。$\\sin x$ は $\\cos\\left(\\frac{\\pi}{2}-x\\right)$ と書く",
+         "alternatives": [
+           {"label": "展開して、対称性で奇数乗の項を消す", "operations": ["expand", "parity", "trig_reduce"], "first": true, "only": "2乗と3乗のとき"}],
          "example": {"type": "definite", "integrand": "(1 + sin(x))**3", "lower": "-pi/2", "upper": "pi/2", "value": "5*pi/2"}},
         {"id": "power_root", "label": "xᵏ√(xᵐ⁻²−x²ᵐ⁻²)（x^{m/2}=sinθ の後に漸化式）", "operations": ["factor_cancel", "pull_out", "sin_substitution", "trig_pythagorean", "reduction_formula"], "hint": "根号の中から $x$ の累乗をくくり出し、根号に残る $1-x^{m}$ を $\\sin\\theta$ で表す",
          "example": {"type": "definite", "integrand": "x**3*sqrt(x - x**4)", "lower": "0", "upper": "1", "value": "pi/24"}}
@@ -666,7 +693,9 @@
       "variants": [
         {"id": "power_denominator", "label": "1/(x(xⁿ+a))（xⁿ⁺¹ で割る）", "operations": ["make_derivative", "log_derivative"],
          "example": {"type": "indefinite", "integrand": "1/(x*(x**3 + 1))", "antiderivative": "log(x**2*Abs(x)*Abs(1/(x**3 + 1)))/3", "raw_antiderivative": "-log(Abs(1 + x**(-3)))/3", "samples": [-2.7, 0.35, 3.3]}},
-        {"id": "ratio_power", "label": "(x+a)ᵐ/(x+b)ᵐ⁺²（比をまとめる）", "operations": ["make_derivative", "composition"],
+        {"id": "ratio_power", "label": "(x+a)ᵐ/(x+b)ᵐ⁺²（比をまとめる）", "route": "(x+a)/(x+b) をまとめて t と置く", "operations": ["make_derivative", "composition"],
+         "alternatives": [
+           {"label": "t=x+b と置いて展開する", "operations": ["substitution", "expand"], "brute": true}],
          "example": {"type": "indefinite", "integrand": "(x + 1)**3/(x + 2)**5", "antiderivative": "(x + 1)**4/(4*(x + 2)**4)", "samples": [-2.7, 0.35, 3.3]}},
         {"id": "trinomial_quotient", "label": "3項の分母の累乗（x の累乗で割る）", "operations": ["make_derivative", "hidden_derivative"],
          "example": {"type": "indefinite", "integrand": "(2*x**3 + 3*x**2)/(x**3 + x + 1)**2", "antiderivative": "x**3/(x**3 + x + 1)", "samples": [-2.7, 0.35, 3.3]}},
@@ -685,9 +714,13 @@
       "variants": [
         {"id": "outside_power", "label": "x² と根号で割る式（xⁿ を根号の外へ）", "operations": ["pull_out_root", "make_derivative", "composition"],
          "example": {"type": "indefinite", "integrand": "1/(x**2*(x**4 + 1)**(3/4))", "antiderivative": "-(x**4 + 1)**(1/4)/x", "raw_antiderivative": "-(1 + x**(-4))**(1/4)", "samples": [0.15, 1.25, 3.3]}},
-        {"id": "one_over_power", "label": "(xⁿ+a) の分数乗の逆数（xⁿ をくくり出す）", "operations": ["pull_out", "make_derivative", "composition"],
+        {"id": "one_over_power", "label": "(xⁿ+a) の分数乗の逆数（xⁿ をくくり出す）", "route": "根号の中から xⁿ をくくり出す", "operations": ["pull_out", "make_derivative", "composition"],
+         "alternatives": [
+           {"label": "x=√a tanθ と置く", "operations": ["tan_substitution", "trig_pythagorean", "back_to_x"], "first": true, "only": "根号の中が x²+a のとき"}],
          "example": {"type": "indefinite", "integrand": "(x**2 + 1)**(-3/2)", "antiderivative": "x/sqrt(x**2 + 1)", "raw_antiderivative": "1/sqrt(1 + x**(-2))", "samples": [0.15, 1.25, 3.3]}},
-        {"id": "root_over_power", "label": "xⁿ+a の n乗根を xⁿ⁺² で割る", "operations": ["pull_out", "make_derivative", "composition"],
+        {"id": "root_over_power", "label": "xⁿ+a の n乗根を xⁿ⁺² で割る", "route": "根号の中から xⁿ をくくり出す", "operations": ["pull_out", "make_derivative", "composition"],
+         "alternatives": [
+           {"label": "x=√a tanθ と置く", "operations": ["tan_substitution", "trig_pythagorean", "composition", "back_to_x"], "first": true, "only": "根号の中が x²+a のとき"}],
          "example": {"type": "indefinite", "integrand": "sqrt(x**2 + 1)/x**4", "antiderivative": "-(x**2 + 1)**(3/2)/(3*x**3)", "raw_antiderivative": "-(1 + x**(-2))**(3/2)/3", "samples": [0.8, 1.9, 3.3]}},
         {"id": "power_inside", "label": "xⁿ−x の n乗根を xⁿ⁺¹ で割る", "operations": ["pull_out_root", "make_derivative", "composition"],
          "example": {"type": "indefinite", "integrand": "(x**4 - x)**(1/4)/x**5", "antiderivative": "4*(1 - 1/x**3)**(5/4)/15", "samples": [1.15, 2.25, 4.3]}},
@@ -695,7 +728,9 @@
          "example": {"type": "indefinite", "integrand": "(-x**3 + x)**(1/3)/x**4", "antiderivative": "-3*(-1 + x**(-2))**(4/3)/8", "samples": [0.43, 0.68, 0.93]}},
         {"id": "linear_pair", "label": "1/((x+b)√((x+a)(x+b)))（比をまとめる）", "operations": ["pull_out", "make_derivative", "composition"],
          "example": {"type": "indefinite", "integrand": "1/(sqrt(x + 1)*(x + 2)**(3/2))", "antiderivative": "2*sqrt((x + 1)/(x + 2))", "samples": [-0.85, 0.25, 2.3]}},
-        {"id": "circle_pair", "label": "1/((a±x)√(a²−x²))（比をまとめる）", "operations": ["pull_out", "make_derivative", "composition"],
+        {"id": "circle_pair", "label": "1/((a±x)√(a²−x²))", "route": "(a−x)/(a+x) をまとめて t と置く", "operations": ["pull_out", "make_derivative", "composition"],
+         "alternatives": [
+           {"label": "x=a sinθ と置き、共役な式を掛ける", "operations": ["sin_substitution", "conjugate", "trig_pythagorean", "composition", "back_to_x"], "first": true}],
          "example": {"type": "indefinite", "integrand": "1/(sqrt(1 - x**2)*(x + 1))", "antiderivative": "-sqrt((1 - x)/(x + 1))", "samples": [-0.86, 0.1200000000000001, 0.8600000000000001]}},
         {"id": "nth_root_ratio", "label": "2つの一次式の累乗の n乗根（比をまとめる）", "operations": ["factor_cancel", "pull_out", "make_derivative", "hidden_derivative"],
          "example": {"type": "indefinite", "integrand": "1/((x - 1)**(2/3)*(x + 1)**(4/3))", "antiderivative": "3*((x - 1)/(x + 1))**(1/3)/2", "samples": [1.15, 2.25, 4.3]}},
@@ -703,7 +738,9 @@
          "example": {"type": "indefinite", "integrand": "(x**4 - 1)/(x**2*sqrt(x**4 + x**2 + 1))", "antiderivative": "sqrt(x**4 + x**2 + 1)/x", "raw_antiderivative": "sqrt(x**2 + 1 + x**(-2))", "samples": [0.15, 1.25, 3.3]}},
         {"id": "quartic_over_cube", "label": "x³ と4次式の根号（x⁵ で割る）", "operations": ["pull_out", "make_derivative", "hidden_derivative"],
          "example": {"type": "indefinite", "integrand": "(x**2 - 1)/(x**3*sqrt(2*x**4 - 2*x**2 + 1))", "antiderivative": "sqrt(2*x**4 - 2*x**2 + 1)/(2*x**2)", "raw_antiderivative": "sqrt(2 - 2/x**2 + x**(-4))/2", "samples": [-2.7, 0.8, 3.3]}},
-        {"id": "multiply_inside", "label": "掛ける式を根号の中に入れる", "operations": ["pull_out", "make_derivative", "hidden_derivative"],
+        {"id": "multiply_inside", "label": "掛ける式を根号の中に入れる", "route": "外の x を根号の中に入れる", "operations": ["pull_out", "make_derivative", "hidden_derivative"],
+         "alternatives": [
+           {"label": "t=√(2x+3) と置いて展開する", "operations": ["root_substitution", "expand"], "brute": true, "only": "根号の中が 2x+3 のとき"}],
          "example": {"type": "indefinite", "integrand": "sqrt(2*x + 3)*(x**3 + x**2)", "antiderivative": "(2*x**3 + 3*x**2)**(3/2)/9", "samples": [0.15, 0.8, 1.9]}}
       ]
     },
@@ -853,11 +890,16 @@
       "chapter": "第7章 部分積分／01 部分積分の公式・02 因子の選び方",
       "lean": "P1",
       "variants": [
-        {"id": "constant_of_integration", "label": "積分する側に定数を足す（log の部分積分）", "operations": ["by_parts", "choose_constant"],
+        {"id": "constant_of_integration", "label": "log(g(x)) と、g(x) の導関数に近い式の積", "route": "積分する側に定数を足して部分積分する", "operations": ["by_parts", "choose_constant"],
+         "alternatives": [
+           {"label": "log の中の式を t と置いて部分積分する", "operations": ["substitution", "by_parts"], "first": true, "only": "log の中に √ があるとき"},
+           {"label": "log の中の式を t と置いて部分積分する", "operations": ["substitution", "by_parts"], "only": "log の中が x²+1、1+cos x、1+sin x のとき"}],
          "example": {"type": "indefinite", "integrand": "log(sqrt(x) + 1)", "antiderivative": "sqrt(x) - x/2 + (x - 1)*log(sqrt(x) + 1)", "samples": [0.15, 1.25, 3.3]}},
         {"id": "log_ratio", "label": "x log|(x+a)/(x−a)", "operations": ["by_parts", "choose_constant"],
          "example": {"type": "indefinite", "integrand": "x*log(Abs((x + 1)/(x - 1)))", "antiderivative": "x + (x**2/2 - 1/2)*log(Abs((x + 1)/(x - 1)))", "samples": [-2.7, 0.35, 3.3]}},
-        {"id": "log_power_over", "label": "log(xⁿ+a)/xⁿ⁺¹", "operations": ["by_parts", "choose_constant"],
+        {"id": "log_power_over", "label": "log(xⁿ+a)/xⁿ⁺¹", "route": "積分する側に定数を足して部分積分する", "operations": ["by_parts", "choose_constant"],
+         "alternatives": [
+           {"label": "そのまま部分積分し、残りを部分分数に分ける", "operations": ["by_parts", "partial_fraction"], "first": true}],
          "example": {"type": "indefinite", "integrand": "log(x + 1)/x**2", "antiderivative": "log(x) + (-x - 1)*log(x + 1)/x", "samples": [0.15, 1.25, 3.3]}},
         {"id": "log_trig", "label": "log(sin x)/cos²x の形", "operations": ["by_parts", "trig_pythagorean", "composition"],
          "example": {"type": "indefinite", "integrand": "log(sin(x))/cos(x)**2", "antiderivative": "-x + log(sin(x))*tan(x)", "samples": [0.10995574287564278, 0.8796459430051422, 1.460840583919254]}},
@@ -865,7 +907,9 @@
          "example": {"type": "indefinite", "integrand": "log((sin(x) + 1)/cos(x))*cos(x)", "antiderivative": "log((sin(x) + 1)/cos(x))*sin(x) + log(cos(x))", "samples": [-0.55, 0.35, 1.25]}},
         {"id": "x_times_derivative", "label": "x×（三角関数の分数の導関数）", "operations": ["composition", "trig_reduce", "by_parts"],
          "example": {"type": "indefinite", "integrand": "x*sin(x)/(cos(x) + 1)**2", "antiderivative": "x/(cos(x) + 1) - tan(x/2)", "samples": [-1.6, 0.35, 1.9]}},
-        {"id": "sum_square", "label": "x/(sin x+cos x)²", "operations": ["tan_x_substitution", "by_parts", "choose_constant", "log_derivative"],
+        {"id": "sum_square", "label": "x/(sin x+cos x)²", "route": "積分する側に定数を足して部分積分する", "operations": ["tan_x_substitution", "by_parts", "choose_constant", "log_derivative"],
+         "alternatives": [
+           {"label": "定数を足さずに部分積分し、残りの分子を分ける", "operations": ["tan_x_substitution", "by_parts", "add_subtract", "log_derivative"], "first": true}],
          "example": {"type": "indefinite", "integrand": "x/(sin(x) + cos(x))**2", "antiderivative": "x*(sin(x) - cos(x))/(2*(sin(x) + cos(x))) + log(Abs(sin(x) + cos(x)))/2", "samples": [-2.7, 0.35, 3.3]}},
         {"id": "exp_sine_double", "label": "sin 2x と指数が三角関数の式", "operations": ["addition_formula", "substitution", "by_parts"],
          "example": {"type": "indefinite", "integrand": "exp(sin(x))*sin(2*x)", "antiderivative": "(2*sin(x) - 2)*exp(sin(x))", "samples": [-2.7, 0.35, 3.3]}}
@@ -880,15 +924,23 @@
       "variants": [
         {"id": "log_of_inner", "label": "∫u' log u の形を見抜く", "operations": ["expand", "hidden_derivative", "substitution", "by_parts"],
          "example": {"type": "indefinite", "integrand": "(x + 1)*(x + log(x))*exp(x)", "antiderivative": "x*(x + log(x) - 1)*exp(x)", "samples": [0.15, 0.8, 1.9]}},
-        {"id": "log_tangent_square", "label": "log(tan x)/(sin x+a cos x)²", "operations": ["tan_x_substitution", "by_parts", "choose_constant"],
+        {"id": "log_tangent_square", "label": "log(tan x)/(sin x+a cos x)²", "route": "積分する側に定数を足して部分積分する", "operations": ["tan_x_substitution", "by_parts", "choose_constant"],
+         "alternatives": [
+           {"label": "t=tan x と置き、部分積分と部分分数に分ける", "operations": ["tan_x_substitution", "by_parts", "partial_fraction"], "first": true}],
          "example": {"type": "indefinite", "integrand": "log(tan(x))/(sin(x) + cos(x))**2", "antiderivative": "-log(tan(x) + 1) + log(tan(x))*sin(x)/(sin(x) + cos(x))", "samples": [0.10995574287564278, 0.8796459430051422, 1.460840583919254]}},
-        {"id": "self_power_log", "label": "指数の部分を t と置いて teᵗ にする", "operations": ["power_log", "hidden_derivative", "substitution", "by_parts"],
+        {"id": "self_power_log", "label": "x の累乗の形で、指数にも log x を含む式", "route": "指数の部分を t と置いて teᵗ にする", "operations": ["power_log", "hidden_derivative", "substitution", "by_parts"],
+         "alternatives": [
+           {"label": "指数を含む式全体を t と置く", "operations": ["power_log", "hidden_derivative", "by_parts"], "first": true}],
          "example": {"type": "indefinite", "integrand": "x*(log(x) + 1)*exp(x*log(x))*log(x)", "antiderivative": "(x*log(x) - 1)*exp(x*log(x))", "samples": [0.15, 1.25, 2.6]}},
         {"id": "self_power_quotient", "label": "指数の部分を t と置いて teᵗ/(t+1)² にする", "operations": ["power_log", "hidden_derivative", "substitution", "by_parts"],
          "example": {"type": "indefinite", "integrand": "x*(log(x) + 1)*exp(x*log(x))*log(x)/(x*log(x) + 1)**2", "antiderivative": "exp(x*log(x))/(x*log(x) + 1)", "samples": [0.15, 1.25, 2.6]}},
-        {"id": "log_over_root_cube", "label": "log x と (x²+a) の 3/2 乗の逆数", "operations": ["make_derivative", "substitution", "by_parts", "euler_substitution"],
+        {"id": "log_over_root_cube", "label": "log x と (x²+a) の 3/2 乗の逆数", "route": "根号の中から x² をくくり出して部分積分する", "operations": ["make_derivative", "substitution", "by_parts", "euler_substitution"],
+         "alternatives": [
+           {"label": "x=√a tanθ と置いて部分積分する", "operations": ["tan_substitution", "trig_pythagorean", "by_parts", "substitution", "partial_fraction", "back_to_x"], "first": true}],
          "example": {"type": "indefinite", "integrand": "log(x)/(x**2 + 1)**(3/2)", "antiderivative": "x*log(x)/sqrt(x**2 + 1) - log(x + sqrt(x**2 + 1))", "samples": [0.15, 1.25, 3.3]}},
-        {"id": "root_log_over_cube", "label": "log(x+√(x²+1)) と (x²+1) の 3/2 乗の逆数", "operations": ["make_derivative", "substitution", "by_parts", "hidden_derivative", "log_derivative"],
+        {"id": "root_log_over_cube", "label": "log(x+√(x²+1)) と (x²+1) の 3/2 乗の逆数", "route": "1/(x²+1) の 3/2 乗を積分して部分積分する", "operations": ["make_derivative", "substitution", "by_parts", "hidden_derivative", "log_derivative"],
+         "alternatives": [
+           {"label": "log の中の式を t と置いて部分積分する", "operations": ["substitution", "hyperbolic_identity", "by_parts", "add_subtract", "log_derivative"], "first": true}],
          "example": {"type": "indefinite", "integrand": "log(x + sqrt(x**2 + 1))/(x**2 + 1)**(3/2)", "antiderivative": "x*log(x + sqrt(x**2 + 1))/sqrt(x**2 + 1) - log(x**2 + 1)/2", "samples": [-2.7, 0.35, 3.3]}},
         {"id": "weighted_root_log", "label": "x log(x+√(x²+1))/(x²+1)²", "operations": ["composition", "by_parts", "hidden_derivative", "make_derivative", "substitution"],
          "example": {"type": "indefinite", "integrand": "x*log(x + sqrt(x**2 + 1))/(x**2 + 1)**2", "antiderivative": "x/(2*sqrt(x**2 + 1)) - log(x + sqrt(x**2 + 1))/(2*(x**2 + 1))", "samples": [-2.7, 0.35, 3.3]}},
@@ -936,6 +988,8 @@
         {"id": "multiple_angle_ratio", "label": "sin nx/sin x・cos nx/cos x の形", "operations": ["addition_formula", "trig_reduce"],
          "example": {"type": "indefinite", "integrand": "sin(3*x)/sin(x)", "antiderivative": "x + sin(2*x)", "samples": [-2.7, 0.35, 3.3]}},
         {"id": "one_as_sum", "label": "分子の1を sin²x+cos²x に直す", "operations": ["trig_pythagorean", "expand", "log_derivative"],
+         "alternatives": [
+           {"label": "2倍角の公式で分母を sin 2x にする", "operations": ["addition_formula", "substitution", "partial_fraction"], "only": "1/(sin x cos x) のとき"}],
          "example": {"type": "indefinite", "integrand": "1/(sin(x)*cos(x))", "antiderivative": "log(Abs(tan(x)))", "samples": [-2.7, 0.35, 3.3]}},
         {"id": "tangent_fraction", "label": "(1+tan x)/(1−tan x) の形", "operations": ["trig_pythagorean", "log_derivative"],
          "example": {"type": "indefinite", "integrand": "(tan(x) + 1)/(1 - tan(x))", "antiderivative": "-log(Abs(sin(x) - cos(x)))", "samples": [-2.7, 0.35, 3.3]}}
@@ -952,11 +1006,15 @@
          "example": {"type": "indefinite", "integrand": "1/(sqrt(x) + sqrt(x + 1))", "antiderivative": "-2*x**(3/2)/3 + 2*(x + 1)**(3/2)/3", "samples": [0.15, 1.25, 3.3]}},
         {"id": "arc_form", "label": "1+u² が平方になる根号", "operations": ["perfect_square", "expand"],
          "example": {"type": "indefinite", "integrand": "sqrt((x**2 - 1/(4*x**2))**2 + 1)", "antiderivative": "x**3/3 - 1/(4*x)", "samples": [0.15, 1.25, 3.3]}},
-        {"id": "nested", "label": "二重根号を外す", "operations": ["perfect_square"],
+        {"id": "nested", "label": "二重根号を外す", "route": "根号の中を平方の形にする", "operations": ["perfect_square"],
+         "alternatives": [
+           {"label": "t=√(x−1) と置く", "operations": ["root_substitution", "complete_square", "expand"], "first": true, "only": "根号の中が x+2√(x−1) のとき"}],
          "example": {"type": "indefinite", "integrand": "sqrt(x + 2*sqrt(x - 1))", "antiderivative": "x + 2*(x - 1)**(3/2)/3", "samples": [1.15, 2.25, 4.3]}},
         {"id": "nested_half", "label": "√(x±√(x²−1))（2倍して二重根号を外す）", "operations": ["pull_out", "add_subtract", "perfect_square"],
          "example": {"type": "indefinite", "integrand": "sqrt(x + sqrt(x**2 - 1))", "antiderivative": "sqrt(2)*((x - 1)**(3/2) + (x + 1)**(3/2))/3", "samples": [1.15, 2.25, 4.3]}},
-        {"id": "reciprocal_nested", "label": "二重根号の逆数", "operations": ["perfect_square", "root_substitution", "divide"],
+        {"id": "reciprocal_nested", "label": "二重根号の逆数", "route": "二重根号を外してから t=√(x−1) と置く", "operations": ["perfect_square", "root_substitution", "divide"],
+         "alternatives": [
+           {"label": "はじめに t=√(x−1) と置く", "operations": ["root_substitution", "complete_square", "divide"], "first": true}],
          "example": {"type": "indefinite", "integrand": "1/sqrt(x + 2*sqrt(x - 1))", "antiderivative": "2*sqrt(x - 1) - 2*log(sqrt(x - 1) + 1)", "samples": [1.15, 2.25, 4.3]}}
       ]
     },
@@ -987,7 +1045,9 @@
          "example": {"type": "indefinite", "integrand": "1/(2*sin(2*x) + cos(2*x) + 2)", "antiderivative": "log(Abs((tan(x) + 1)/(tan(x) + 3)))/2", "samples": [-2.7, 0.35, 3.3]}},
         {"id": "tan_over_cos", "label": "tan x と cos x の式の商", "operations": ["substitution", "partial_fraction"],
          "example": {"type": "indefinite", "integrand": "tan(x)/(cos(x) + 1)", "antiderivative": "log(Abs((cos(x) + 1)/cos(x)))", "samples": [-2.7, 0.35, 3.3]}},
-        {"id": "tan_over_sin", "label": "tan x と sin x の式の商", "operations": ["trig_pythagorean", "substitution", "partial_fraction"],
+        {"id": "tan_over_sin", "label": "tan x と sin x の式の商", "route": "t=sin x と置いて部分分数に分ける", "operations": ["trig_pythagorean", "substitution", "partial_fraction"],
+         "alternatives": [
+           {"label": "cos²x で割り、t=tan x と置く", "operations": ["tan_x_substitution", "log_derivative"], "first": true, "only": "分母が sin²x の式のとき"}],
          "example": {"type": "indefinite", "integrand": "tan(x)/(sin(x)**2 + 2)", "antiderivative": "log((sin(x)**2 + 2)/cos(x)**2)/6", "samples": [-2.7, 0.35, 3.3]}},
         {"id": "sum_double_divide", "label": "cos 2x/(sin x+cos x の式)（割り算する）", "operations": ["addition_formula", "sum_substitution", "divide"],
          "example": {"type": "indefinite", "integrand": "cos(2*x)/(sin(x) + cos(x) - 1)", "antiderivative": "log(Abs(sin(x) + cos(x) - 1)) + sin(x) + cos(x)", "samples": [-2.7, 0.35, 3.3]}},
@@ -1031,7 +1091,9 @@
          "example": {"type": "indefinite", "integrand": "(x**4 - 1)/(x**2*(x**2 + x + 1))", "antiderivative": "x + log(Abs(x/(x**2 + x + 1))) + 1/x", "samples": [-2.7, 0.35, 3.3]}},
         {"id": "factored_repeated", "label": "x の累乗で割ると x±1/x の式になる分数式（重複因数）", "operations": ["make_derivative", "substitution", "partial_fraction_repeated"],
          "example": {"type": "indefinite", "integrand": "(x**4 - 1)/(x*(x**2 + x - 1)**2)", "antiderivative": "x/(x**2 + x - 1) + log(Abs((x**2 + x - 1)/x))", "samples": [-2.7, 0.8, 3.3]}},
-        {"id": "factored_partial", "label": "x の累乗で割ると x±1/x の式になる分数式（部分分数）", "operations": ["make_derivative", "substitution", "partial_fraction"],
+        {"id": "factored_partial", "label": "分子が x(x²−1)、分母が x² の式の分数式", "route": "x の累乗で割り、x+1/x をまとめる", "operations": ["make_derivative", "substitution", "partial_fraction"],
+         "alternatives": [
+           {"label": "t=x² と置いて部分分数に分ける", "operations": ["substitution", "partial_fraction_quadratic", "log_derivative"], "first": true}],
          "example": {"type": "indefinite", "integrand": "(x**3 - x)/((x**2 + 1)*(x**4 + 3*x**2 + 1))", "antiderivative": "log(x**2 + 1) - log(x**4 + 3*x**2 + 1)/2", "samples": [-2.7, 0.35, 3.3]}},
         {"id": "expanded_square", "label": "係数が左右対称な4次の分母（平方になる）", "operations": ["make_derivative", "perfect_square", "composition"],
          "example": {"type": "indefinite", "integrand": "(x**2 + 1)/(x**4 + 2*x**3 - x**2 - 2*x + 1)", "antiderivative": "-x/(x**2 + x - 1)", "samples": [-2.7, 0.8, 3.3]}},
@@ -1089,7 +1151,9 @@
          "example": {"type": "indefinite", "integrand": "exp(sin(x))*cos(x)**3", "antiderivative": "-(1 - sin(x))**2*exp(sin(x))", "samples": [-2.7, 0.35, 3.3]}},
         {"id": "log_outside", "label": "log x と、分数式の微分になる式の積", "operations": ["make_derivative", "substitution", "by_parts", "partial_fraction"],
          "example": {"type": "indefinite", "integrand": "(x**2 - 1)*log(x)/(4*x**4 + 20*x**3 + 33*x**2 + 20*x + 4)", "antiderivative": "-x*log(x)/(4*x**2 + 10*x + 4) + log(Abs((2*x + 1)/(x + 2)))/6", "samples": [0.15, 1.25, 3.3]}},
-        {"id": "log_outside_square", "label": "log x と、分母が (x±1)³ の分数式の積", "operations": ["make_derivative", "substitution", "by_parts"],
+        {"id": "log_outside_square", "label": "log x と、分母が (x±1)³ の分数式の積", "route": "x² で割って t=x+1/x の形を作る", "operations": ["make_derivative", "substitution", "by_parts"],
+         "alternatives": [
+           {"label": "分子を分けて積分し、部分積分する", "operations": ["add_subtract", "choose_side", "by_parts"], "first": true}],
          "example": {"type": "indefinite", "integrand": "(x - 1)*log(x)/(x + 1)**3", "antiderivative": "-x*log(x)/(x + 1)**2 - 1/(x + 1)", "samples": [0.15, 1.25, 3.3]}}
       ]
     }

@@ -237,7 +237,19 @@ fn root_square(p: &Params) -> Result<Built, String> {
         show(format!("$t=x+{rt}$ とおくと $\\frac{{dx}}{{{rt}}}=\\frac{{dt}}{{t}}$、$t>0$ なので"), format!("{} = \\log\\left(x+{rt}\\right) + C", indef_tex(&r, "x"))),
         show(if c == 1 { "よって".to_string() } else { format!("$I$ を求めて ${c}$ 倍すると") }, with_c(&fin)),
     ];
-    Ok(indefinite(f, steps, raw, fin, &points(ALL)).alt(alt))
+    let th = scale("\\tan\\theta");
+    let tangent = vec![
+        show(format!("$x={th}$（$-\\frac{{\\pi}}{{2}}<\\theta<\\frac{{\\pi}}{{2}}$）とおくと ${rt}=\\frac{{{a}}}{{\\cos\\theta}}$、$dx=\\frac{{{a}}}{{\\cos^{{2}}\\theta}}\\,d\\theta$ なので"), format!("{} = {lead}\\int \\frac{{1}}{{\\cos^{{3}}\\theta}} \\, d\\theta", indef_tex(&f, "x"))),
+        show("$\\frac{1}{\\cos^{3}\\theta}=\\frac{\\cos\\theta}{(1-\\sin^{2}\\theta)^{2}}$ なので、$t=\\sin\\theta$ とおくと", "\\int \\frac{1}{\\cos^{3}\\theta} \\, d\\theta = \\int \\frac{1}{(1-t^{2})^{2}} \\, dt"),
+        show("$\\frac{1}{1-t^{2}}=\\frac{1}{2}\\left(\\frac{1}{1-t}+\\frac{1}{1+t}\\right)$ を2乗して", "\\frac{1}{(1-t^{2})^{2}} = \\frac{1}{4}\\left\\{\\frac{1}{(1-t)^{2}}+\\frac{1}{(1+t)^{2}}+\\frac{1}{1-t}+\\frac{1}{1+t}\\right\\}"),
+        show("積分すると", "\\int \\frac{1}{(1-t^{2})^{2}} \\, dt = \\frac{t}{2(1-t^{2})}+\\frac{1}{4}\\log\\frac{1+t}{1-t} + C"),
+        show(
+            format!("$t=\\sin\\theta=\\frac{{x}}{{{rt}}}$ を戻すと"),
+            format!("\\frac{{t}}{{1-t^{{2}}}} = {}, \\quad \\frac{{1+t}}{{1-t}} = {}", tex(&(xr.clone() / num(a2))), if a == 1 { format!("\\left(x+{rt}\\right)^{{2}}") } else { format!("\\frac{{\\left(x+{rt}\\right)^{{2}}}}{{{a2}}}") }),
+        ),
+        show("よって、定数の差を $C$ に含めると", with_c(&fin)),
+    ];
+    Ok(indefinite(f, steps, raw, fin, &points(ALL)).alt(alt).alt_with_key(format!("$x^{{2}}+{a2}$ があるので、$x={th}$ とおく"), tangent))
 }
 
 fn exp_root(p: &Params, split: bool) -> Result<Built, String> {

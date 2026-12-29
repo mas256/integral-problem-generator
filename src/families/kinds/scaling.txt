@@ -17,6 +17,11 @@ f (x+@a)^@m/(x+@b)^(@m+2)
 F 1/((@b-@a)*(@m+1))*pow((x+@a)/(x+@b),@m+1)
 step $[[(x+@a)/(x+@b)]]$ のべきと $[[1/(x+@b)^2]]$ に分けると :: [[@f]] = [[pow((x+@a)/(x+@b),@m)]] \cdot [[1/(x+@b)^2]]
 step $t=[[(x+@a)/(x+@b)]]$ とおくと $dt=[[(@b-@a)/(x+@b)^2]]\,dx$ なので :: [[∫ @f]] = [[∫t t^@m/(@b-@a)]] = [[t^(@m+1)/((@b-@a)*(@m+1))]] + C
+alt
+key 分母だけが $t$ の累乗になるように $t=[[x+@b]]$ とおき、展開する
+step $t=[[x+@b]]$ とおくと $[[x+@a]]=[[t+@(a-b)]]$ なので :: [[∫ @f]] = [[∫t (t+@(a-b))^@m/t^(@m+2)]]
+step 展開して項ごとに積分すると :: [[∫t expand((t+@(a-b))^@m/t^(@m+2))]] = [[primitive((t+@(a-b))^@m/t^(@m+2))]] + C
+step $t$ を戻してまとめ、定数の差を $C$ に含めると :: [[∫ @f]] = [[@F]] + C
 
 == scale_fraction/trinomial_quotient
 grid p=3,2,4,5 q=1,2,3 k=1,2 c=1,2
@@ -69,6 +74,10 @@ raw 1/@a*pow(1+@a/x^@n,-1/@n)
 F x/(@a*(x^@n+@a)^(1/@n))
 step $x>0$ なので、分母から $[[x^(@n+1)]]$ をくくり出すと :: [[@f]] = [[1/x^(@n+1)]] \cdot [[pow(1+@a/x^@n,-(@n+1)/@n)]]
 step $t=[[1+@a/x^@n]]$ とおくと $dt=[[-@a*@n/x^(@n+1)]]\,dx$ なので :: [[∫ @f]] = [[∫t -t^(-(@n+1)/@n)/(@a*@n)]] = [[t^(-1/@n)/@a]] + C
+alt where @n = 2
+key $[[x^2+@a]]$ があるので、$x=[[sqrt(@a)*tan(theta)]]$ とおく
+step $x=[[sqrt(@a)*tan(theta)]]$（$-\frac{\pi}{2}<\theta<\frac{\pi}{2}$）とおくと $dx=[[sqrt(@a)/cos(theta)^2]]\,d\theta$、$[[x^2+@a]]=[[@a/cos(theta)^2]]$ なので :: [[∫ @f]] = [[∫theta cos(theta)/@a]] = [[sin(theta)/@a]] + C
+step $\sin\theta=\tan\theta\cos\theta=[[x/sqrt(x^2+@a)]]$ なので :: [[∫ @f]] = [[@F]] + C
 
 == scale_radical/root_over_power
 grid n=2,3,4 a=1,2
@@ -79,6 +88,11 @@ raw -1/(@a*(@n+1))*pow(1+@a/x^@n,(@n+1)/@n)
 F -(x^@n+@a)^((@n+1)/@n)/(@a*(@n+1)*x^(@n+1))
 step $x>0$ なので、根号の外に $x$ を出すと :: [[@f]] = [[1/x^(@n+1)]] \cdot [[pow(1+@a/x^@n,1/@n)]]
 step $t=[[1+@a/x^@n]]$ とおくと $dt=[[-@a*@n/x^(@n+1)]]\,dx$ なので :: [[∫ @f]] = [[∫t -t^(1/@n)/(@a*@n)]] = [[-t^((@n+1)/@n)/(@a*(@n+1))]] + C
+alt where @n = 2
+key $[[x^2+@a]]$ があるので、$x=[[sqrt(@a)*tan(theta)]]$ とおく
+step $x=[[sqrt(@a)*tan(theta)]]$（$-\frac{\pi}{2}<\theta<\frac{\pi}{2}$）とおくと $dx=[[sqrt(@a)/cos(theta)^2]]\,d\theta$、$[[x^2+@a]]=[[@a/cos(theta)^2]]$ なので :: [[∫ @f]] = [[∫theta cos(theta)/(@a*sin(theta)^4)]]
+step $\cos\theta$ は $\sin\theta$ の導関数なので :: [[∫theta cos(theta)/(@a*sin(theta)^4)]] = [[-1/(3*@a*sin(theta)^3)]] + C
+step $\sin\theta=\tan\theta\cos\theta=[[x/sqrt(x^2+@a)]]$ なので :: [[∫ @f]] = [[@F]] + C
 
 == scale_radical/power_inside
 grid n=4,2,3
@@ -116,6 +130,12 @@ f 1/((@a+@s*x)*sqrt(@a^2-x^2))
 F -@s/@a*root((@a-@s*x)/(@a+@s*x))
 step $[[@a^2-x^2]]=[[(@a+@s*x)*(@a-@s*x)]]$ なので :: [[@f]] = [[1/(@a+@s*x)^2]] \cdot [[pow((@a-@s*x)/(@a+@s*x),-1/2)]]
 step $t=[[(@a-@s*x)/(@a+@s*x)]]$ とおくと $dt=[[-2*@s*@a/(@a+@s*x)^2]]\,dx$ なので :: [[∫ @f]] = [[∫t -@s/(2*@a*sqrt(t))]] = [[-@s*sqrt(t)/@a]] + C
+alt
+key $[[sqrt(@a^2-x^2)]]$ があるので $x=[[@a*sin(theta)]]$ とおき、共役な式を掛ける
+step $x=[[@a*sin(theta)]]$（$-\frac{\pi}{2}<\theta<\frac{\pi}{2}$）とおくと $dx=[[@a*cos(theta)]]\,d\theta$、$[[sqrt(@a^2-x^2)]]=[[@a*cos(theta)]]$ なので :: [[∫ @f]] = [[∫theta 1/(@a*(1+@s*sin(theta)))]]
+step 分母と分子に $[[1-@s*sin(theta)]]$ を掛けると :: [[1/(1+@s*sin(theta))]] = [[(1-@s*sin(theta))/cos(theta)^2]] = [[1/cos(theta)^2]] [[+(-@s)*sin(theta)/cos(theta)^2]]
+step 項ごとに積分すると :: [[∫ @f]] = [[1/@a*(tan(theta)-@s/cos(theta))]] + C
+step $\cos\theta=[[sqrt(@a^2-x^2)/@a]]$ なので $x$ に戻して :: [[∫ @f]] = [[(x-@s*@a)/(@a*sqrt(@a^2-x^2))]] + C = [[@F]] + C
 
 == scale_radical/nth_root_ratio
 grid n=3,4 a=-1,0,1 b=1,2,3
@@ -159,6 +179,11 @@ f @e*@r^(1/@n)
 F @n/((@n+1)*@c)*@g^((@n+1)/@n)
 step $x>0$ なので、$x$ を根号の中に入れると :: [[@f]] = [[(@h)]] [[@g^(1/@n)]]
 step $t=[[@g]]$ とおくと $dt=[[@c]][[(@h)]]dx$ なので :: [[∫ @f]] = [[∫t t^(1/@n)/@c]] = [[@n/((@n+1)*@c)*t^((@n+1)/@n)]] + C
+alt where @k = 0
+key 根号全体を $t=\sqrt{2x+3}$ とおいて、展開する
+step $t=\sqrt{2x+3}$ とおくと $x=[[(t^2-3)/2]]$、$dx=t\,dt$ なので :: [[∫ @f]] = [[∫t t^2*(t^2-3)^2*(t^2-1)/8]]
+step 展開して項ごとに積分すると :: [[∫t expand(t^2*(t^2-3)^2*(t^2-1)/8)]] = [[primitive(t^2*(t^2-3)^2*(t^2-1)/8)]] + C
+step まとめると :: [[∫ @f]] = [[t^3*(t^2-3)^3/72]] + C = [[@F]] + C
 
 # cos²x や eˣ でそろえて、導関数を作る
 

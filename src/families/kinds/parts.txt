@@ -1,20 +1,30 @@
 # 部分積分で、積分する側に定数を足す
 
 == parts_design/constant_of_integration
-table p | u | w | v | d | m | G
-| log(sqrt(x)+1) | log(sqrt(x)+1) | 1 | x-1 | 1/(2*sqrt(x)*(sqrt(x)+1)) | 1/2-1/(2*sqrt(x)) | (x-1)*log(sqrt(x)+1)-x/2+sqrt(x)
-| log(sqrt(x)+1)/sqrt(x) | log(sqrt(x)+1) | 1/sqrt(x) | 2*(sqrt(x)+1) | 1/(2*sqrt(x)*(sqrt(x)+1)) | 1/sqrt(x) | 2*(sqrt(x)+1)*log(sqrt(x)+1)-2*sqrt(x)
-| x*log(x^2+1) | log(x^2+1) | x | (x^2+1)/2 | 2*x/(x^2+1) | x | 1/2*(x^2+1)*log(x^2+1)-x^2/2
-| sin(x)*log(1+cos(x)) | log(1+cos(x)) | sin(x) | -(1+cos(x)) | -sin(x)/(1+cos(x)) | sin(x) | -(1+cos(x))*log(1+cos(x))+cos(x)
-| cos(x)*log(1+sin(x)) | log(1+sin(x)) | cos(x) | 1+sin(x) | cos(x)/(1+sin(x)) | cos(x) | (1+sin(x))*log(1+sin(x))-sin(x)
-| sin(2*x)*log(tan(x)) | log(tan(x)) | sin(2*x) | sin(x)^2 | 1/(sin(x)*cos(x)) | tan(x) | sin(x)^2*log(tan(x))+log(cos(x))
-| x*log(sqrt(x^2+1)+1)/sqrt(x^2+1) | log(sqrt(x^2+1)+1) | x/sqrt(x^2+1) | sqrt(x^2+1)+1 | x/(sqrt(x^2+1)*(sqrt(x^2+1)+1)) | x/sqrt(x^2+1) | (sqrt(x^2+1)+1)*log(sqrt(x^2+1)+1)-sqrt(x^2+1)
+table p | u | w | v | d | m | G | o | i | q | r | s
+| log(sqrt(x)+1) | log(sqrt(x)+1) | 1 | x-1 | 1/(2*sqrt(x)*(sqrt(x)+1)) | 1/2-1/(2*sqrt(x)) | (x-1)*log(sqrt(x)+1)-x/2+sqrt(x) | sqrt(x)+1 | dx=2(t-1)\,dt | 2*(t-1)*log(t) | (t^2-2*t)*log(t) | t-2
+| log(sqrt(x)+1)/sqrt(x) | log(sqrt(x)+1) | 1/sqrt(x) | 2*(sqrt(x)+1) | 1/(2*sqrt(x)*(sqrt(x)+1)) | 1/sqrt(x) | 2*(sqrt(x)+1)*log(sqrt(x)+1)-2*sqrt(x) | sqrt(x)+1 | \frac{dx}{\sqrt{x}}=2\,dt | 2*log(t) | 2*t*log(t) | 2
+| x*log(x^2+1) | log(x^2+1) | x | (x^2+1)/2 | 2*x/(x^2+1) | x | 1/2*(x^2+1)*log(x^2+1)-x^2/2 | x^2+1 | x\,dx=\frac{1}{2}\,dt | 1/2*log(t) | 1/2*t*log(t) | 1/2
+| sin(x)*log(1+cos(x)) | log(1+cos(x)) | sin(x) | -(1+cos(x)) | -sin(x)/(1+cos(x)) | sin(x) | -(1+cos(x))*log(1+cos(x))+cos(x) | 1+cos(x) | \sin x\,dx=-dt | -log(t) | -t*log(t) | -1
+| cos(x)*log(1+sin(x)) | log(1+sin(x)) | cos(x) | 1+sin(x) | cos(x)/(1+sin(x)) | cos(x) | (1+sin(x))*log(1+sin(x))-sin(x) | 1+sin(x) | \cos x\,dx=dt | log(t) | t*log(t) | 1
+| sin(2*x)*log(tan(x)) | log(tan(x)) | sin(2*x) | sin(x)^2 | 1/(sin(x)*cos(x)) | tan(x) | sin(x)^2*log(tan(x))+log(cos(x)) | x | - | 0 | 0 | 0
+| x*log(sqrt(x^2+1)+1)/sqrt(x^2+1) | log(sqrt(x^2+1)+1) | x/sqrt(x^2+1) | sqrt(x^2+1)+1 | x/(sqrt(x^2+1)*(sqrt(x^2+1)+1)) | x/sqrt(x^2+1) | (sqrt(x^2+1)+1)*log(sqrt(x^2+1)+1)-sqrt(x^2+1) | sqrt(x^2+1)+1 | \frac{x}{\sqrt{x^{2}+1}}\,dx=dt | log(t) | t*log(t) | 1
 key $[[@w]]$ の原始関数を、定数を足して $v=[[@v]]$ に選ぶと、$\log$ の導関数の分母と約分できる
 f @p
 F @G
 step $u=[[@u]]$、$v=[[@v]]$ とおくと $v'=[[@w]]$ で :: u' = [[@d]]
 step 部分積分すると :: [[∫ @f]] = [[(@v)*@u]] - \int [[(@v)]] \cdot [[(@d)]] \, dx
 step 定数を足したので $vu'=[[@m]]$ と簡単になって :: [[∫ @f]] = [[(@v)*@u]] - [[∫ @m]] = [[@F]] + C
+alt where @k != 2 and @k != 3 and @k != 4 and @k != 5
+key $\log$ の中の式を $t=[[@o]]$ とおく
+step $t=[[@o]]$ とおくと $@i$ なので :: [[∫ @f]] = [[∫t @q]]
+step 部分積分すると :: [[∫t @q]] = [[@r]] - [[∫t @s]]
+step 残りを積分して $t$ を戻し、定数の差を $C$ に含めると :: [[∫ @f]] = [[@F]] + C
+alt where @k > 1 and @k < 5
+key $\log$ の中の式を $t=[[@o]]$ とおく
+step $t=[[@o]]$ とおくと $@i$ なので :: [[∫ @f]] = [[∫t @q]]
+step 部分積分すると :: [[∫t @q]] = [[@r]] - [[∫t @s]]
+step 残りを積分して $t$ を戻し、定数の差を $C$ に含めると :: [[∫ @f]] = [[@F]] + C
 
 == parts_design/log_ratio
 grid a=1,2,3
@@ -34,6 +44,12 @@ F log(x)/@a-(x^@n+@a)*log(x^@n+@a)/(@n*@a*x^@n)
 step $u=[[log(x^@n+@a)]]$、$v=[[-(x^@n+@a)/(@n*@a*x^@n)]]$ とおくと :: v' = [[1/x^(@n+1)]]
 step $u'=[[@n*x^(@n-1)/(x^@n+@a)]]$ より $vu'=[[-1/(@a*x)]]$ なので :: [[∫ @f]] = [[-(x^@n+@a)*log(x^@n+@a)/(@n*@a*x^@n)]] + [[∫ 1/(@a*x)]]
 step $x>0$ に注意して :: [[∫ @f]] = [[@F]] + C
+alt
+key $[[1/x^(@n+1)]]$ を $[[-1/(@n*x^@n)]]$ の導関数とみて部分積分し、残りを部分分数に分ける
+step $[[1/x^(@n+1)]]$ は $[[-1/(@n*x^@n)]]$ の導関数なので、部分積分すると :: [[∫ @f]] = [[-log(x^@n+@a)/(@n*x^@n)]] + [[∫ 1/(x*(x^@n+@a))]]
+step 残りを部分分数に分けると :: [[1/(x*(x^@n+@a))]] = [[1/(@a*x)-x^(@n-1)/(@a*(x^@n+@a))]]
+step $x>0$ に注意して積分すると :: [[∫ @f]] = [[-log(x^@n+@a)/(@n*x^@n)]] + [[log(x)/@a-log(x^@n+@a)/(@n*@a)]] + C
+step まとめると :: [[∫ @f]] = [[@F]] + C
 
 == parts_design/log_trig
 table p | u | w | v | d | m | G
@@ -83,6 +99,13 @@ step 分母と分子を $\cos^{2}x$ で割り、$t=\tan x$ と置換すると ::
 step 定数 $\frac{1}{2}$ を足して、$v$ を次のように選ぶ :: v = \frac{1}{2}-[[1/(1+tan(x))]] = [[(sin(x)-cos(x))/(2*(sin(x)+cos(x)))]]
 step 部分積分すると :: [[∫ @f]] = [[x*(sin(x)-cos(x))/(2*(sin(x)+cos(x)))]] - [[∫ (sin(x)-cos(x))/(2*(sin(x)+cos(x)))]]
 step $(\sin x+\cos x)'=\cos x-\sin x$ なので、残りの積分もできて :: [[∫ @f]] = [[@F]] + C
+alt
+key $\frac{1}{(\sin x+\cos x)^{2}}$ を $t=\tan x$ の置換で積分してから、部分積分する
+step 分母と分子を $\cos^{2}x$ で割り、$t=\tan x$ と置換すると :: [[∫ 1/(sin(x)+cos(x))^2]] = [[∫t 1/(1+t)^2]] = [[-1/(1+t)]] + C = [[-1/(1+tan(x))]] + C
+step これを使って部分積分すると :: [[∫ @f]] = [[-x/(1+tan(x))]] + [[∫ 1/(1+tan(x))]] = [[-x/(1+tan(x))]] + [[∫ cos(x)/(sin(x)+cos(x))]]
+step 分子を、分母とその導関数 $\cos x-\sin x$ の和で書くと :: [[cos(x)/(sin(x)+cos(x))]] = \frac{1}{2}\left(1+[[(cos(x)-sin(x))/(sin(x)+cos(x))]]\right)
+step 積分すると :: [[∫ @f]] = [[-x/(1+tan(x))]] + [[x/2]] + [[1/2*log(abs(sin(x)+cos(x)))]] + C
+step $x$ の項をまとめると :: [[∫ @f]] = [[@F]] + C
 
 == parts_design/exp_sine_double
 table u | d | c
@@ -122,6 +145,12 @@ F 1/@a*(sin(x)*log(tan(x))/(sin(x)+@a*cos(x))-log(tan(x)+@a))
 step $t=\tan x$ とおくと $dt=[[1/cos(x)^2]]\,dx$ なので :: [[∫ @f]] = [[∫t log(t)/(t+@a)^2]]
 step $[[1/(t+@a)^2]]$ の原始関数として $v=[[t/(@a*(t+@a))]]$ を選んで部分積分すると :: [[∫t log(t)/(t+@a)^2]] = [[t*log(t)/(@a*(t+@a))]] - [[∫t 1/(@a*(t+@a))]]
 step 残りを積分して $t$ を戻すと :: [[∫t log(t)/(t+@a)^2]] = [[(t*log(t)/(t+@a)-log(t+@a))/@a]] + C = [[@F]] + C
+alt
+key 分母から $\cos^{2}x$ をくくり出して $t=\tan x$ とおき、部分積分の残りを部分分数に分ける
+step $t=\tan x$ とおくと $dt=[[1/cos(x)^2]]\,dx$ なので :: [[∫ @f]] = [[∫t log(t)/(t+@a)^2]]
+step $[[1/(t+@a)^2]]$ は $[[-1/(t+@a)]]$ の導関数なので、部分積分すると :: [[∫t log(t)/(t+@a)^2]] = [[-log(t)/(t+@a)]] + [[∫t 1/(t*(t+@a))]]
+step 残りを部分分数に分けて積分すると :: [[∫t 1/(t*(t+@a))]] = [[1/@a*(log(t)-log(t+@a))]] + C
+step $t$ を戻してまとめると :: [[∫ @f]] = [[@F]] + C
 
 == parts_hidden/self_power_log
 table p | s | d
@@ -134,6 +163,11 @@ F exp(@s)*(@s-1)
 step $[[(@s)]]'=[[@d]]$ で、$[[exp(@s)]]=e^{[[@s]]}$ なので :: [[@f]] = [[(@s)]] \cdot [[exp(@s)]] \cdot [[(@d)]]
 step $t=[[@s]]$ とおくと :: [[∫ @f]] = [[∫t t*exp(t)]]
 step 部分積分して $t$ を戻すと :: [[∫t t*exp(t)]] = te^{t}-e^{t}+C = [[@F]] + C
+alt
+key $t=[[exp(@s)]]$ とおくと、被積分関数は $\log t\cdot\frac{dt}{dx}$ の形になる
+step $t=[[exp(@s)]]$ とおくと $\log t=[[@s]]$、$dt=[[exp(@s)]] \cdot [[(@d)]]\,dx$ なので :: [[∫ @f]] = [[∫t log(t)]]
+step 部分積分すると :: [[∫t log(t)]] = [[t*log(t)-t]] + C
+step $t$ を戻すと :: [[∫ @f]] = [[@F]] + C
 
 == parts_hidden/log_over_root_cube
 grid a=1,4,9
@@ -144,6 +178,12 @@ step $x>0$ なので $x^{2}$ をくくり出すと :: [[∫ 1/(x^2+@a)^(3/2)]] =
 step これを $v$ にして部分積分すると :: [[∫ @f]] = [[x*log(x)/(@a*sqrt(x^2+@a))]] - [[∫ 1/(@a*sqrt(x^2+@a))]]
 step $t=[[x+sqrt(x^2+@a)]]$ とおくと $\frac{dx}{[[sqrt(x^2+@a)]]}=\frac{dt}{t}$ なので :: [[∫ 1/sqrt(x^2+@a)]] = [[log(x+sqrt(x^2+@a))]] + C
 step したがって :: [[∫ @f]] = [[@F]] + C
+alt
+key $[[x^2+@a]]$ があるので $x=[[sqrt(@a)*tan(theta)]]$ とおき、部分積分する
+step $x=[[sqrt(@a)*tan(theta)]]$（$0<\theta<\frac{\pi}{2}$）とおくと $dx=[[sqrt(@a)/cos(theta)^2]]\,d\theta$、$[[x^2+@a]]=[[@a/cos(theta)^2]]$ なので :: [[∫ @f]] = [[∫theta cos(theta)*log(sqrt(@a)*tan(theta))/@a]]
+step $(\log(\tan\theta))'=\frac{1}{\sin\theta\cos\theta}$ なので、部分積分すると :: [[∫ @f]] = [[sin(theta)*log(sqrt(@a)*tan(theta))/@a]] - [[∫theta 1/(@a*cos(theta))]]
+step $\frac{1}{\cos\theta}=\frac{\cos\theta}{1-\sin^{2}\theta}$ なので、$t=\sin\theta$ とおくと :: [[∫theta 1/cos(theta)]] = [[∫t 1/(1-t^2)]] = [[1/2*log((1+t)/(1-t))]] + C
+step $\sin\theta=[[x/sqrt(x^2+@a)]]$ なので $[[(1+t)/(1-t)]]=[[pow(x+sqrt(x^2+@a),2)/@a]]$ となり、定数の差を $C$ に含めると :: [[∫ @f]] = [[@F]] + C
 
 == parts_hidden/root_log_over_cube
 key $[[1/(x^2+1)^(3/2)]]$ の原始関数 $[[x/sqrt(x^2+1)]]$ を積分する側にして部分積分する
@@ -153,6 +193,14 @@ step $v=[[x/sqrt(x^2+1)]]$ とおくと :: v' = [[1/(x^2+1)^(3/2)]]
 step また、$u=[[log(x+sqrt(x^2+1))]]$ とおくと :: u' = [[1/sqrt(x^2+1)]]
 step 部分積分すると :: [[∫ @f]] = [[x*log(x+sqrt(x^2+1))/sqrt(x^2+1)]] - [[∫ x/(x^2+1)]]
 step 残りは分子が分母の導関数の定数倍なので :: [[∫ @f]] = [[@F]] + C
+alt
+key $\log$ の中の式を $t=[[x+sqrt(x^2+1)]]$ とおくと、$[[sqrt(x^2+1)]]$ も $t$ の分数式になる
+step $t=[[x+sqrt(x^2+1)]]$ とおくと $\frac{1}{t}=[[sqrt(x^2+1)]]-x$ なので :: [[sqrt(x^2+1)]] = \frac{1}{2}\left(t+\frac{1}{t}\right) = [[(t^2+1)/(2*t)]]
+step $dt=\left(1+[[x/sqrt(x^2+1)]]\right)dx=\frac{t}{[[sqrt(x^2+1)]]}\,dx$ なので :: [[∫ @f]] = \int [[log(t)]] \cdot [[4*t^2/(t^2+1)^2]] \cdot \frac{1}{t} \, dt = [[∫t 4*t*log(t)/(t^2+1)^2]]
+step $[[4*t/(t^2+1)^2]]$ は $[[-2/(t^2+1)]]$ の導関数なので、部分積分すると :: [[∫t 4*t*log(t)/(t^2+1)^2]] = [[-2*log(t)/(t^2+1)]] + [[∫t 2/(t*(t^2+1))]]
+step 残りは分子の $1$ を $(t^{2}+1)-t^{2}$ とみて分けると :: [[∫t 2/(t*(t^2+1))]] = [[∫t 2/t-2*t/(t^2+1)]] = [[2*log(t)-log(t^2+1)]] + C
+step まとめると :: [[∫ @f]] = [[(t^2-1)/(t^2+1)*log(t)]] - [[log((t^2+1)/t)]] + C
+step $[[(t^2-1)/(t^2+1)]]=[[x/sqrt(x^2+1)]]$、$[[(t^2+1)/t]]=[[2*sqrt(x^2+1)]]$ なので、定数の差を $C$ に含めると :: [[∫ @f]] = [[@F]] + C
 
 == parts_hidden/weighted_root_log
 key $[[x/(x^2+1)^2]]$ の原始関数 $[[-1/(2*(x^2+1))]]$ を積分する側にして部分積分する

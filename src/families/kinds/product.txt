@@ -168,11 +168,11 @@ step $h=[[@h]]$ とすると $h'=[[@d]]$ で、$@r$ なので :: [[∫ @f]] = [[
 
 == product_rule_reverse/multiple_angle_power
 grid n=3,2,4,5
-table a | e | m | p | q | G
-| sin((@n+1)*x) | sin(@n*x)*cos(x)+cos(@n*x)*sin(x) | sin(x)^(@n-1) | sin((@n+1)*x)*sin(x)^(@n-1) | cos(@n*x)*sin(x)^@n+sin(@n*x)*sin(x)^(@n-1)*cos(x) | sin(@n*x)*sin(x)^@n/@n
-| cos((@n+1)*x) | cos(@n*x)*cos(x)-sin(@n*x)*sin(x) | sin(x)^(@n-1) | cos((@n+1)*x)*sin(x)^(@n-1) | -sin(@n*x)*sin(x)^@n+cos(@n*x)*sin(x)^(@n-1)*cos(x) | cos(@n*x)*sin(x)^@n/@n
-| sin((@n+1)*x) | sin(@n*x)*cos(x)+cos(@n*x)*sin(x) | cos(x)^(@n-1) | sin((@n+1)*x)*cos(x)^(@n-1) | sin(@n*x)*cos(x)^@n+cos(@n*x)*cos(x)^(@n-1)*sin(x) | -cos(@n*x)*cos(x)^@n/@n
-| cos((@n+1)*x) | cos(@n*x)*cos(x)-sin(@n*x)*sin(x) | cos(x)^(@n-1) | cos((@n+1)*x)*cos(x)^(@n-1) | cos(@n*x)*cos(x)^@n-sin(@n*x)*cos(x)^(@n-1)*sin(x) | sin(@n*x)*cos(x)^@n/@n
+table a | e | m | p | q | G | b | u | c | r
+| sin((@n+1)*x) | sin(@n*x)*cos(x)+cos(@n*x)*sin(x) | sin(x)^(@n-1) | sin((@n+1)*x)*sin(x)^(@n-1) | cos(@n*x)*sin(x)^@n+sin(@n*x)*sin(x)^(@n-1)*cos(x) | sin(@n*x)*sin(x)^@n/@n | 1-2*sin(x)^2 | sin(x)^2 | 2*(1-2*t)*t | \sin 2x\,dx=dt
+| cos((@n+1)*x) | cos(@n*x)*cos(x)-sin(@n*x)*sin(x) | sin(x)^(@n-1) | cos((@n+1)*x)*sin(x)^(@n-1) | -sin(@n*x)*sin(x)^@n+cos(@n*x)*sin(x)^(@n-1)*cos(x) | cos(@n*x)*sin(x)^@n/@n | 0 | 0 | 0 | -
+| sin((@n+1)*x) | sin(@n*x)*cos(x)+cos(@n*x)*sin(x) | cos(x)^(@n-1) | sin((@n+1)*x)*cos(x)^(@n-1) | sin(@n*x)*cos(x)^@n+cos(@n*x)*cos(x)^(@n-1)*sin(x) | -cos(@n*x)*cos(x)^@n/@n | 2*cos(x)^2-1 | cos(x)^2 | -2*(2*t-1)*t | \sin 2x\,dx=-dt
+| cos((@n+1)*x) | cos(@n*x)*cos(x)-sin(@n*x)*sin(x) | cos(x)^(@n-1) | cos((@n+1)*x)*cos(x)^(@n-1) | cos(@n*x)*cos(x)^@n-sin(@n*x)*cos(x)^(@n-1)*sin(x) | sin(@n*x)*cos(x)^@n/@n | 0 | 0 | 0 | -
 key $[[(@n+1)*x]]=[[@n*x]]+x$ と分けて、加法定理を使う
 f @p
 F @G
@@ -180,3 +180,10 @@ step 加法定理より :: [[@a]] = [[@e]]
 step したがって :: [[@f]] = [[(@e)*@m]]
 step 右辺は積の微分の形になっていて :: \left([[@G]]\right)' = [[@q]]
 step この右辺は被積分関数と同じなので :: [[∫ @f]] = [[@F]] + C
+alt where @n = 3 and @k != 1 and @k != 3
+key $\sin 4x=2\sin 2x\cos 2x$ と直し、$t=[[@u]]$ とおく
+step 2倍角の公式を2回使うと :: \sin 4x = 2\sin 2x\cos 2x = 2\sin 2x \cdot ([[@b]])
+step $t=[[@u]]$ とおくと $@r$ なので :: [[∫ @f]] = [[∫t @c]]
+step 展開して積分し、$t$ を戻すと :: [[∫t @c]] = [[t^2-4/3*t^3]] + C = [[@u^2-4/3*@u^3]] + C
+step 3倍角の公式でまとめると :: [[∫ @f]] = [[@F]] + C
+

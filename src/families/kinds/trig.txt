@@ -101,6 +101,11 @@ F @G
 step $1=\sin^{2}x+\cos^{2}x$ として分けると :: [[@f]] = @c
 step @m :: [[∫ @f]] = @r + C
 step まとめると :: [[∫ @f]] = [[@F]] + C
+alt where @k = 0
+key $\sin x\cos x=\frac{1}{2}\sin 2x$ を使って、分母を1つの三角関数にする
+step 2倍角の公式より :: [[@f]] = [[2/sin(2*x)]] = [[2*sin(2*x)/(1-cos(2*x)^2)]]
+step $t=\cos 2x$ とおくと $dt=-2\sin 2x\,dx$ なので :: [[∫ @f]] = [[∫t -1/(1-t^2)]] = [[1/2*log((1-t)/(1+t))]] + C
+step $1-\cos 2x=2\sin^{2}x$、$1+\cos 2x=2\cos^{2}x$ なので :: [[∫ @f]] = [[1/2*log(sin(x)^2/cos(x)^2)]] + C = [[@F]] + C
 
 == trig_rewrite/tangent_fraction
 table p | n | D | d | G

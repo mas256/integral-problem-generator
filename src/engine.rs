@@ -53,8 +53,9 @@ fn is_clean(built: &Built) -> bool {
 pub struct Space {
     /// The kept parameters, with those that build no problem (audit reports them).
     pub params: Vec<Params>,
-    /// The displayed problem of each, None where it cannot be built.
-    keys: Vec<Option<String>>,
+    /// The displayed problem of each with the rank of its own routes, None
+    /// where it cannot be built.
+    keys: Vec<Option<(String, RouteRank)>>,
     pub offered: usize,
     pub dropped: usize,
     /// Size and text of the largest answer offered.
@@ -65,9 +66,11 @@ pub struct Space {
 fn spaces() -> &'static Vec<Space> {
     static CELL: OnceLock<Vec<Space>> = OnceLock::new();
     CELL.get_or_init(|| {
+        let tax = taxonomy::get();
         defs()
             .iter()
             .map(|def| {
+                let variant = tax.variant(def.family, def.id).map(|(_, v)| v);
                 let mut s = Space { params: Vec::new(), keys: Vec::new(), offered: 0, dropped: 0, largest: None };
                 for p in (def.space)() {
                     let key = match (def.build)(&p) {
@@ -81,7 +84,7 @@ fn spaces() -> &'static Vec<Space> {
                             if s.largest.as_ref().is_none_or(|(n, _)| size > *n) {
                                 s.largest = Some((size, b.answer.clone()));
                             }
-                            Some(b.key())
+                            variant.map(|v| (b.key(), tax.rank(v, |i| b.has_alternative(i))))
                         }
                         Err(_) => None,
                     };
@@ -118,17 +121,7 @@ type RouteRank = (u32, Option<u8>);
 /// score of its own routes (main and alternatives), without the finite check.
 fn built_info() -> &'static Vec<Vec<Option<(&'static str, RouteRank)>>> {
     static CELL: OnceLock<Vec<Vec<Option<(&'static str, RouteRank)>>>> = OnceLock::new();
-    CELL.get_or_init(|| {
-        let tax = taxonomy::get();
-        spaces()
-            .iter()
-            .zip(defs())
-            .map(|(space, def)| {
-                let rank = tax.variant(def.family, def.id).map(|(_, v)| tax.rank(v));
-                space.keys.iter().map(|key| Some((key.as_deref()?, rank?))).collect()
-            })
-            .collect()
-    })
+    CELL.get_or_init(|| spaces().iter().map(|space| space.keys.iter().map(|k| k.as_ref().map(|(key, rank)| (key.as_str(), *rank))).collect()).collect())
 }
 
 /// Displayed problem → every (construction, parameters) that shows it.
@@ -199,6 +192,14 @@ pub struct RouteOut {
     pub steps: Vec<Step>,
     pub complete: bool,
     pub alternative: bool,
+    /// see taxonomy::Route
+    #[serde(skip)]
+    first: bool,
+    #[serde(skip)]
+    brute: bool,
+    /// the transformation that opens this route, with the numbers of the problem
+    #[serde(skip)]
+    key: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -231,6 +232,8 @@ pub struct Generated {
 }
 
 /// Score every registered route of every construction that shows this problem.
+/// The first complete one is the solution shown: a route registered as `first`,
+/// otherwise the lowest score.
 fn routes_for(key: &str, own: (usize, &Params, &Built)) -> Vec<RouteOut> {
     let tax = taxonomy::get();
     let mut matches: Vec<(usize, Params, Built)> = vec![(own.0, own.1.clone(), own.2.clone())];
@@ -254,21 +257,31 @@ fn routes_for(key: &str, own: (usize, &Params, &Built)) -> Vec<RouteOut> {
         if out.iter().any(|r| r.family == def.family && r.variant == def.id && !r.alternative) {
             continue;
         }
+        let replaced = v.alternatives.iter().enumerate().any(|(i, a)| a.first && b.has_alternative(i));
         out.push(RouteOut {
+            first: false,
+            brute: false,
+            key: b.key.clone().or_else(|| v.hint.clone()),
             family: def.family.into(),
             variant: def.id.into(),
-            label: v.label.clone(),
+            label: v.route.as_ref().unwrap_or(&v.label).clone(),
             operations: tax.operation_labels(&v.operations),
             score,
             level: tax.level(score, &v.operations),
             steps: b.steps.clone(),
             complete,
-            alternative: false,
+            alternative: replaced,
         });
         for (i, alt) in v.alternatives.iter().enumerate() {
+            if alt.only.is_some() && !b.has_alternative(i) {
+                continue;
+            }
             let score = tax.route_score(&alt.operations);
             let steps = b.alternatives.get(i).cloned().unwrap_or_default();
             out.push(RouteOut {
+                first: alt.first,
+                brute: alt.brute,
+                key: b.alternative_keys.get(i).cloned().flatten().or_else(|| b.key.clone()),
                 family: def.family.into(),
                 variant: def.id.into(),
                 label: alt.label.clone(),
@@ -277,11 +290,11 @@ fn routes_for(key: &str, own: (usize, &Params, &Built)) -> Vec<RouteOut> {
                 level: tax.level(score, &alt.operations),
                 complete: complete && !steps.is_empty(),
                 steps,
-                alternative: true,
+                alternative: !alt.first,
             });
         }
     }
-    out.sort_by_key(|r| (!r.complete, r.score, r.level, r.alternative));
+    out.sort_by_key(|r| (!r.complete, !r.first, r.brute, r.score, r.level, r.alternative));
     out
 }
 
@@ -319,7 +332,8 @@ pub fn assemble(d: usize, p: &Params, seed: u64) -> Result<Generated, String> {
     let checks = check_all(&built.claims);
     let key = built.key();
     let routes = routes_for(&key, (d, p, &built));
-    let best = routes.iter().find(|r| r.complete).ok_or("完全に確かめられた解法がありません")?;
+    let shown = routes.iter().find(|r| r.complete).ok_or("完全に確かめられた解法がありません")?;
+    let best = routes.iter().filter(|r| r.complete && !r.brute).min_by_key(|r| (r.score, r.level)).ok_or("難易度を決める解法がありません")?;
     let level = best.level.ok_or("スコアがLv1〜5の区間の外です")?;
     let (family, variant) = tax.variant(def.family, def.id).ok_or("登録表にない細分類です")?;
     let recipe = Recipe {
@@ -351,8 +365,8 @@ pub fn assemble(d: usize, p: &Params, seed: u64) -> Result<Generated, String> {
         statement: built.statement.clone(),
         display: built.display.clone(),
         answer: built.answer.clone(),
-        hint: best.operations.join(" → "),
-        concrete_hint: built.key.clone().or_else(|| tax.variant(&best.family, &best.variant).filter(|_| !best.alternative).and_then(|(_, v)| v.hint.clone())),
+        hint: shown.operations.join(" → "),
+        concrete_hint: shown.key.clone(),
         routes,
         checks,
     })
@@ -431,7 +445,11 @@ pub fn variant_levels() -> &'static Vec<Option<u8>> {
         let tax = taxonomy::get();
         defs()
             .iter()
-            .map(|d| tax.variant(d.family, d.id).and_then(|(_, v)| tax.rank(v).1))
+            .enumerate()
+            .map(|(i, d)| {
+                let b = (d.build)(&example_params(i)).ok()?;
+                tax.variant(d.family, d.id).and_then(|(_, v)| tax.rank(v, |i| b.has_alternative(i)).1)
+            })
             .collect()
     })
 }
@@ -661,6 +679,51 @@ mod tests {
         for row in problem_levels() {
             for l in row.iter().flatten() {
                 assert!((1..=5).contains(l));
+            }
+        }
+    }
+
+    /// The problem of a kind with these parameters.
+    fn problem(family: &str, variant: &str, wanted: &[(&str, i128)]) -> Generated {
+        let d = find_def(family, variant).expect("kind");
+        let p = space(d).params.iter().find(|p| wanted.iter().all(|(k, v)| p.i(k) == *v)).expect("parameters");
+        assemble(d, p, 0).expect("assemble")
+    }
+
+    #[test]
+    fn the_solution_easier_to_notice_comes_first() {
+        // only for x^2 + a: the other powers keep their own solution first
+        let square = problem("scale_radical", "one_over_power", &[("n", 2)]);
+        let labels = |g: &Generated| g.routes.iter().map(|r| (r.label.clone(), r.alternative)).collect::<Vec<_>>();
+        assert_eq!(labels(&square), [("x=√a tanθ と置く".to_string(), false), ("根号の中から xⁿ をくくり出す".to_string(), true)]);
+        assert!(square.concrete_hint.unwrap().contains("\\tan"));
+        let cube = problem("scale_radical", "one_over_power", &[("n", 3)]);
+        assert_eq!(labels(&cube), [("根号の中から xⁿ をくくり出す".to_string(), false)]);
+        assert!(square.level < cube.level);
+    }
+
+    #[test]
+    fn expanding_everything_is_shown_last_and_does_not_set_the_level() {
+        for (family, variant) in [("scale_fraction", "ratio_power"), ("scale_radical", "multiply_inside")] {
+            let g = problem(family, variant, &[]);
+            let last = g.routes.last().unwrap();
+            assert!(last.brute && last.complete && last.alternative && last.score < g.score, "{variant}");
+            assert_eq!(g.score, g.routes[0].score);
+        }
+    }
+
+    #[test]
+    fn an_alternative_has_steps_exactly_where_it_applies() {
+        for (d, def) in defs().iter().enumerate() {
+            let Some((_, v)) = taxonomy::get().variant(def.family, def.id) else { continue };
+            let built: Vec<Built> = space(d).params.iter().filter_map(|p| (def.build)(p).ok()).collect();
+            for b in &built {
+                assert_eq!(b.alternatives.len(), v.alternatives.len(), "{}/{}", def.family, def.id);
+            }
+            for (i, a) in v.alternatives.iter().enumerate() {
+                let n = built.iter().filter(|b| b.has_alternative(i)).count();
+                let expected = if a.only.is_some() { n > 0 && n < built.len() || built.len() == 1 } else { n == built.len() };
+                assert!(expected, "{}/{} {}: {n} of {}", def.family, def.id, a.label, built.len());
             }
         }
     }

@@ -71,7 +71,29 @@ fn product_to_sum(p: &Params) -> Result<Built, String> {
         show(format!("積和の公式 {rule} で和に直す"), format!("{} = {}", tex(&f), tex(&rewritten))),
         show("項ごとに積分すると", format!("{} + C", tex(&big))),
     ];
-    Ok(indefinite(f, steps, big.clone(), big, &points(ALL)))
+    let (s, c) = (sin(num(n) * x()), cos(num(n) * x()));
+    let third = nq(q(2, 3 * n));
+    // sin 2A cos A, cos 2A cos A, sin 2A sin A: one of sin A, cos A is t
+    let (rule, inner, t_is, short) = match kind {
+        0 => (format!("\\sin {}=2{}{}", tex(&(num(m) * x())), tex(&s), tex(&c)), num(2) * powi(c.clone(), 2) * s.clone(), c.clone(), -(third * powi(c, 3))),
+        1 => (
+            format!("\\cos {}=1-2{}", tex(&(num(m) * x())), tex(&powi(s.clone(), 2))),
+            add(vec![one(), -(num(2) * powi(s.clone(), 2))]) * c,
+            s.clone(),
+            add(vec![nq(q(1, n)) * s.clone(), -(third * powi(s, 3))]),
+        ),
+        _ => (format!("\\sin {}=2{}{}", tex(&(num(m) * x())), tex(&s), tex(&c)), num(2) * powi(s.clone(), 2) * c, s.clone(), third * powi(s, 3)),
+    };
+    let double = if m == 2 * n {
+        vec![
+            show(format!("2倍角の公式 ${rule}$ より"), format!("{} = {}", tex(&f), tex(&inner))),
+            show(format!("$t={}$ とおいて積分し、$x$ に戻すと", tex(&t_is)), format!("{} = {} + C", indef_tex(&f, "x"), tex(&short))),
+            show("3倍角の公式で1次の式に直すと", format!("{} = {}", tex(&short), tex(&big))),
+        ]
+    } else {
+        vec![]
+    };
+    Ok(indefinite(f, steps, big.clone(), big, &points(ALL)).alt_with_key("角がちょうど2倍なので、2倍角の公式で $f(g(x))g'(x)$ の形にする", double))
 }
 
 fn odd_power(p: &Params) -> Result<Built, String> {

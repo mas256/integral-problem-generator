@@ -12,6 +12,8 @@
 //!   F … (raw …)              answer (and the form before it is simplified)
 //!   from a to b = v          for a definite integral
 //!   step text :: formula     a step; "alt" starts the next solution
+//!   alt where @n = 2         one for these parameters only (conditions joined
+//!                            by "and"); a "key" after it is its own
 //! Here @n is a parameter or a column, @(n+1) an exact number, and [[…]] an
 //! expression set in TeX; [[∫ …]] is its integral in x, [[∫t …]] in t, and
 //! [[∫ a, b, …]] a definite one. [[(…)]], in parentheses as a whole, is set in
@@ -51,7 +53,14 @@ struct Spec {
     big: Option<String>,
     bounds: Option<(String, String, String)>,
     /// the main solution, then the alternatives
-    routes: Vec<Vec<(String, String)>>,
+    routes: Vec<Route>,
+}
+
+#[derive(Default, Debug)]
+struct Route {
+    conditions: Vec<String>,
+    key: Option<String>,
+    steps: Vec<(String, String)>,
 }
 
 fn read(file: &str, text: &str) -> Vec<Spec> {
@@ -64,7 +73,7 @@ fn read(file: &str, text: &str) -> Vec<Spec> {
         }
         if let Some(name) = line.strip_prefix("== ") {
             let (family, id) = name.trim().split_once('/').unwrap_or_else(|| panic!("{}", at()));
-            out.push(Spec { name: (family.into(), id.into()), routes: vec![vec![]], ..Default::default() });
+            out.push(Spec { name: (family.into(), id.into()), routes: vec![Route::default()], ..Default::default() });
             continue;
         }
         let s = out.last_mut().unwrap_or_else(|| panic!("{}", at()));
@@ -94,6 +103,7 @@ fn read(file: &str, text: &str) -> Vec<Spec> {
                 let ends = split_args(interval);
                 s.domain = Some((tex.into(), ends[0].into(), ends[1].into()));
             }
+            "key" if s.routes.len() > 1 => s.routes.last_mut().unwrap().key = Some(rest),
             "key" => s.key = rest,
             "f" => s.f = rest,
             "show" => s.show = Some(rest),
@@ -106,9 +116,12 @@ fn read(file: &str, text: &str) -> Vec<Spec> {
             }
             "step" => {
                 let (text, math) = rest.split_once(" :: ").unwrap_or((&rest, ""));
-                s.routes.last_mut().unwrap().push((text.into(), math.into()));
+                s.routes.last_mut().unwrap().steps.push((text.into(), math.into()));
             }
-            "alt" => s.routes.push(vec![]),
+            "alt" => {
+                let conditions = rest.strip_prefix("where ").map(|c| c.split(" and ").map(String::from).collect()).unwrap_or_default();
+                s.routes.push(Route { conditions, ..Default::default() });
+            }
             _ => panic!("{}", at()),
         }
     }
@@ -204,7 +217,11 @@ impl Marks<'_> {
             return Ok(if whole { bracket(&t) } else { t });
         };
         let (v, body) = body.split_once(' ').ok_or_else(|| format!("{s}: ∫ の後に空白がありません"))?;
-        let v = if v.is_empty() { "x" } else { v };
+        let v = match v {
+            "" => "x",
+            "theta" => "\\theta",
+            v => v,
+        };
         let parts = split_args(body);
         let f = tex_integrand(&self.expr(parts[parts.len() - 1])?);
         let ends = if parts.len() == 3 { format!("_{{{}}}^{{{}}}", tex(&self.expr(parts[0])?), tex(&self.expr(parts[1])?)) } else { String::new() };
@@ -246,7 +263,7 @@ impl Spec {
     fn holds(&self, condition: &str, p: &Params) -> bool {
         let m = self.marks(p);
         let value = |s: &str| m.expr(s).ok().and_then(|e| e.is_num()).unwrap_or_else(|| panic!("{:?}: {condition}", self.name));
-        for (sign, test) in [("!=", (|a, b| a != b) as fn(Q, Q) -> bool), ("<", |a, b| a < b), (">", |a, b| a > b)] {
+        for (sign, test) in [("!=", (|a, b| a != b) as fn(Q, Q) -> bool), ("<", |a, b| a < b), (">", |a, b| a > b), ("=", |a, b| a == b)] {
             if let Some((a, b)) = condition.split_once(sign) {
                 return test(value(a), value(b));
             }
@@ -282,7 +299,7 @@ impl Spec {
             steps.iter().map(|(t, f)| Ok(if f.is_empty() { say(m.text(t)?) } else { show(m.text(t)?, m.text(f)?) })).collect()
         };
         let f = m.expr(&self.f)?;
-        let steps = route(&self.routes[0])?;
+        let steps = route(&self.routes[0].steps)?;
         let mut b = match (&self.bounds, &self.big) {
             (Some((lo, hi, v)), _) => definite(f, m.expr(lo)?, m.expr(hi)?, m.expr(v)?, steps),
             (None, Some(big)) => {
@@ -301,7 +318,11 @@ impl Spec {
             b = b.statement(format!("次の{kind}積分を求めよ。ただし ${}$ とする。", m.text(condition)?));
         }
         for r in &self.routes[1..] {
-            b = b.alt(route(r)?);
+            let steps = if r.conditions.iter().all(|c| self.holds(c, p)) { route(&r.steps)? } else { vec![] };
+            b = match &r.key {
+                Some(k) => b.alt_with_key(m.text(k)?, steps),
+                None => b.alt(steps),
+            };
         }
         b.key = Some(m.text(&self.key)?).filter(|k| !k.is_empty());
         Ok(b)

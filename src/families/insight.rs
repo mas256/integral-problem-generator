@@ -192,7 +192,19 @@ fn hidden_exp_quotient(p: &Params) -> Result<Built, String> {
         show("商の微分の逆向きの形になっている", format!("\\left(\\frac{{e^u}}{{{uj}}}\\right)' = \\frac{{e^u(u-{j})}}{{{den}}}")),
         show("よって、$u$ と $t$ を戻すと", with_c(&big)),
     ];
-    Ok(indefinite(f, steps, big.clone(), big, &points(move |v| g.at('x', v).abs() > 0.3)))
+    let square = tex(&powi(g.clone(), 2));
+    let tj = uj.replace('u', "t");
+    let td = den.replace('u', "t");
+    let once = vec![
+        show(
+            format!("$t={square}$ とおく（$dt={}2{}{}\\,dx$）。${}=1-t$ なので", if sg < 0 { "-" } else { "" }, gt, ht, tex(&powi(h.clone(), 2))),
+            format!("{} = {front}\\int \\frac{{e^t({j}-t)}}{{{td}}}\\,dt", indef_tex(&f, "x")),
+        ),
+        show("商の微分の逆向きの形になっている", format!("\\left(\\frac{{e^t}}{{{tj}}}\\right)' = \\frac{{e^t(t-{j})}}{{{td}}}")),
+        show("よって、$t$ を戻すと", with_c(&big)),
+    ];
+    let key = format!("指数の中の式を $t={square}$ とおくと、$\\frac{{e^{{t}}}}{{{tj}}}$ の微分の形が現れる");
+    Ok(indefinite(f, steps, big.clone(), big, &points(move |v| g.at('x', v).abs() > 0.3)).alt_with_key(key, once))
 }
 
 fn high_power(p: &Params) -> Result<Built, String> {
@@ -494,7 +506,28 @@ fn one_plus_trig(p: &Params) -> Result<Built, String> {
         show("$C_0=\\frac{\\pi}{2}$ なので", format!("C_{{{two}}} = {} = {}", wallis_product(n), tex(&wallis(n)))),
         show("よって", format!("{k}\\cdot {} = {}", tex(&wallis(n)), tex(&value))),
     ];
-    Ok(definite(f, lo, hi, value, steps))
+    // for n = 2, 3 the expansion leaves only the constant and the square
+    let (name, why, ends) = if use_cos {
+        ("\\cos", "のグラフは点 $\\left(\\frac{\\pi}{2},\\ 0\\right)$ について対称なので", "_{0}^{\\pi}")
+    } else {
+        ("\\sin", "は奇関数なので", "_{-\\frac{\\pi}{2}}^{\\frac{\\pi}{2}}")
+    };
+    let odd = if n == 2 { format!("${name} x$ ") } else { format!("${name} x$ と ${name}^{{3}}x$ ") };
+    let sign = if use_cos { "+" } else { "-" };
+    let expanded = match n {
+        2 => Some((format!("1+2{name} x+{name}^{{2}}x"), "", format!("\\pi+\\frac{{\\pi}}{{2}}"))),
+        3 => Some((format!("1+3{name} x+3{name}^{{2}}x+{name}^{{3}}x"), "3", format!("\\pi+\\frac{{3\\pi}}{{2}}"))),
+        _ => None,
+    };
+    let short = expanded.map_or(vec![], |(terms, c, sum)| {
+        vec![
+            show("展開すると", format!("{} = {terms}", tex(&f))),
+            show(format!("{odd}{why}、その積分は $0$ になり"), format!("{} = \\int{ends} (1+{c}{name}^{{2}}x) \\, dx", integral_tex(&f, &lo, &hi, "x"))),
+            show(format!("${name}^{{2}}x=\\frac{{1{sign}\\cos 2x}}{{2}}$ より"), format!("\\int{ends} {name}^{{2}}x \\, dx = \\frac{{\\pi}}{{2}}")),
+            show("よって", format!("{} = {sum} = {}", integral_tex(&f, &lo, &hi, "x"), tex(&value))),
+        ]
+    });
+    Ok(definite(f, lo, hi, value, steps).alt_with_key("指数が小さいので展開し、対称性で奇数乗の項を消す", short))
 }
 
 fn power_root(p: &Params) -> Result<Built, String> {

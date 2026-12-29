@@ -184,6 +184,8 @@ impl Parser<'_> {
             "log" => ln(u),
             "abs" => abs(u),
             "sqrt" => sqrt(u),
+            "expand" => expand(&u),
+            "primitive" => primitive(&u)?,
             "root" => Expr::Pow(Box::new(u), q(1, 2)),
             w if w.starts_with("root") => {
                 let n: i128 = w[4..].parse().map_err(|_| format!("{w} は関数ではありません"))?;
@@ -192,6 +194,27 @@ impl Parser<'_> {
             w => return Err(format!("{w} は関数ではありません")),
         })
     }
+}
+
+/// The primitive of a sum of powers of t, term by term.
+fn primitive(f: &Expr) -> Result<Expr, String> {
+    let f = expand(f);
+    let terms = if let Expr::Add(terms) = &f { terms.clone() } else { vec![f] };
+    let term = |e: &Expr| {
+        let (c, body) = split_coeff(e);
+        let n = match &body {
+            Expr::Num(v) if *v == qi(1) => qi(0),
+            Expr::Var('t') => qi(1),
+            Expr::Pow(b, n) if matches!(**b, Expr::Var('t')) => *n,
+            _ => return Err(format!("{} は t の累乗の和ではありません", tex(e))),
+        };
+        let up = n + qi(1);
+        if up == qi(0) {
+            return Err("1/t の原始関数は書けません".to_string());
+        }
+        Ok(nq(c / up) * pow(t(), up))
+    };
+    Ok(add(terms.iter().map(term).collect::<Result<Vec<_>, _>>()?))
 }
 
 #[cfg(test)]

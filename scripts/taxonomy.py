@@ -89,8 +89,10 @@ def route_score(route, data):
 
 
 def rank_of(variant, data):
-    """(score, level) of the lowest route: the main one or an alternative."""
-    routes = [variant] + variant.get("alternatives", [])
+    """(score, level) of the lowest route: the main one or an alternative
+    that every problem of the variant has. A route marked "brute" (it expands
+    everything) does not count."""
+    routes = [variant] + [a for a in variant.get("alternatives", []) if not a.get("brute") and "only" not in a]
     return min(((route_score(r, data), level_of_route(r, data)) for r in routes), key=lambda x: (x[0], x[1] or 0))
 
 
@@ -126,6 +128,10 @@ def structural_errors(data):
             name = f"{family['id']}/{variant['id']}"
             routes = [variant] + variant.get("alternatives", [])
             unknown = [op for r in routes for op in r["operations"] if op not in operations]
+            if sum(a.get("first", False) and "only" not in a for a in routes[1:]) > 1:
+                errors.append(f"{name}: two alternatives are shown first")
+            if any(a.get("first") and a.get("brute") for a in routes[1:]):
+                errors.append(f"{name}: a brute route is shown first")
             if unknown:
                 errors.append(f"{name}: unknown operations {unknown}")
                 continue
@@ -251,6 +257,17 @@ def example_errors(data):
     return errors
 
 
+def alternative_text(route, variant, data):
+    """The name of a solution that is not shown first, with its score."""
+    name = variant.get("route", variant["label"]) if route is variant else route["label"]
+    notes = [str(route_score(route, data))]
+    if "only" in route:
+        notes.append(route["only"] + ("は、これが主解法" if route.get("first") else "だけ"))
+    if route.get("brute"):
+        notes.append("展開し切る解法なので、難易度には数えない")
+    return f"{name}（{'。'.join(notes)}）"
+
+
 def example_tex(variant):
     ex = variant["example"]
     import sympy as sp
@@ -304,6 +321,7 @@ def render(data):
         f"- 組み合わせ：{data['combination']['note']}",
         f"- Lv4の条件：{data['level4_rule']}",
         f"- Lv5の条件：{data['level5_rule']}",
+        f"- 解法の選び方：{data['route_rule']}",
         f"- 答え：{data['answer_rule']}",
         f"- 逆三角関数：{data['inverse_trig_rule']}",
         f"- 広義積分：{data['improper_rule']}",
@@ -331,11 +349,13 @@ def render(data):
         out += ["", f"## Lv{level}（スコア {band['min']}〜{band['max']}）", "",
                 "| 系統 | 細分類 | スコア | 主解法の操作 | 別解（スコア） | 例 |", "| --- | --- | ---: | --- | --- | --- |"]
         for family, variant, score in sorted(rows[level], key=lambda r: (list(data["patterns"]).index(r[0]["pattern"]), r[2])):
-            ops = "、".join(operations[op]["label"] for op in variant["operations"])
-            bonus = route_score(variant, data) - sum(operations[op]["weight"] for op in variant["operations"])
+            others = variant.get("alternatives", [])
+            main = next((a for a in others if a.get("first") and "only" not in a), variant)
+            ops = "、".join(operations[op]["label"] for op in main["operations"])
+            bonus = route_score(main, data) - sum(operations[op]["weight"] for op in main["operations"])
             if bonus:
                 ops += f"（組み合わせ +{bonus}）"
-            alternatives = "<br>".join(f"{a['label']}（{route_score(a, data)}）" for a in variant.get("alternatives", []))
+            alternatives = "<br>".join(alternative_text(a, variant, data) for a in [variant] + others if a is not main)
             out.append(f"| {family['label']} | `{family['id']}/{variant['id']}` {variant['label']} | {score} | {ops} | {alternatives} | {example_tex(variant)} |")
     out += ["", "## Lv6（固定問題で扱う分野）", "", "| ID | 分野 | 教科書（予定） | 生成しない理由 |", "| --- | --- | --- | --- |"]
     for item in data["authored_level6"]:

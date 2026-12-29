@@ -185,8 +185,11 @@ pub struct Built {
     pub display: Option<String>,
     pub answer: String,
     pub steps: Vec<Step>,
-    /// Steps of the registered alternatives, in the order of taxonomy.json.
+    /// Steps of the registered alternatives, in the order of taxonomy.json;
+    /// no steps where an alternative does not apply to this problem.
     pub alternatives: Vec<Vec<Step>>,
+    /// `key` of each alternative.
+    pub alternative_keys: Vec<Option<String>>,
     pub claims: Vec<Claim>,
     /// Rationals in the displayed problem and the final answer (numeric cost).
     pub numbers: Vec<Q>,
@@ -202,7 +205,18 @@ impl Built {
     }
     pub fn alt(mut self, steps: Vec<Step>) -> Self {
         self.alternatives.push(steps);
+        self.alternative_keys.push(None);
         self
+    }
+    /// An alternative with the transformation that opens it.
+    pub fn alt_with_key(mut self, key: impl Into<String>, steps: Vec<Step>) -> Self {
+        self = self.alt(steps);
+        *self.alternative_keys.last_mut().unwrap() = Some(key.into());
+        self
+    }
+    /// Whether the i-th alternative applies to this problem.
+    pub fn has_alternative(&self, i: usize) -> bool {
+        self.alternatives.get(i).is_some_and(|steps| !steps.is_empty())
     }
     pub fn claim(mut self, c: Claim) -> Self {
         self.claims.push(c);

@@ -10,11 +10,13 @@ compares each side with the next one by numbers:
 - definite integrals: numerical quadrature (mpmath);
 - indefinite integrals: the difference between two nearby points, so that the
   constant of integration cancels;
-- [F]_a^b: F(b) - F(a).
+- [F]_a^b: F(b) - F(a);
+- sides in different variables, after a substitution: the step (or an earlier
+  one of the solution) says "$t = g(x)$", and t is given the value g(x).
 
 A pair is left unchecked when a side cannot be read, holds an unknown (I, J,
-a, ...), or the two sides use different variables (a substitution). A pair
-fails when the sides differ at every point where both can be computed.
+a, ...), or the two sides use different variables and no step gives the
+substitution. A pair fails when the sides differ at every point where both can be computed.
 
 A prime on a bracketed expression, (x \\log x - x)', is its derivative.
 
@@ -455,7 +457,8 @@ def ev(e, env, base):
         f = lambda s: ev(body, {**env, var: s}, base)
         f((a + b) / 2)
         # a kink (|...|, √) inside the interval spoils the accuracy: split it finely
-        val = mp.quad(f, breakpoints(a, b, rough(body))) if a != b else mp.mpf(0)
+        # (an indefinite integral runs between two points close to each other)
+        val = mp.quad(f, breakpoints(a, b, lo is not None and rough(body))) if a != b else mp.mpf(0)
         return real(val)
     if kind == "bracket":
         _, body, lo, hi = e
@@ -472,8 +475,50 @@ def ev(e, env, base):
 POINTS = [mp.mpf(p) for p in ("0.37", "0.83", "1.41", "2.29", "-0.61", "-1.73", "3.07", "0.13", "-2.47", "4.6")]
 
 
-def compare(lhs, rhs):
-    """'pass', 'fail' or 'skip' (with a reason)."""
+DEFINITION = re.compile(r"\$(t|u|v|s|x|\\theta)\s*=([^$=]+)[$=]")
+
+
+def definitions(text):
+    """The substitutions a step names: {variable: expression in another one}."""
+    out = {}
+    for name, value in DEFINITION.findall(text):
+        name = name.replace("\\theta", "θ")
+        try:
+            e = parse(value)
+            others = free_vars(e)
+        except (Unreadable, Unknown):
+            continue
+        if len(others) == 1 and others <= VARS - {name}:
+            out[name] = e
+    return out
+
+
+def environment(names, defs, base, p):
+    """The values of the variables when `base` is p, by the substitutions."""
+    if base == "θ" and abs(p) > 1.5:
+        raise ArithmeticError("outside -π/2 < θ < π/2")
+    env = {base: p}
+    while not names <= set(env):
+        new = {v: ev(e, env, {}) for v, e in defs.items() if v not in env and free_vars(e) <= set(env)}
+        if not new:
+            return None
+        env.update(new)
+    return env
+
+
+def with_derivatives(e, defs):
+    """u' is the derivative in x where the step says u = g(x)."""
+    if e[0] == "deriv" and e[1][0] == "var" and e[1][1] in defs:
+        return ("deriv", defs[e[1][1]])
+    return tuple(with_derivatives(a, defs) if isinstance(a, tuple) else
+                 [with_derivatives(b, defs) for b in a] if isinstance(a, list) else a for a in e)
+
+
+def compare(lhs, rhs, defs=None, constant=False):
+    """'pass', 'fail' or 'skip' (with a reason). `constant`: the
+    sides may differ by a constant (both are written with + C)."""
+    if defs:
+        lhs, rhs = with_derivatives(lhs, defs), with_derivatives(rhs, defs)
     if curve_integral(lhs) or curve_integral(rhs):
         return "skip", "y as a function of x"
     fl, fr = free_vars(lhs), free_vars(rhs)
@@ -481,21 +526,28 @@ def compare(lhs, rhs):
         return "skip", "unknown symbol"
     if (lhs[0] == "var" and not fr) or (rhs[0] == "var" and not fl):
         return "skip", "value of a variable"
-    indefinite = has_indefinite(lhs) or has_indefinite(rhs)
-    if fl and fr and fl != fr:
-        return "skip", "different variables"
+    indefinite = constant or has_indefinite(lhs) or has_indefinite(rhs)
     vs = sorted(fl | fr)
+    known = lambda p: {vs[0]: p} if vs else {}
     if len(vs) > 1:
-        return "skip", "several variables"
+        for v in sorted(set(vs) | {w for e in (defs or {}).values() for w in free_vars(e)}):
+            try:
+                if any(environment(set(vs), defs or {}, v, p) for p in POINTS[:1]):
+                    known = lambda p, v=v: environment(set(vs), defs, v, p)
+                    break
+            except (ArithmeticError, ValueError, ZeroDivisionError):
+                continue
+        else:
+            return "skip", "different variables" if fl and fr and fl != fr else "several variables"
     agree = differ = 0
     for p in POINTS:
         # q stays near p: across a pole the constant of integration changes
         for q in ([None] if not indefinite else [p + mp.mpf("0.0625"), p - mp.mpf("0.09")]):
-            env = {vs[0]: p} if vs else {}
             try:
+                env = known(p)
                 if indefinite:
-                    env2 = {vs[0]: q}
-                    base = {vs[0]: p}
+                    env2 = known(q)
+                    base = env
                     # value at q minus value at p (the integral from p is 0 at p)
                     l = ev(lhs, env2, base) - ev(lhs, env, base)
                     r = ev(rhs, env2, base) - ev(rhs, env, base)
@@ -520,6 +572,7 @@ def compare(lhs, rhs):
 
 # ---------------------------------------------------------------- chains
 
+PLUS_C = re.compile(r"\+\s*C\s*$")
 SEPARATORS = re.compile(r"\\quad\\text\{[^}]*\}\\quad|,\s*\\quad|\\iff|\\to|\\quad|\\text\{[^}]*\}")
 
 
@@ -548,11 +601,10 @@ def chains(math):
         if re.search(r"\\(?:le|ge|ne|approx|sum|lim|prod|cdots|begin|pm)(?![A-Za-z])|<|>", chunk):
             yield None
             continue
-        segs = [re.sub(r"\+\s*C\s*$", "", s).strip() for s in top_level_split(chunk)]
-        yield [s for s in segs if s]
+        yield [s.strip() for s in top_level_split(chunk) if s.strip()]
 
 
-def check_math(math):
+def check_math(math, defs=None):
     """Yield (result, reason, lhs_text, rhs_text) for each pair of neighbouring sides."""
     for chain in chains(math):
         if chain is None:
@@ -561,21 +613,22 @@ def check_math(math):
         parsed = []
         for s in chain:
             try:
-                parsed.append((s, parse(s)))
+                parsed.append((s, parse(PLUS_C.sub("", s))))
             except (Unreadable, Unknown) as err:
                 parsed.append((s, None))
                 yield "skip", f"unreadable ({err})", s, ""
         usable = [(s, e) for s, e in parsed if e is not None]
         for (a, ea), (b, eb) in zip(usable, usable[1:]):
             try:
-                result, reason = compare(ea, eb)
+                result, reason = compare(ea, eb, defs, bool(PLUS_C.search(a) and PLUS_C.search(b)))
             except Unknown as err:
                 result, reason = "skip", f"unknown ({err})"
             yield result, reason, a, b
 
 
-def check_list(math):
-    return list(check_math(math))
+def check_list(item):
+    math, defs = item
+    return list(check_math(math, defs))
 
 
 # false equalities of the shapes the engine writes: each must be found
@@ -614,15 +667,37 @@ TRUE = [
 ]
 
 
+# (text of the step, an equality after the substitution it names)
+FALSE_SUBSTITUTION = [
+    (r"$t=\sqrt{x + 1}$ とおくと", r"\int x \sqrt{x + 1} \, dx = \int t^{2} (t^{2} - 1) \, dt"),
+    (r"$x=\tan \theta$ とおくと", r"\int \frac{1}{(x^{2} + 1)^{2}} \, dx = \int \cos \theta \, d\theta"),
+    (r"$t=\tan x$ とおくと", r"\int \frac{1}{\cos^{2} x} \, dx = 2t + C"),
+    (r"$u=\log(x + 1)$ とおくと", r"u' = \frac{1}{x}"),
+]
+TRUE_SUBSTITUTION = [
+    (r"$t=\sqrt{x + 1}$ とおくと", r"\int x \sqrt{x + 1} \, dx = \int 2t^{2} (t^{2} - 1) \, dt"),
+    (r"$u=\log(x + 1)$ とおくと", r"u' = \frac{1}{x + 1}"),
+    (r"$t=x + 1$ とおくと", r"t^{2} + C = x^{2} + 2x + C"),
+    (r"$x=2\sin \theta$（$-\frac{\pi}{2}<\theta<\frac{\pi}{2}$）とおくと", r"\int \sqrt{4 - x^{2}} \, dx = \int 4\cos^{2} \theta \, d\theta"),
+    (r"$x=\tan \theta$、$t=\sin\theta=\frac{x}{\sqrt{x^{2} + 1}}$ とおくと", r"\frac{t}{1 - t^{2}} = x \sqrt{x^{2} + 1}"),
+]
+
+
 def self_test():
     bad = 0
+    for want, items in (("fail", FALSE_SUBSTITUTION), ("pass", TRUE_SUBSTITUTION)):
+        for text, math in items:
+            got = [r for r, *_ in check_math(math, definitions(text))]
+            if got != [want]:
+                print(f"self-test: want {want}, got {got}: {text} {math}")
+                bad += 1
     for want, items in (("fail", FALSE), ("pass", TRUE)):
         for math in items:
             got = [(r, why) for r, why, _, _ in check_math(math)]
             if not got or any(r != want for r, _ in got):
                 print(f"self-test: want {want}, got {got}: {math}")
                 bad += 1
-    print(f"self-test: {len(FALSE)} false and {len(TRUE)} true equalities, {bad} wrong")
+    print(f"self-test: {len(FALSE) + len(FALSE_SUBSTITUTION)} false and {len(TRUE) + len(TRUE_SUBSTITUTION)} true equalities, {bad} wrong")
     sys.exit(1 if bad else 0)
 
 
@@ -647,15 +722,17 @@ def main():
         name = row["family"] + "/" + row["variant"]
         if not name.startswith(args.only):
             continue
-        steps = [("step", s) for s in row.get("steps") or []]
-        for j, alt in enumerate(row.get("alternatives") or []):
-            steps += [(f"alt {j + 1}", s) for s in alt]
-        for where, s in steps:
-            math = s.get("math")
-            if not math or (name, math) in seen:
-                continue
-            seen.add((name, math))
-            tasks.append((name, row["params"], where, math))
+        routes = [("step", row.get("steps") or [])]
+        routes += [(f"alt {j + 1}", alt) for j, alt in enumerate(row.get("alternatives") or [])]
+        for where, steps in routes:
+            defs = {}  # the substitutions named so far in this solution
+            for s in steps:
+                defs = {**defs, **definitions(s.get("text") or "")}
+                math = s.get("math")
+                if not math or (name, math, repr(defs)) in seen:
+                    continue
+                seen.add((name, math, repr(defs)))
+                tasks.append((name, row["params"], where, (math, defs)))
     with multiprocessing.Pool() as pool:
         checked = pool.map(check_list, [t[3] for t in tasks], chunksize=20)
     for (name, params, where, _), results in zip(tasks, checked):
