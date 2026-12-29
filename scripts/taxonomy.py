@@ -344,6 +344,7 @@ def render(data):
             tiers = sorted({v.get("lean", family["lean"]) for v in family["variants"]})
             lean = "・".join(tiers)
             out.append(f"| {pattern} | `{family['id']}` {family['label']} | {len(family['variants'])} | {span} | {lean} | {family['chapter']} |")
+    codes = dict(reversed(line.split(": ")[0].split(" ")) for line in (ROOT / "taxonomy/ids.txt").read_text().splitlines() if line and line[0] != "#")
     for band in bands:
         level = band["level"]
         out += ["", f"## Lv{level}（スコア {band['min']}〜{band['max']}）", "",
@@ -356,7 +357,7 @@ def render(data):
             if bonus:
                 ops += f"（組み合わせ +{bonus}）"
             alternatives = "<br>".join(alternative_text(a, variant, data) for a in [variant] + others if a is not main)
-            out.append(f"| {family['label']} | `{family['id']}/{variant['id']}` {variant['label']} | {score} | {ops} | {alternatives} | {example_tex(variant)} |")
+            out.append(f"| {family['label']} | {codes[family['id'] + '/' + variant['id']]} `{family['id']}/{variant['id']}` {variant['label']} | {score} | {ops} | {alternatives} | {example_tex(variant)} |")
     out += ["", "## Lv6（固定問題で扱う分野）", "", "| ID | 分野 | 教科書（予定） | 生成しない理由 |", "| --- | --- | --- | --- |"]
     for item in data["authored_level6"]:
         out.append(f"| `{item['id']}` | {item['label']} | {item['chapter']} | {item['reason']} |")

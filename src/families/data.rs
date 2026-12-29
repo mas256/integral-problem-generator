@@ -25,7 +25,7 @@ use crate::expr::*;
 use crate::model::*;
 use crate::parse::{ex, split_args};
 
-const FILES: [(&str, &str); 10] = [
+const FILES: [(&str, &str); 11] = [
     ("scaling", include_str!("kinds/scaling.txt")),
     ("pairing", include_str!("kinds/pairing.txt")),
     ("hidden", include_str!("kinds/hidden.txt")),
@@ -36,6 +36,7 @@ const FILES: [(&str, &str); 10] = [
     ("definite", include_str!("kinds/definite.txt")),
     ("rework", include_str!("kinds/rework.txt")),
     ("composed", include_str!("kinds/composed.txt")),
+    ("deep", include_str!("kinds/deep.txt")),
 ];
 
 #[derive(Default, Debug)]

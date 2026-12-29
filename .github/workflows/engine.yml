@@ -28,6 +28,8 @@ jobs:
         run: cargo test --release --lib
       - name: Build and check every problem (Rust, f64)
         run: ./target/release/integral-cli audit
+      - name: Every problem has a number
+        run: python3 scripts/ids.py --check
       - name: Check how every problem and step is written (TeX commands, reduced fractions, coefficients)
         run: python3 scripts/lint_display.py
       - name: Check the equalities written in the steps (by numbers)

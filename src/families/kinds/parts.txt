@@ -135,6 +135,10 @@ F @G
 step $u=[[@u]]$ とおくと $u'=[[@d]]$、$@n$ なので :: [[∫ @f]] = \int \log u \, du
 step $1=(u)'$ とみて部分積分すると :: \int \log u \, du = u\log u-\int 1 \, du = u(\log u-1)+C
 step $u$ を戻して :: [[∫ @f]] = [[@F]] + C
+alt where @k = 2
+key $[[@d]]$ は $[[@u]]$ の導関数なので、$\log$ を微分する側にして部分積分する
+step $v=[[@u]]$ を積分する側に選ぶ。$\log v$ の導関数は $\frac{v'}{v}$ なので、部分積分すると :: [[∫ @f]] = [[(@u)]] \log [[@u]] - [[∫ @d]]
+step 残りを積分して :: [[∫ @f]] = [[@F]] + C
 
 == parts_hidden/log_tangent_square
 grid a=1,2,3
@@ -298,6 +302,12 @@ step $\left([[sin(x)^3/3]]\right)'=[[sin(x)^2*cos(x)]]$ で、$[[sin(x)^3/3]]$ �
 step $x$ を $\pi-x$ に置き換えると $\sin x$ は変わらないので :: -\frac{2}{3} [[∫ 0, pi, x*sin(x)^3]] = -\frac{\pi}{3} [[∫ 0, pi, sin(x)^3]]
 step $\sin^{3}x=(1-\cos^{2}x)\sin x$ なので :: [[∫ 0, pi, sin(x)^3]] = \left[ [[cos(x)^3/3-cos(x)]]\right]_{0}^{\pi} = \frac{4}{3}
 step したがって :: [[∫ 0, pi, @f]] = -\frac{\pi}{3}\cdot\frac{4}{3} = [[-4*pi/9]]
+alt
+key $\sin^{2}x\cos x$ を積分する側にして部分積分し、残った $\sin^{3}x$ の次数を下げてもう一度部分積分する
+step $[[sin(x)^2*cos(x)]]$ は $[[sin(x)^3/3]]$ の導関数で、$[[sin(x)^3/3]]$ は両端で $0$ だから :: [[∫ 0, pi, @f]] = -\frac{2}{3} [[∫ 0, pi, x*sin(x)^3]]
+step 3倍角の公式 $\sin 3x=3\sin x-4\sin^{3}x$ で次数を下げると :: [[∫ 0, pi, x*sin(x)^3]] = \frac{3}{4} [[∫ 0, pi, x*sin(x)]] - \frac{1}{4} [[∫ 0, pi, x*sin(3*x)]]
+step それぞれ部分積分すると :: [[∫ 0, pi, x*sin(x)]] = \left[ [[-x*cos(x)+sin(x)]]\right]_{0}^{\pi} = \pi, \quad [[∫ 0, pi, x*sin(3*x)]] = \left[ [[-x*cos(3*x)/3+sin(3*x)/9]]\right]_{0}^{\pi} = \frac{\pi}{3}
+step したがって :: [[∫ 0, pi, @f]] = -\frac{2}{3}\left(\frac{3\pi}{4}-\frac{\pi}{12}\right) = [[-4*pi/9]]
 
 == parts_hidden/king_quotient
 table V | d | W | b | p | m | c | z | y | v

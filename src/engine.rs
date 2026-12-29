@@ -10,6 +10,7 @@
 //! Only problems with a short answer are offered (see `is_clean`): generation,
 //! replay, the bank and the index all read the parameters from `space`.
 use crate::check::{check_all, CheckRecord};
+use crate::codes;
 use crate::families::{all, Def};
 use crate::model::*;
 use crate::taxonomy;
@@ -179,6 +180,10 @@ pub struct Recipe {
     /// was added have none; replay() then compares the versions only.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub problem_id: String,
+    /// The digest of how the problem was written, to tell when that changed.
+    /// Recipes without it have it as their problem_id (or have none).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub problem_hash: String,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -298,12 +303,49 @@ fn routes_for(key: &str, own: (usize, &Params, &Built)) -> Vec<RouteOut> {
     out
 }
 
-fn problem_id(key: &str) -> String {
+/// The id of a problem: that of the construction itself, or the smallest one
+/// where several constructions show the same problem.
+fn problem_id(d: usize, p: &Params, key: &str) -> Result<String, String> {
+    let own = std::iter::once((d, p));
+    let others = index().get(key).into_iter().flatten().map(|&(d, i)| (d, &spaces()[d].params[i]));
+    own.chain(others)
+        .filter_map(|(d, p)| codes::id(defs()[d].family, defs()[d].id, p))
+        .min()
+        .ok_or_else(|| "問題の番号がありません（scripts/ids.py で付けます）".into())
+}
+
+/// Ids were these digests up to version 0.10: digest → today's id.
+fn old_ids() -> &'static HashMap<String, String> {
+    static CELL: OnceLock<HashMap<String, String>> = OnceLock::new();
+    CELL.get_or_init(|| {
+        index()
+            .iter()
+            .filter_map(|(key, list)| {
+                let (d, i) = *list.first()?;
+                Some((problem_hash(key), problem_id(d, &spaces()[d].params[i], key).ok()?))
+            })
+            .collect()
+    })
+}
+
+fn is_old_id(id: &str) -> bool {
+    id.len() == 16 && id.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+fn current_id(id: &str) -> &str {
+    if is_old_id(id) {
+        old_ids().get(id).map_or(id, String::as_str)
+    } else {
+        id
+    }
+}
+
+fn problem_hash(key: &str) -> String {
     let digest = Sha256::digest(key.as_bytes());
     digest.iter().take(8).map(|b| format!("{b:02x}")).collect()
 }
 
-fn q_text(v: &crate::expr::Q) -> String {
+pub fn q_text(v: &crate::expr::Q) -> String {
     if v.is_integer() {
         v.numer().to_string()
     } else {
@@ -336,6 +378,7 @@ pub fn assemble(d: usize, p: &Params, seed: u64) -> Result<Generated, String> {
     let best = routes.iter().filter(|r| r.complete && !r.brute).min_by_key(|r| (r.score, r.level)).ok_or("難易度を決める解法がありません")?;
     let level = best.level.ok_or("スコアがLv1〜5の区間の外です")?;
     let (family, variant) = tax.variant(def.family, def.id).ok_or("登録表にない細分類です")?;
+    let id = problem_id(d, p, &key)?;
     let recipe = Recipe {
         schema_version: SCHEMA_VERSION.into(),
         rules_version: tax.rules_version.clone(),
@@ -345,11 +388,12 @@ pub fn assemble(d: usize, p: &Params, seed: u64) -> Result<Generated, String> {
         variant: def.id.into(),
         seed: seed.to_string(),
         parameters: p.iter().map(|(k, v)| (k.clone(), q_text(v))).collect(),
-        problem_id: problem_id(&key),
+        problem_id: id.clone(),
+        problem_hash: problem_hash(&key),
     };
     Ok(Generated {
         notice: None,
-        id: problem_id(&key),
+        id,
         recipe,
         family: family.id.clone(),
         family_label: family.label.clone(),
@@ -393,11 +437,13 @@ pub fn replay(recipe: &Recipe) -> Result<Generated, String> {
     Ok(g)
 }
 
-/// The problem with this id (Generated::id), if it is offered.
+/// The problem with this id (Generated::id, or one of the old ids), if it is offered.
 pub fn find(id: &str) -> Result<Generated, String> {
-    let list = index().iter().find(|(key, _)| problem_id(key) == id).map(|(_, l)| l).ok_or("指定された問題は、今の出題範囲にありません")?;
-    let (d, i) = *list.iter().min().ok_or("指定された問題は、今の出題範囲にありません")?;
-    assemble(d, &spaces()[d].params[i], 0)
+    let none = || "指定された問題は、今の出題範囲にありません".to_string();
+    let (family, variant, text) = codes::lookup(current_id(id)).ok_or_else(none)?;
+    let d = find_def(family, variant).ok_or_else(none)?;
+    let p = spaces()[d].params.iter().find(|p| codes::params_text(p) == text).ok_or_else(none)?;
+    assemble(d, p, 0)
 }
 
 /// The claims of the problem that a recipe builds.
@@ -424,14 +470,21 @@ fn replay_notice(recipe: &Recipe, g: &Generated) -> Option<String> {
         changed.push(format!("乱数 {} → {}", recipe.rng_version, g.recipe.rng_version));
     }
     let versions = if changed.is_empty() { String::new() } else { format!("（{}）", changed.join("、")) };
-    if !recipe.problem_id.is_empty() && recipe.problem_id != g.id {
+    let written = if !recipe.problem_hash.is_empty() {
+        &recipe.problem_hash
+    } else if is_old_id(&recipe.problem_id) {
+        &recipe.problem_id
+    } else {
+        ""
+    };
+    if !written.is_empty() && written != g.recipe.problem_hash {
         let why = if changed.is_empty() { "リンクを作った後に、生成の内容が変わりました。".to_string() } else { format!("リンクを作った後に、生成規則が更新されました{versions}。") };
-        return Some(format!("このリンクを作ったときの問題（#{}）から、問題か、その式の書き方が変わっています。{why}", recipe.problem_id));
+        return Some(format!("このリンクを作ったときの問題から、問題か、その式の書き方が変わっています。{why}"));
     }
     if changed.is_empty() {
         return None;
     }
-    if recipe.problem_id.is_empty() {
+    if written.is_empty() {
         Some(format!("このリンクは以前の生成規則で作られました{versions}。同じ係数で作り直しましたが、問題・解説・難易度が当時と違うことがあります。"))
     } else {
         Some(format!("このリンクは以前の生成規則で作られました{versions}。問題は同じですが、解説や難易度が当時と違うことがあります。"))
@@ -537,8 +590,8 @@ pub fn catalog() -> Vec<CatalogFamily> {
 pub fn generate(level: u8, family: Option<&str>, seed: u64, history: &[HistoryItem]) -> Result<Generated, String> {
     let tax = taxonomy::get();
     let history: Vec<&HistoryItem> = history.iter().rev().take(HISTORY_LIMIT).collect();
-    let recent: Vec<&str> = history.iter().take(RECENT_EXCLUDED).map(|h| h.id.as_str()).collect();
-    let seen: std::collections::HashSet<&str> = history.iter().map(|h| h.id.as_str()).collect();
+    let recent: Vec<&str> = history.iter().take(RECENT_EXCLUDED).map(|h| current_id(&h.id)).collect();
+    let seen: std::collections::HashSet<&str> = history.iter().map(|h| current_id(&h.id)).collect();
     let mut rng = ChaCha8Rng::seed_from_u64(seed);
     // every construction with at least one problem of this level, whatever
     // the level of its example
@@ -647,7 +700,7 @@ mod tests {
     fn replay_says_when_the_problem_changed() {
         let g = fresh();
         let mut recipe = g.recipe.clone();
-        recipe.problem_id = "0000000000000000".into();
+        recipe.problem_hash = "0000000000000000".into();
         let notice = replay(&recipe).expect("replay").notice.expect("notice");
         assert!(notice.contains("問題か、その式の書き方が変わっています"), "{notice}");
     }
@@ -657,7 +710,42 @@ mod tests {
         let g = fresh();
         let found = find(&g.id).expect("find");
         assert_eq!((&found.id, found.level), (&g.id, g.level));
-        assert!(find("0000000000000000").is_err());
+        assert!(find("0000000000000000").is_err() && find("99-01-001").is_err() && find("01-01-000").is_err());
+    }
+
+    /// Links made up to version 0.10 carry a digest as the id.
+    #[test]
+    fn old_ids_still_find_their_problem() {
+        let g = fresh();
+        let old = g.recipe.problem_hash.clone();
+        assert_eq!(find(&old).expect("find").id, g.id);
+        let mut recipe = g.recipe.clone();
+        (recipe.problem_id, recipe.problem_hash) = (old.clone(), String::new());
+        assert_eq!(replay(&recipe).expect("replay").notice, None);
+        recipe.problem_id = "0000000000000000".into();
+        assert!(replay(&recipe).expect("replay").notice.is_some());
+        let history = [HistoryItem { id: old, family: g.family.clone(), variant: g.variant.clone(), level: g.level }];
+        assert_ne!(generate(3, None, 11, &history).expect("generate").id, g.id);
+    }
+
+    /// taxonomy/ids.txt has every problem; the id of each leads back to it.
+    #[test]
+    fn every_problem_has_an_id() {
+        let mut ids: HashMap<String, &str> = HashMap::new();
+        for (d, def) in defs().iter().enumerate() {
+            for (p, info) in space(d).params.iter().zip(&built_info()[d]) {
+                let Some((key, _)) = info else { continue };
+                let own = codes::id(def.family, def.id, p).unwrap_or_else(|| panic!("{}/{} {}: run scripts/ids.py", def.family, def.id, codes::params_text(p)));
+                assert_eq!(codes::lookup(&own), Some((def.family, def.id, codes::params_text(p).as_str())));
+                assert!(ids.insert(own, key).is_none());
+                let shown = problem_id(d, p, key).unwrap();
+                assert!(codes::lookup(&shown).is_some());
+            }
+        }
+        for (key, list) in index() {
+            let shown: std::collections::HashSet<String> = list.iter().map(|&(d, i)| problem_id(d, &spaces()[d].params[i], key).unwrap()).collect();
+            assert_eq!(shown.len(), 1);
+        }
     }
 
     #[test]
@@ -665,6 +753,7 @@ mod tests {
         let g = fresh();
         let mut json = serde_json::to_value(&g.recipe).unwrap();
         json.as_object_mut().unwrap().remove("problem_id");
+        json.as_object_mut().unwrap().remove("problem_hash");
         let mut recipe: Recipe = serde_json::from_value(json.clone()).expect("old recipe parses");
         assert_eq!(replay(&recipe).expect("replay").notice, None);
         recipe.engine_version = "0.0.1".into();

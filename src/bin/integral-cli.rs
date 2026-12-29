@@ -3,6 +3,7 @@
 //! generate problems.
 use integral_lab::check::check_all;
 use integral_lab::bank;
+use integral_lab::codes;
 use integral_lab::engine::{self, defs, Generated, HistoryItem, Recipe};
 use integral_lab::expr::sympy;
 use integral_lab::latex;
@@ -61,6 +62,14 @@ fn main() {
                     Err(e) => json!({"family": d.family, "variant": d.id, "error": e}),
                 };
                 println!("{line}");
+            }
+        }
+        "params" => {
+            // every problem that can be offered, for scripts/ids.py
+            for (di, d) in defs().iter().enumerate() {
+                for p in engine::space(di).params.iter().filter(|p| (d.build)(p).is_ok()) {
+                    println!("{}/{} {}", d.family, d.id, codes::params_text(p));
+                }
             }
         }
         "claims" => {

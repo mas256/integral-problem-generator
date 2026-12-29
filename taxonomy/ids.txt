@@ -1,0 +1,301 @@
+# 問題の番号（系統-型-問題）。scripts/ids.py が書き足す。
+# 番号は共有リンクに使うので、行や項目を消したり並べ替えたりしない。
+01-01 log_derivative/polynomial: c=1,p=-3,r=-4; c=2,p=-3,r=-4; c=3,p=-3,r=-4; c=1,p=-3,r=-3; c=2,p=-3,r=-3; c=3,p=-3,r=-3; c=1,p=-3,r=-2; c=2,p=-3,r=-2; c=3,p=-3,r=-2; c=1,p=-3,r=-1; c=2,p=-3,r=-1; c=3,p=-3,r=-1; c=1,p=-3,r=0; c=2,p=-3,r=0; c=3,p=-3,r=0; c=1,p=-3,r=1; c=2,p=-3,r=1; c=3,p=-3,r=1; c=1,p=-3,r=2; c=2,p=-3,r=2; c=3,p=-3,r=2; c=1,p=-3,r=3; c=2,p=-3,r=3; c=3,p=-3,r=3; c=1,p=-3,r=4; c=2,p=-3,r=4; c=3,p=-3,r=4; c=1,p=-3,r=5; c=2,p=-3,r=5; c=3,p=-3,r=5; c=1,p=-2,r=-4; c=2,p=-2,r=-4; c=3,p=-2,r=-4; c=1,p=-2,r=-3; c=2,p=-2,r=-3; c=3,p=-2,r=-3; c=1,p=-2,r=-2; c=2,p=-2,r=-2; c=3,p=-2,r=-2; c=1,p=-2,r=-1; c=2,p=-2,r=-1; c=3,p=-2,r=-1; c=1,p=-2,r=0; c=2,p=-2,r=0; c=3,p=-2,r=0; c=1,p=-2,r=2; c=2,p=-2,r=2; c=3,p=-2,r=2; c=1,p=-2,r=3; c=2,p=-2,r=3; c=3,p=-2,r=3; c=1,p=-2,r=4; c=2,p=-2,r=4; c=3,p=-2,r=4; c=1,p=-2,r=5; c=2,p=-2,r=5; c=3,p=-2,r=5; c=1,p=-1,r=-4; c=2,p=-1,r=-4; c=3,p=-1,r=-4; c=1,p=-1,r=-3; c=2,p=-1,r=-3; c=3,p=-1,r=-3; c=1,p=-1,r=-2; c=2,p=-1,r=-2; c=3,p=-1,r=-2; c=1,p=-1,r=-1; c=2,p=-1,r=-1; c=3,p=-1,r=-1; c=1,p=-1,r=0; c=2,p=-1,r=0; c=3,p=-1,r=0; c=1,p=-1,r=1; c=2,p=-1,r=1; c=3,p=-1,r=1; c=1,p=-1,r=2; c=2,p=-1,r=2; c=3,p=-1,r=2; c=1,p=-1,r=3; c=2,p=-1,r=3; c=3,p=-1,r=3; c=1,p=-1,r=4; c=2,p=-1,r=4; c=3,p=-1,r=4; c=1,p=-1,r=5; c=2,p=-1,r=5; c=3,p=-1,r=5; c=1,p=0,r=-4; c=2,p=0,r=-4; c=3,p=0,r=-4; c=1,p=0,r=-3; c=2,p=0,r=-3; c=3,p=0,r=-3; c=1,p=0,r=-2; c=2,p=0,r=-2; c=3,p=0,r=-2; c=1,p=0,r=-1; c=2,p=0,r=-1; c=3,p=0,r=-1; c=1,p=0,r=1; c=2,p=0,r=1; c=3,p=0,r=1; c=1,p=0,r=2; c=2,p=0,r=2; c=3,p=0,r=2; c=1,p=0,r=3; c=2,p=0,r=3; c=3,p=0,r=3; c=1,p=0,r=4; c=2,p=0,r=4; c=3,p=0,r=4; c=1,p=0,r=5; c=2,p=0,r=5; c=3,p=0,r=5; c=1,p=1,r=-4; c=2,p=1,r=-4; c=3,p=1,r=-4; c=1,p=1,r=-3; c=2,p=1,r=-3; c=3,p=1,r=-3; c=1,p=1,r=-2; c=2,p=1,r=-2; c=3,p=1,r=-2; c=1,p=1,r=-1; c=2,p=1,r=-1; c=3,p=1,r=-1; c=1,p=1,r=0; c=2,p=1,r=0; c=3,p=1,r=0; c=1,p=1,r=1; c=2,p=1,r=1; c=3,p=1,r=1; c=1,p=1,r=2; c=2,p=1,r=2; c=3,p=1,r=2; c=1,p=1,r=3; c=2,p=1,r=3; c=3,p=1,r=3; c=1,p=1,r=4; c=2,p=1,r=4; c=3,p=1,r=4; c=1,p=1,r=5; c=2,p=1,r=5; c=3,p=1,r=5; c=1,p=2,r=-4; c=2,p=2,r=-4; c=3,p=2,r=-4; c=1,p=2,r=-3; c=2,p=2,r=-3; c=3,p=2,r=-3; c=1,p=2,r=-2; c=2,p=2,r=-2; c=3,p=2,r=-2; c=1,p=2,r=-1; c=2,p=2,r=-1; c=3,p=2,r=-1; c=1,p=2,r=0; c=2,p=2,r=0; c=3,p=2,r=0; c=1,p=2,r=2; c=2,p=2,r=2; c=3,p=2,r=2; c=1,p=2,r=3; c=2,p=2,r=3; c=3,p=2,r=3; c=1,p=2,r=4; c=2,p=2,r=4; c=3,p=2,r=4; c=1,p=2,r=5; c=2,p=2,r=5; c=3,p=2,r=5; c=1,p=3,r=-4; c=2,p=3,r=-4; c=3,p=3,r=-4; c=1,p=3,r=-3; c=2,p=3,r=-3; c=3,p=3,r=-3; c=1,p=3,r=-2; c=2,p=3,r=-2; c=3,p=3,r=-2; c=1,p=3,r=-1; c=2,p=3,r=-1; c=3,p=3,r=-1; c=1,p=3,r=0; c=2,p=3,r=0; c=3,p=3,r=0; c=1,p=3,r=1; c=2,p=3,r=1; c=3,p=3,r=1; c=1,p=3,r=2; c=2,p=3,r=2; c=3,p=3,r=2; c=1,p=3,r=3; c=2,p=3,r=3; c=3,p=3,r=3; c=1,p=3,r=4; c=2,p=3,r=4; c=3,p=3,r=4; c=1,p=3,r=5; c=2,p=3,r=5; c=3,p=3,r=5
+01-02 log_derivative/tangent: a=1,c=1; a=1,c=2; a=1,c=3; a=2,c=1; a=2,c=2; a=2,c=3; a=3,c=1; a=3,c=2; a=3,c=3
+01-03 log_derivative/exp_denominator: k=1,m=1; k=2,m=1; k=3,m=1; k=4,m=1; k=1,m=2; k=2,m=2; k=3,m=2; k=4,m=2
+01-04 log_derivative/coefficient_adjust: a=2,c=1,s=1; a=2,c=3,s=1; a=2,c=1,s=2; a=2,c=3,s=2; a=2,c=1,s=3; a=2,c=3,s=3; a=2,c=1,s=5; a=2,c=3,s=5; a=3,c=1,s=1; a=3,c=3,s=1; a=3,c=1,s=2; a=3,c=3,s=2; a=3,c=1,s=3; a=3,c=3,s=3; a=3,c=1,s=5; a=3,c=3,s=5
+02-01 product_rule_reverse/x_derivative: a=1,cos=0; a=2,cos=0; a=3,cos=0; a=1,cos=1; a=2,cos=1; a=3,cos=1
+02-02 product_rule_reverse/exp_trig_sum: a=1,cos=0; a=2,cos=0; a=3,cos=0; a=1,cos=1; a=2,cos=1; a=3,cos=1
+02-03 product_rule_reverse/exp_log: c=1,g=0; c=2,g=0; c=3,g=0; c=1,g=1; c=2,g=1; c=3,g=1; c=1,g=2; c=2,g=2; c=3,g=2
+02-04 product_rule_reverse/exp_negative: c=0,m=2; c=1,m=2; c=2,m=2; c=-1,m=2; c=0,m=3; c=1,m=3; c=2,m=3; c=-1,m=3
+02-05 product_rule_reverse/quotient: a=1,g=0; a=2,g=0; a=1,g=1; a=2,g=1; a=1,g=2; a=2,g=2
+02-06 product_rule_reverse/exp_rational_split: k=1; k=2; k=3
+02-07 product_rule_reverse/hidden_quotient: c=1,kind=0; c=2,kind=0; c=3,kind=0; c=1,kind=1; c=2,kind=1; c=3,kind=1
+02-08 product_rule_reverse/half_angle_pair: k=0; k=1; k=2; k=3
+02-09 product_rule_reverse/multiple_angle_power: k=0,n=3; k=0,n=2; k=0,n=4; k=0,n=5; k=1,n=3; k=1,n=2; k=1,n=4; k=1,n=5; k=2,n=3; k=2,n=2; k=2,n=4; k=2,n=5; k=3,n=3; k=3,n=2; k=3,n=4; k=3,n=5
+03-01 exp_trig_cyclic/exp_sin: a=1,c=1,cos=0; a=1,c=2,cos=0; a=1,c=4,cos=0; a=1,c=1,cos=1; a=1,c=2,cos=1; a=1,c=4,cos=1; a=-1,c=1,cos=0; a=-1,c=2,cos=0; a=-1,c=4,cos=0; a=-1,c=1,cos=1; a=-1,c=2,cos=1; a=-1,c=4,cos=1
+03-02 exp_trig_cyclic/exp_cos_scaled: a=2,b=2,cos=0; a=2,b=2,cos=1; a=2,b=3,cos=1; a=3,b=3,cos=0; a=3,b=3,cos=1; a=-2,b=2,cos=0; a=-2,b=2,cos=1
+03-03 exp_trig_cyclic/log_argument: c=1,cos=0; c=2,cos=0; c=1,cos=1; c=2,cos=1
+03-04 exp_trig_cyclic/times_x: a=1,b=1,c=1,cos=0; a=1,b=1,c=2,cos=0; a=-1,b=1,c=1,cos=0; a=-1,b=1,c=2,cos=0; a=1,b=1,c=1,cos=1; a=1,b=1,c=2,cos=1; a=-1,b=1,c=1,cos=1; a=-1,b=1,c=2,cos=1
+04-01 expand_divide/root_expand: c=1; c=2; c=3; c=-1
+04-02 expand_divide/exp_split: c=1,m=2; c=2,m=2; c=-1,m=2; c=3,m=2; c=1,m=3; c=2,m=3; c=-1,m=3; c=3,m=3
+04-03 expand_divide/tan_square: a=1,b=0; a=1,b=1; a=1,b=2; a=2,b=0; a=2,b=1; a=2,b=2; a=3,b=0; a=3,b=1; a=3,b=2
+04-04 expand_divide/polynomial_division: c=1,r=1; c=1,r=2; c=1,r=-1; c=1,r=-2; c=2,r=1; c=2,r=2; c=2,r=-1; c=2,r=-2; c=3,r=1; c=3,r=2; c=3,r=-1; c=3,r=-2; c=-1,r=2; c=-1,r=-2; c=-2,r=1; c=-2,r=2; c=-2,r=-1; c=-2,r=-2
+04-05 expand_divide/split_over_x: k=0; k=1; k=2
+04-06 expand_divide/factor_then_cancel: k=0; k=1; k=2; k=3
+05-01 absolute_value/root_double_angle: s=-1,u=6; s=-1,u=9; s=-1,u=12; s=-1,u=18; s=1,u=12; s=1,u=18; s=1,u=24
+06-01 trig_identity/power_reduction: a=1,c=1,cos=0; a=1,c=2,cos=0; a=1,c=4,cos=0; a=2,c=1,cos=0; a=2,c=2,cos=0; a=2,c=4,cos=0; a=3,c=1,cos=0; a=3,c=2,cos=0; a=3,c=4,cos=0; a=1,c=1,cos=1; a=1,c=2,cos=1; a=1,c=4,cos=1; a=2,c=1,cos=1; a=2,c=2,cos=1; a=2,c=4,cos=1; a=3,c=1,cos=1; a=3,c=2,cos=1; a=3,c=4,cos=1
+06-02 trig_identity/product_to_sum: kind=0,m=2,n=1; kind=0,m=3,n=1; kind=0,m=3,n=2; kind=0,m=4,n=1; kind=0,m=4,n=2; kind=1,m=2,n=1; kind=1,m=3,n=1; kind=1,m=3,n=2; kind=1,m=4,n=1; kind=1,m=4,n=2; kind=2,m=2,n=1; kind=2,m=3,n=1; kind=2,m=3,n=2; kind=2,m=4,n=1; kind=2,m=4,n=2
+06-03 trig_identity/orthogonal_square: cos=0,half=0,n=2,w=1; cos=0,half=1,n=2,w=1; cos=0,half=0,n=2,w=0; cos=0,half=1,n=2,w=0; cos=0,half=0,n=3,w=1; cos=0,half=1,n=3,w=1; cos=0,half=0,n=3,w=0; cos=0,half=1,n=3,w=0; cos=0,half=1,n=4,w=1; cos=0,half=0,n=4,w=0; cos=0,half=1,n=4,w=0; cos=1,half=0,n=2,w=1; cos=1,half=1,n=2,w=1; cos=1,half=0,n=2,w=0; cos=1,half=1,n=2,w=0; cos=1,half=0,n=3,w=1; cos=1,half=1,n=3,w=1; cos=1,half=0,n=3,w=0; cos=1,half=1,n=3,w=0; cos=1,half=1,n=4,w=1; cos=1,half=0,n=4,w=0; cos=1,half=1,n=4,w=0
+06-04 trig_identity/half_angle_reciprocal: k=0; k=1
+06-05 trig_identity/square_of_sum: k=0; k=1
+06-06 trig_identity/cancel_factor: k=0; k=1; k=2; k=3; k=4
+07-01 trig_odd_power/odd_power: c=1,cos=0,n=3; c=3,cos=0,n=3; c=1,cos=0,n=5; c=3,cos=0,n=5; c=1,cos=1,n=3; c=3,cos=1,n=3; c=1,cos=1,n=5; c=3,cos=1,n=5
+07-02 trig_odd_power/mixed_odd: m=2,n=3; m=3,n=2; m=3,n=4; m=4,n=3
+07-03 trig_odd_power/reciprocal_sin: c=1; c=2; c=3
+07-04 trig_odd_power/reciprocal_cos: c=1; c=2; c=3
+07-05 trig_odd_power/conjugate: c=1,s=1; c=2,s=1; c=3,s=1; c=1,s=-1; c=2,s=-1; c=3,s=-1
+07-06 trig_odd_power/tan_x_even: a=1,b=3,u=2; a=1,b=3,u=3; a=1,b=9,u=2; a=3,b=1,u=3; a=3,b=1,u=4; a=3,b=9,u=2; a=3,b=9,u=3; a=9,b=1,u=4; a=9,b=3,u=3; a=9,b=3,u=4
+07-07 trig_odd_power/even_reciprocal: c=1,code=0; c=2,code=0; c=3,code=0; c=1,code=1; c=2,code=1; c=3,code=1; c=1,code=2; c=2,code=2; c=3,code=2; c=1,code=3; c=2,code=3; c=3,code=3; c=1,code=4; c=2,code=4; c=3,code=4; c=1,code=5; c=2,code=5; c=3,code=5
+07-08 trig_odd_power/conjugate_sum: c=1,cos=0,e=1; c=2,cos=0,e=1; c=4,cos=0,e=1; c=1,cos=0,e=-1; c=2,cos=0,e=-1; c=4,cos=0,e=-1; c=1,cos=1,e=1; c=2,cos=1,e=1; c=4,cos=1,e=1; c=1,cos=1,e=-1; c=2,cos=1,e=-1; c=4,cos=1,e=-1
+07-09 trig_odd_power/double_angle_tangent: k=0; k=1; k=2; k=3
+07-10 trig_odd_power/tangent_factor_definite: k=0; k=1; k=2; k=3; k=4; k=5; k=6
+07-11 trig_odd_power/tangent_factor: k=0; k=1; k=2; k=3
+08-01 half_angle/log_value: c=1,p=1,q=1; c=2,p=1,q=1; c=1,p=1,q=2; c=2,p=1,q=2; c=1,p=1,q=3; c=2,p=1,q=3; c=1,p=2,q=1; c=2,p=2,q=1; c=1,p=2,q=3; c=2,p=2,q=3; c=1,p=3,q=1; c=2,p=3,q=1; c=1,p=3,q=2; c=2,p=3,q=2
+08-02 half_angle/with_tangent: a=2,b=1,u=6; a=2,b=1,u=8; a=2,b=-1,u=4; a=2,b=-1,u=6; a=5,b=4,u=8; a=5,b=-4,u=4
+08-03 half_angle/sine_tangent: b=1,c=1,r=0; b=1,c=3,r=0; b=1,c=1,r=1; b=1,c=3,r=1; b=1,c=1,r=2; b=1,c=3,r=2; b=-1,c=1,r=0; b=-1,c=3,r=0; b=-1,c=1,r=1; b=-1,c=3,r=1; b=-1,c=1,r=2; b=-1,c=3,r=2
+08-04 half_angle/perfect_square: c=1,code=0; c=2,code=0; c=1,code=1; c=2,code=1; c=1,code=2; c=2,code=2; c=1,code=3; c=2,code=3; c=1,code=4; c=2,code=4; c=1,code=5; c=2,code=5; c=1,code=6; c=2,code=6; c=1,code=7; c=2,code=7
+09-01 visible_composition/power_chain: k=1,m=2,n=2; k=1,m=2,n=3; k=1,m=2,n=4; k=2,m=2,n=2; k=2,m=2,n=3; k=2,m=2,n=4; k=3,m=2,n=2; k=3,m=2,n=3; k=3,m=2,n=4; k=-1,m=2,n=2; k=-1,m=2,n=3; k=-1,m=2,n=4; k=1,m=3,n=2; k=1,m=3,n=3; k=1,m=3,n=4; k=2,m=3,n=2; k=2,m=3,n=3; k=2,m=3,n=4; k=3,m=3,n=2; k=3,m=3,n=3; k=3,m=3,n=4; k=-1,m=3,n=2; k=-1,m=3,n=3; k=-1,m=3,n=4
+09-02 visible_composition/exp_chain: a=1,m=2; a=-1,m=2; a=2,m=2; a=1,m=3; a=-1,m=3; a=2,m=3
+09-03 visible_composition/trig_chain: cos=0,n=2; cos=0,n=3; cos=0,n=4; cos=1,n=2; cos=1,n=3; cos=1,n=4
+09-04 visible_composition/log_chain: c=1,n=1; c=2,n=1; c=3,n=1; c=1,n=2; c=2,n=2; c=3,n=2; c=1,n=3; c=2,n=3; c=3,n=3
+10-01 substitution_rewrite/linear_product: a=1,n=3; a=-1,n=3; a=2,n=3; a=-2,n=3; a=1,n=4; a=-1,n=4; a=2,n=4; a=-2,n=4; a=1,n=5; a=-1,n=5; a=2,n=5; a=-2,n=5
+10-02 substitution_rewrite/linear_root: a=1,k=0; a=-1,k=0; a=2,k=0; a=3,k=0; a=-3,k=0; a=1,k=1; a=-1,k=1; a=2,k=1; a=3,k=1; a=-3,k=1
+10-03 substitution_rewrite/linear_quotient: k=1,n=2; k=1,n=3; k=1,n=4; k=2,n=2; k=2,n=3; k=2,n=4; k=3,n=2; k=3,n=3; k=3,n=4; k=-1,n=2; k=-1,n=3; k=-1,n=4; k=-2,n=2; k=-2,n=3; k=-2,n=4
+10-04 substitution_rewrite/exp_rational: k=1; k=2; k=3
+10-05 substitution_rewrite/reciprocal_difference: k=0; k=1; k=2; k=3; k=4
+10-06 substitution_rewrite/reciprocal_sum: k=0; k=1; k=2; k=3; k=4; k=5
+10-07 substitution_rewrite/hidden_exp_quotient: c=1,cos=0,j=1; c=2,cos=0,j=1; c=1,cos=0,j=2; c=2,cos=0,j=2; c=1,cos=0,j=3; c=2,cos=0,j=3; c=1,cos=1,j=1; c=2,cos=1,j=1; c=1,cos=1,j=2; c=2,cos=1,j=2; c=1,cos=1,j=3; c=2,cos=1,j=3
+11-01 parts_single/poly_exp: a=1,b=0,c=1; a=1,b=0,c=-1; a=1,b=0,c=2; a=1,b=1,c=1; a=1,b=1,c=-1; a=1,b=1,c=2; a=1,b=-1,c=1; a=1,b=-1,c=-1; a=1,b=-1,c=2; a=1,b=2,c=1; a=1,b=2,c=-1; a=1,b=2,c=2; a=2,b=0,c=1; a=2,b=0,c=-1; a=2,b=0,c=2; a=2,b=1,c=1; a=2,b=1,c=-1; a=2,b=1,c=2; a=2,b=-1,c=1; a=2,b=-1,c=-1; a=2,b=-1,c=2; a=2,b=2,c=1; a=2,b=2,c=-1; a=2,b=2,c=2
+11-02 parts_single/poly_trig: a=1,b=0,c=1,cos=0; a=1,b=0,c=2,cos=0; a=1,b=0,c=3,cos=0; a=1,b=1,c=1,cos=0; a=1,b=1,c=2,cos=0; a=1,b=1,c=3,cos=0; a=1,b=-1,c=1,cos=0; a=1,b=-1,c=2,cos=0; a=1,b=-1,c=3,cos=0; a=2,b=0,c=1,cos=0; a=2,b=0,c=2,cos=0; a=2,b=0,c=3,cos=0; a=2,b=1,c=1,cos=0; a=2,b=1,c=2,cos=0; a=2,b=1,c=3,cos=0; a=2,b=-1,c=1,cos=0; a=2,b=-1,c=2,cos=0; a=2,b=-1,c=3,cos=0; a=1,b=0,c=1,cos=1; a=1,b=0,c=2,cos=1; a=1,b=0,c=3,cos=1; a=1,b=1,c=1,cos=1; a=1,b=1,c=2,cos=1; a=1,b=1,c=3,cos=1; a=1,b=-1,c=1,cos=1; a=1,b=-1,c=2,cos=1; a=1,b=-1,c=3,cos=1; a=2,b=0,c=1,cos=1; a=2,b=0,c=2,cos=1; a=2,b=0,c=3,cos=1; a=2,b=1,c=1,cos=1; a=2,b=1,c=2,cos=1; a=2,b=1,c=3,cos=1; a=2,b=-1,c=1,cos=1; a=2,b=-1,c=2,cos=1; a=2,b=-1,c=3,cos=1
+11-03 parts_single/log_one: c=1,k=1; c=2,k=1; c=1,k=2; c=2,k=2; c=1,k=3; c=2,k=3
+11-04 parts_single/poly_log: c=1,m=1; c=2,m=1; c=3,m=1; c=1,m=2; c=2,m=2; c=3,m=2; c=1,m=3; c=2,m=3; c=3,m=3
+11-05 parts_single/log_over_square: c=1,m=2; c=2,m=2; c=1,m=3; c=2,m=3
+11-06 parts_single/x_over_cos_squared: c=1; c=2; c=3
+12-01 parts_repeated/quadratic_exp: b=0,c=1,d=0; b=0,c=1,d=1; b=1,c=1,d=0; b=1,c=1,d=1; b=-2,c=1,d=0; b=-2,c=1,d=1; b=0,c=-1,d=0; b=0,c=-1,d=1; b=1,c=-1,d=0; b=1,c=-1,d=1; b=-2,c=-1,d=0; b=-2,c=-1,d=1; b=0,c=2,d=0; b=0,c=2,d=1; b=1,c=2,d=0; b=1,c=2,d=1; b=-2,c=2,d=0; b=-2,c=2,d=1
+12-02 parts_repeated/quadratic_trig: b=0,c=1,cos=0; b=0,c=1,cos=1; b=0,c=2,cos=1
+12-03 parts_repeated/log_square: c=1,n=2; c=2,n=2
+12-04 parts_repeated/cubic_exp: b=0,c=1; b=1,c=1; b=-3,c=1; b=0,c=-1; b=1,c=-1; b=-3,c=-1
+13-01 parts_with_substitution/log_linear: a=2; a=-2
+13-02 parts_with_substitution/log_over_linear_square: a=1; a=2; a=3
+13-03 parts_with_substitution/odd_power_exp: a=1; a=-1; a=2
+13-04 parts_with_substitution/exp_root: a=1,g=0; a=2,g=0; a=1,g=1; a=2,g=1; a=1,g=2; a=2,g=2
+13-05 parts_with_substitution/log_quadratic_definite: a=1,k=1; a=1,k=2; a=2,k=1; a=2,k=2; a=3,k=2
+13-06 parts_with_substitution/exp_quotient_square: a=1; a=2; a=3
+13-07 parts_with_substitution/log_over_exp: a=1; a=2
+13-08 parts_with_substitution/log_over_quadratic_square: k=0; k=1; k=2
+13-09 parts_with_substitution/x_sine_over_cos_squared: c=1,cos=1; c=2,cos=1; c=4,cos=1; c=1,cos=0; c=2,cos=0; c=4,cos=0
+13-10 parts_with_substitution/log_two_roots: a=1; a=2; a=4
+14-01 partial_fraction_linear/cancel_exception: k=1,r=-3,s=-2; k=2,r=-3,s=-2; k=1,r=-3,s=-1; k=2,r=-3,s=-1; k=1,r=-3,s=0; k=2,r=-3,s=0; k=1,r=-3,s=1; k=2,r=-3,s=1; k=1,r=-3,s=2; k=2,r=-3,s=2; k=1,r=-3,s=3; k=2,r=-3,s=3; k=1,r=-2,s=-3; k=2,r=-2,s=-3; k=1,r=-2,s=-1; k=2,r=-2,s=-1; k=1,r=-2,s=0; k=2,r=-2,s=0; k=1,r=-2,s=1; k=2,r=-2,s=1; k=1,r=-2,s=2; k=2,r=-2,s=2; k=1,r=-2,s=3; k=2,r=-2,s=3; k=1,r=-1,s=-3; k=2,r=-1,s=-3; k=1,r=-1,s=-2; k=2,r=-1,s=-2; k=1,r=-1,s=0; k=2,r=-1,s=0; k=1,r=-1,s=1; k=2,r=-1,s=1; k=1,r=-1,s=2; k=2,r=-1,s=2; k=1,r=-1,s=3; k=2,r=-1,s=3; k=1,r=0,s=-3; k=2,r=0,s=-3; k=1,r=0,s=-2; k=2,r=0,s=-2; k=1,r=0,s=-1; k=2,r=0,s=-1; k=1,r=0,s=1; k=2,r=0,s=1; k=1,r=0,s=2; k=2,r=0,s=2; k=1,r=0,s=3; k=2,r=0,s=3; k=1,r=1,s=-3; k=2,r=1,s=-3; k=1,r=1,s=-2; k=2,r=1,s=-2; k=1,r=1,s=-1; k=2,r=1,s=-1; k=1,r=1,s=0; k=2,r=1,s=0; k=1,r=1,s=2; k=2,r=1,s=2; k=1,r=1,s=3; k=2,r=1,s=3; k=1,r=2,s=-3; k=2,r=2,s=-3; k=1,r=2,s=-2; k=2,r=2,s=-2; k=1,r=2,s=-1; k=2,r=2,s=-1; k=1,r=2,s=0; k=2,r=2,s=0; k=1,r=2,s=1; k=2,r=2,s=1; k=1,r=2,s=3; k=2,r=2,s=3; k=1,r=3,s=-3; k=2,r=3,s=-3; k=1,r=3,s=-2; k=2,r=3,s=-2; k=1,r=3,s=-1; k=2,r=3,s=-1; k=1,r=3,s=0; k=2,r=3,s=0; k=1,r=3,s=1; k=2,r=3,s=1; k=1,r=3,s=2; k=2,r=3,s=2
+14-02 partial_fraction_linear/two_factors: c=1,r=-2,s=-3; c=2,r=-2,s=-3; c=3,r=-2,s=-3; c=1,r=-1,s=-3; c=2,r=-1,s=-3; c=3,r=-1,s=-3; c=1,r=-1,s=-2; c=2,r=-1,s=-2; c=3,r=-1,s=-2; c=1,r=0,s=-3; c=2,r=0,s=-3; c=3,r=0,s=-3; c=1,r=0,s=-2; c=2,r=0,s=-2; c=3,r=0,s=-2; c=1,r=0,s=-1; c=2,r=0,s=-1; c=3,r=0,s=-1; c=1,r=1,s=-3; c=2,r=1,s=-3; c=3,r=1,s=-3; c=1,r=1,s=-2; c=2,r=1,s=-2; c=3,r=1,s=-2; c=1,r=1,s=-1; c=2,r=1,s=-1; c=3,r=1,s=-1; c=1,r=1,s=0; c=2,r=1,s=0; c=3,r=1,s=0; c=1,r=2,s=-3; c=2,r=2,s=-3; c=3,r=2,s=-3; c=1,r=2,s=-2; c=2,r=2,s=-2; c=3,r=2,s=-2; c=1,r=2,s=-1; c=2,r=2,s=-1; c=3,r=2,s=-1; c=1,r=2,s=0; c=2,r=2,s=0; c=3,r=2,s=0; c=1,r=2,s=1; c=2,r=2,s=1; c=3,r=2,s=1; c=1,r=3,s=-3; c=2,r=3,s=-3; c=3,r=3,s=-3; c=1,r=3,s=-2; c=2,r=3,s=-2; c=3,r=3,s=-2; c=1,r=3,s=-1; c=2,r=3,s=-1; c=3,r=3,s=-1; c=1,r=3,s=0; c=2,r=3,s=0; c=3,r=3,s=0; c=1,r=3,s=1; c=2,r=3,s=1; c=3,r=3,s=1; c=1,r=3,s=2; c=2,r=3,s=2; c=3,r=3,s=2
+14-03 partial_fraction_linear/linear_numerator: a=1,b=0,r=-2,s=-3; a=1,b=1,r=-2,s=-3; a=1,b=4,r=-2,s=-3; a=1,b=5,r=-2,s=-3; a=2,b=0,r=-2,s=-3; a=2,b=2,r=-2,s=-3; a=2,b=3,r=-2,s=-3; a=2,b=5,r=-2,s=-3; a=1,b=-3,r=-1,s=-3; a=1,b=-1,r=-1,s=-3; a=1,b=0,r=-1,s=-3; a=1,b=2,r=-1,s=-3; a=1,b=4,r=-1,s=-3; a=1,b=5,r=-1,s=-3; a=2,b=-2,r=-1,s=-3; a=2,b=0,r=-1,s=-3; a=2,b=3,r=-1,s=-3; a=2,b=4,r=-1,s=-3; a=2,b=5,r=-1,s=-3; a=1,b=-1,r=-1,s=-2; a=1,b=0,r=-1,s=-2; a=1,b=3,r=-1,s=-2; a=1,b=4,r=-1,s=-2; a=2,b=-2,r=-1,s=-2; a=2,b=0,r=-1,s=-2; a=2,b=1,r=-1,s=-2; a=2,b=3,r=-1,s=-2; a=2,b=5,r=-1,s=-2; a=1,b=-3,r=0,s=-3; a=1,b=1,r=0,s=-3; a=1,b=2,r=0,s=-3; a=2,b=-3,r=0,s=-3; a=2,b=2,r=0,s=-3; a=2,b=3,r=0,s=-3; a=2,b=4,r=0,s=-3; a=1,b=-4,r=0,s=-2; a=1,b=-2,r=0,s=-2; a=1,b=-1,r=0,s=-2; a=1,b=1,r=0,s=-2; a=1,b=3,r=0,s=-2; a=1,b=4,r=0,s=-2; a=2,b=-4,r=0,s=-2; a=2,b=-2,r=0,s=-2; a=2,b=1,r=0,s=-2; a=2,b=2,r=0,s=-2; a=2,b=3,r=0,s=-2; a=1,b=-2,r=0,s=-1; a=1,b=-1,r=0,s=-1; a=1,b=2,r=0,s=-1; a=1,b=3,r=0,s=-1; a=2,b=-4,r=0,s=-1; a=2,b=-2,r=0,s=-1; a=2,b=-1,r=0,s=-1; a=2,b=1,r=0,s=-1; a=2,b=3,r=0,s=-1; a=2,b=4,r=0,s=-1; a=1,b=-5,r=1,s=-3; a=1,b=-3,r=1,s=-3; a=1,b=0,r=1,s=-3; a=1,b=1,r=1,s=-3; a=1,b=2,r=1,s=-3; a=1,b=5,r=1,s=-3; a=2,b=0,r=1,s=-3; a=2,b=2,r=1,s=-3; a=2,b=4,r=1,s=-3; a=1,b=-4,r=1,s=-2; a=1,b=0,r=1,s=-2; a=1,b=1,r=1,s=-2; a=1,b=5,r=1,s=-2; a=2,b=-5,r=1,s=-2; a=2,b=0,r=1,s=-2; a=2,b=1,r=1,s=-2; a=2,b=2,r=1,s=-2; a=1,b=-5,r=1,s=-1; a=1,b=-3,r=1,s=-1; a=1,b=-2,r=1,s=-1; a=1,b=0,r=1,s=-1; a=1,b=2,r=1,s=-1; a=1,b=3,r=1,s=-1; a=1,b=5,r=1,s=-1; a=2,b=-4,r=1,s=-1; a=2,b=-1,r=1,s=-1; a=2,b=0,r=1,s=-1; a=2,b=1,r=1,s=-1; a=2,b=4,r=1,s=-1; a=1,b=-3,r=1,s=0; a=1,b=-2,r=1,s=0; a=1,b=1,r=1,s=0; a=1,b=2,r=1,s=0; a=2,b=-4,r=1,s=0; a=2,b=-3,r=1,s=0; a=2,b=-1,r=1,s=0; a=2,b=1,r=1,s=0; a=2,b=2,r=1,s=0; a=2,b=4,r=1,s=0; a=1,b=0,r=2,s=-3; a=1,b=1,r=2,s=-3; a=2,b=0,r=2,s=-3; a=2,b=1,r=2,s=-3; a=2,b=2,r=2,s=-3; a=1,b=-4,r=2,s=-2; a=1,b=-1,r=2,s=-2; a=1,b=0,r=2,s=-2; a=1,b=1,r=2,s=-2; a=1,b=4,r=2,s=-2; a=2,b=-2,r=2,s=-2; a=2,b=0,r=2,s=-2; a=2,b=2,r=2,s=-2; a=1,b=-5,r=2,s=-1; a=1,b=-1,r=2,s=-1; a=1,b=0,r=2,s=-1; a=1,b=4,r=2,s=-1; a=2,b=-2,r=2,s=-1; a=2,b=-1,r=2,s=-1; a=2,b=0,r=2,s=-1; a=2,b=5,r=2,s=-1; a=1,b=-4,r=2,s=0; a=1,b=-3,r=2,s=0; a=1,b=-1,r=2,s=0; a=1,b=1,r=2,s=0; a=1,b=2,r=2,s=0; a=1,b=4,r=2,s=0; a=2,b=-3,r=2,s=0; a=2,b=-2,r=2,s=0; a=2,b=-1,r=2,s=0; a=2,b=2,r=2,s=0; a=2,b=4,r=2,s=0; a=1,b=-4,r=2,s=1; a=1,b=-3,r=2,s=1; a=1,b=0,r=2,s=1; a=1,b=1,r=2,s=1; a=2,b=-5,r=2,s=1; a=2,b=-3,r=2,s=1; a=2,b=-1,r=2,s=1; a=2,b=0,r=2,s=1; a=2,b=2,r=2,s=1; a=1,b=-1,r=3,s=-3; a=1,b=0,r=3,s=-3; a=1,b=1,r=3,s=-3; a=2,b=-3,r=3,s=-3; a=2,b=-2,r=3,s=-3; a=2,b=0,r=3,s=-3; a=2,b=2,r=3,s=-3; a=2,b=3,r=3,s=-3; a=1,b=-1,r=3,s=-2; a=1,b=0,r=3,s=-2; a=2,b=-2,r=3,s=-2; a=2,b=-1,r=3,s=-2; a=2,b=0,r=3,s=-2; a=1,b=-5,r=3,s=-1; a=1,b=-2,r=3,s=-1; a=1,b=-1,r=3,s=-1; a=1,b=0,r=3,s=-1; a=1,b=3,r=3,s=-1; a=1,b=5,r=3,s=-1; a=2,b=-4,r=3,s=-1; a=2,b=-2,r=3,s=-1; a=2,b=0,r=3,s=-1; a=1,b=-2,r=3,s=0; a=1,b=-1,r=3,s=0; a=1,b=3,r=3,s=0; a=2,b=-4,r=3,s=0; a=2,b=-3,r=3,s=0; a=2,b=-2,r=3,s=0; a=2,b=3,r=3,s=0; a=1,b=-5,r=3,s=1; a=1,b=-4,r=3,s=1; a=1,b=-2,r=3,s=1; a=1,b=0,r=3,s=1; a=1,b=1,r=3,s=1; a=1,b=3,r=3,s=1; a=2,b=-5,r=3,s=1; a=2,b=-4,r=3,s=1; a=2,b=-3,r=3,s=1; a=2,b=0,r=3,s=1; a=2,b=2,r=3,s=1; a=1,b=-5,r=3,s=2; a=1,b=-4,r=3,s=2; a=1,b=-1,r=3,s=2; a=1,b=0,r=3,s=2; a=2,b=-5,r=3,s=2; a=2,b=-3,r=3,s=2; a=2,b=-2,r=3,s=2; a=2,b=0,r=3,s=2
+14-04 partial_fraction_linear/three_factors: k=0; k=1
+15-01 partial_fraction_repeated/squared_linear: a=-1; a=0; a=1; a=2
+15-02 partial_fraction_repeated/high_power: c=1,n=2,s=1; c=2,n=2,s=1; c=1,n=3,s=1; c=2,n=3,s=1; c=1,n=4,s=1; c=2,n=4,s=1; c=2,n=5,s=1; c=1,n=3,s=-1; c=2,n=3,s=-1; c=1,n=5,s=-1; c=2,n=5,s=-1
+16-01 rational_quadratic_factor/linear_quadratic: k=0; k=1
+16-02 rational_quadratic_factor/cubic_sum: k=0; k=1
+16-03 rational_quadratic_factor/even_power: den=0,iv=0; den=0,iv=1; den=0,iv=2; den=1,iv=2; den=2,iv=0; den=2,iv=1; den=2,iv=2; den=3,iv=0; den=3,iv=1; den=3,iv=2
+16-04 rational_quadratic_factor/double_quadratic: -
+17-01 sine_substitution/reciprocal_root: a=1,c=1,th=2; a=1,c=2,th=2; a=1,c=1,th=3; a=1,c=2,th=3; a=1,c=1,th=4; a=1,c=2,th=4; a=2,c=1,th=2; a=2,c=2,th=2; a=2,c=1,th=3; a=2,c=2,th=3; a=2,c=1,th=4; a=2,c=2,th=4; a=3,c=1,th=2; a=3,c=2,th=2; a=3,c=1,th=3; a=3,c=2,th=3; a=3,c=1,th=4; a=3,c=2,th=4
+17-02 sine_substitution/quarter_circle: a=1,c=1,whole=0; a=1,c=2,whole=0; a=1,c=1,whole=1; a=1,c=2,whole=1; a=2,c=1,whole=0; a=2,c=2,whole=0; a=2,c=1,whole=1; a=2,c=2,whole=1; a=3,c=1,whole=0; a=3,c=2,whole=0; a=3,c=1,whole=1; a=3,c=2,whole=1
+17-03 sine_substitution/partial_range: a=1,th=2; a=1,th=3; a=1,th=4; a=2,th=2; a=2,th=3; a=2,th=4; a=3,th=2; a=3,th=3; a=3,th=4
+17-04 sine_substitution/complete_square_root: p=1,r=2,span=0; p=1,r=2,span=1; p=1,r=2,span=2; p=1,r=4,span=0; p=1,r=4,span=1; p=1,r=4,span=2; p=2,r=2,span=0; p=2,r=2,span=1; p=2,r=2,span=2; p=2,r=4,span=0; p=2,r=4,span=1; p=2,r=4,span=2; p=3,r=2,span=0; p=3,r=2,span=1; p=3,r=2,span=2; p=3,r=4,span=0; p=3,r=4,span=1; p=3,r=4,span=2
+17-05 sine_substitution/x_squared_root: a=1,c=1; a=1,c=2; a=2,c=1; a=2,c=2
+17-06 sine_substitution/root_quotient: a=0,iv=0,l=1; a=0,iv=1,l=1; a=0,iv=2,l=1; a=0,iv=3,l=1; a=0,iv=4,l=1; a=0,iv=5,l=1; a=0,iv=0,l=2; a=0,iv=1,l=2; a=0,iv=2,l=2; a=0,iv=3,l=2; a=0,iv=4,l=2; a=0,iv=5,l=2; a=0,iv=0,l=4; a=0,iv=1,l=4; a=0,iv=2,l=4; a=0,iv=3,l=4; a=0,iv=4,l=4; a=0,iv=5,l=4; a=1,iv=0,l=1; a=1,iv=1,l=1; a=1,iv=2,l=1; a=1,iv=3,l=1; a=1,iv=4,l=1; a=1,iv=5,l=1; a=1,iv=0,l=2; a=1,iv=1,l=2; a=1,iv=2,l=2; a=1,iv=3,l=2; a=1,iv=4,l=2; a=1,iv=5,l=2; a=1,iv=0,l=4; a=1,iv=1,l=4; a=1,iv=2,l=4; a=1,iv=3,l=4; a=1,iv=4,l=4; a=1,iv=5,l=4
+18-01 tangent_substitution/basic: c=1,hi=2,lo=-4; c=2,hi=2,lo=-4; c=1,hi=3,lo=-4; c=2,hi=3,lo=-4; c=1,hi=4,lo=-4; c=2,hi=4,lo=-4; c=1,hi=2,lo=-3; c=2,hi=2,lo=-3; c=1,hi=3,lo=-3; c=2,hi=3,lo=-3; c=1,hi=4,lo=-3; c=2,hi=4,lo=-3; c=1,hi=2,lo=-2; c=2,hi=2,lo=-2; c=1,hi=3,lo=-2; c=2,hi=3,lo=-2; c=1,hi=4,lo=-2; c=2,hi=4,lo=-2; c=1,hi=2,lo=0; c=2,hi=2,lo=0; c=1,hi=3,lo=0; c=2,hi=3,lo=0; c=1,hi=4,lo=0; c=2,hi=4,lo=0
+18-02 tangent_substitution/scaled: m=2,th=2; m=2,th=3; m=2,th=4; m=3,th=2; m=3,th=3; m=3,th=4; m=4,th=2; m=4,th=3; m=4,th=4; m=5,th=2; m=5,th=3; m=5,th=4
+18-03 tangent_substitution/squared_denominator: a=1,th=2; a=1,th=3; a=1,th=4; a=2,th=2; a=2,th=3; a=2,th=4
+19-01 complete_square_tangent/monic_definite: c=1,p=-2,q=1,span=0; c=2,p=-2,q=1,span=0; c=1,p=-2,q=1,span=1; c=2,p=-2,q=1,span=1; c=1,p=-2,q=1,span=2; c=2,p=-2,q=1,span=2; c=1,p=-2,q=2,span=0; c=2,p=-2,q=2,span=0; c=1,p=-2,q=2,span=1; c=2,p=-2,q=2,span=1; c=1,p=-2,q=2,span=2; c=2,p=-2,q=2,span=2; c=1,p=-2,q=3,span=0; c=2,p=-2,q=3,span=0; c=1,p=-2,q=3,span=1; c=2,p=-2,q=3,span=1; c=1,p=-2,q=3,span=2; c=2,p=-2,q=3,span=2; c=1,p=-1,q=1,span=0; c=2,p=-1,q=1,span=0; c=1,p=-1,q=1,span=1; c=2,p=-1,q=1,span=1; c=1,p=-1,q=1,span=2; c=2,p=-1,q=1,span=2; c=1,p=-1,q=2,span=0; c=2,p=-1,q=2,span=0; c=1,p=-1,q=2,span=1; c=2,p=-1,q=2,span=1; c=1,p=-1,q=2,span=2; c=2,p=-1,q=2,span=2; c=1,p=-1,q=3,span=0; c=2,p=-1,q=3,span=0; c=1,p=-1,q=3,span=1; c=2,p=-1,q=3,span=1; c=1,p=-1,q=3,span=2; c=2,p=-1,q=3,span=2; c=1,p=0,q=1,span=0; c=2,p=0,q=1,span=0; c=1,p=0,q=1,span=1; c=2,p=0,q=1,span=1; c=1,p=0,q=1,span=2; c=2,p=0,q=1,span=2; c=1,p=0,q=2,span=0; c=2,p=0,q=2,span=0; c=1,p=0,q=2,span=1; c=2,p=0,q=2,span=1; c=1,p=0,q=2,span=2; c=2,p=0,q=2,span=2; c=1,p=0,q=3,span=0; c=2,p=0,q=3,span=0; c=1,p=0,q=3,span=1; c=2,p=0,q=3,span=1; c=1,p=0,q=3,span=2; c=2,p=0,q=3,span=2; c=1,p=1,q=1,span=0; c=2,p=1,q=1,span=0; c=1,p=1,q=1,span=1; c=2,p=1,q=1,span=1; c=1,p=1,q=1,span=2; c=2,p=1,q=1,span=2; c=1,p=1,q=2,span=0; c=2,p=1,q=2,span=0; c=1,p=1,q=2,span=1; c=2,p=1,q=2,span=1; c=1,p=1,q=2,span=2; c=2,p=1,q=2,span=2; c=1,p=1,q=3,span=0; c=2,p=1,q=3,span=0; c=1,p=1,q=3,span=1; c=2,p=1,q=3,span=1; c=1,p=1,q=3,span=2; c=2,p=1,q=3,span=2; c=1,p=2,q=1,span=0; c=2,p=2,q=1,span=0; c=1,p=2,q=1,span=1; c=2,p=2,q=1,span=1; c=1,p=2,q=1,span=2; c=2,p=2,q=1,span=2; c=1,p=2,q=2,span=0; c=2,p=2,q=2,span=0; c=1,p=2,q=2,span=1; c=2,p=2,q=2,span=1; c=1,p=2,q=2,span=2; c=2,p=2,q=2,span=2; c=1,p=2,q=3,span=0; c=2,p=2,q=3,span=0; c=1,p=2,q=3,span=1; c=2,p=2,q=3,span=1; c=1,p=2,q=3,span=2; c=2,p=2,q=3,span=2
+19-02 complete_square_tangent/numerator_split: d=1,p=1,span=0; d=1,p=1,span=1; d=1,p=1,span=2; d=2,p=1,span=0; d=2,p=1,span=1; d=2,p=1,span=2; d=-1,p=1,span=0; d=-1,p=1,span=1; d=-1,p=1,span=2; d=1,p=-1,span=0; d=1,p=-1,span=1; d=1,p=-1,span=2; d=2,p=-1,span=0; d=2,p=-1,span=1; d=2,p=-1,span=2; d=-1,p=-1,span=0; d=-1,p=-1,span=1; d=-1,p=-1,span=2; d=1,p=2,span=0; d=1,p=2,span=1; d=1,p=2,span=2; d=2,p=2,span=0; d=2,p=2,span=1; d=2,p=2,span=2; d=-1,p=2,span=0; d=-1,p=2,span=1; d=-1,p=2,span=2
+20-01 root_substitution/root_ratio: k=1,kind=0; k=2,kind=0; k=1,kind=1; k=2,kind=1; k=3,kind=1
+20-02 root_substitution/linear_root_fraction: c=1,k=1; c=2,k=1; c=1,k=2; c=2,k=2; c=1,k=3; c=2,k=3
+20-03 root_substitution/exp_root_definite: c=1,th=2; c=2,th=2; c=1,th=3; c=2,th=3; c=1,th=4; c=2,th=4
+20-04 root_substitution/euler: c=1,m=1; c=2,m=1; c=1,m=2; c=2,m=2; c=1,m=3; c=2,m=3; c=1,m=4; c=2,m=4; c=1,m=5; c=2,m=5; c=1,m=-1; c=2,m=-1; c=1,m=-2; c=2,m=-2; c=1,m=-4; c=2,m=-4
+20-05 root_substitution/root_square: a=1,c=1; a=1,c=2; a=2,c=1; a=2,c=2; a=3,c=1; a=3,c=2
+20-06 root_substitution/root_to_tangent: c=1,iv=0; c=2,iv=0; c=1,iv=1; c=2,iv=1; c=1,iv=2; c=2,iv=2; c=1,iv=3; c=2,iv=3; c=1,iv=4; c=2,iv=4; c=1,iv=5; c=2,iv=5
+20-07 root_substitution/x_root_difference: a=1,iv=3; a=1,iv=4; a=1,iv=5; a=2,iv=3; a=2,iv=4; a=2,iv=5; a=3,iv=3; a=3,iv=4; a=3,iv=5
+20-08 root_substitution/exp_root_log: c=1,k=1; c=2,k=1; c=1,k=2; c=2,k=2; c=1,k=3; c=2,k=3
+20-09 root_substitution/root_of_quotient: a=1,c=1; a=1,c=2; a=2,c=1; a=2,c=2; a=3,c=1; a=3,c=2; a=4,c=1; a=4,c=2
+20-10 root_substitution/root_over_square: c=1,m=1; c=2,m=1; c=1,m=2; c=2,m=2; c=1,m=3; c=2,m=3; c=1,m=4; c=2,m=4; c=1,m=9; c=2,m=9
+20-11 root_substitution/root_conjugate: a=1,c=1; a=1,c=2; a=1,c=3; a=2,c=1; a=2,c=2; a=2,c=3; a=3,c=1; a=3,c=2; a=3,c=3
+21-01 inverse_function_integral/polynomial_inverse: n=1,p=1; n=2,p=1; n=1,p=2; n=2,p=2; n=1,p=3; n=2,p=3
+21-02 inverse_function_integral/sine_inverse: th=2; th=3; th=4
+21-03 inverse_function_integral/tangent_inverse: th=2; th=3; th=4
+21-04 inverse_function_integral/exp_product_inverse: n=1; n=2
+21-05 inverse_function_integral/exponential_inverse: kind=0,m=2; kind=0,m=3; kind=1,m=2; kind=1,m=3
+21-06 inverse_function_integral/inverse_pair: iv=0,kind=0; iv=1,kind=0; iv=2,kind=0; iv=0,kind=1; iv=0,kind=2; iv=1,kind=2; iv=2,kind=2
+22-01 exponential_hyperbolic/reciprocal_sum_definite: c=1,span=0; c=2,span=0; c=1,span=1; c=2,span=1; c=1,span=2; c=2,span=2; c=1,span=3; c=2,span=3
+22-02 exponential_hyperbolic/log_root_parts: m=1; m=2; m=3; m=4
+23-01 parity/odd_transcendental: b=0,k=1,m=1; b=1,k=1,m=1; b=2,k=1,m=1; b=0,k=2,m=1; b=1,k=2,m=1; b=2,k=2,m=1; b=0,k=1,m=2; b=1,k=1,m=2; b=2,k=1,m=2; b=0,k=2,m=2; b=1,k=2,m=2; b=2,k=2,m=2; b=0,k=1,m=3; b=1,k=1,m=3; b=2,k=1,m=3; b=0,k=2,m=3; b=1,k=2,m=3; b=2,k=2,m=3
+23-02 parity/mixed_parity: a=1,c0=0,c2=1,c3=-3; a=2,c0=0,c2=1,c3=-3; a=1,c0=1,c2=1,c3=-3; a=2,c0=1,c2=1,c3=-3; a=1,c0=0,c2=3,c3=-3; a=2,c0=0,c2=3,c3=-3; a=1,c0=1,c2=3,c3=-3; a=2,c0=1,c2=3,c3=-3; a=1,c0=0,c2=1,c3=2; a=2,c0=0,c2=1,c3=2; a=1,c0=1,c2=1,c3=2; a=2,c0=1,c2=1,c3=2; a=1,c0=0,c2=3,c3=2; a=2,c0=0,c2=3,c3=2; a=1,c0=1,c2=3,c3=2; a=2,c0=1,c2=3,c3=2
+23-03 parity/even_double: b=2,k=1,odd=0; b=4,k=1,odd=0; b=6,k=1,odd=0; b=2,k=1,odd=1; b=4,k=1,odd=1; b=6,k=1,odd=1; b=2,k=1,odd=2; b=4,k=1,odd=2; b=6,k=1,odd=2; b=2,k=2,odd=0; b=4,k=2,odd=0; b=6,k=2,odd=0; b=2,k=2,odd=1; b=4,k=2,odd=1; b=6,k=2,odd=1; b=2,k=2,odd=2; b=4,k=2,odd=2; b=6,k=2,odd=2
+24-01 periodicity/shifted_period: al=2,c=1,cos=0,m=1; al=2,c=2,cos=0,m=1; al=2,c=1,cos=0,m=2; al=2,c=2,cos=0,m=2; al=3,c=1,cos=0,m=1; al=3,c=2,cos=0,m=1; al=3,c=1,cos=0,m=2; al=3,c=2,cos=0,m=2; al=4,c=1,cos=0,m=1; al=4,c=2,cos=0,m=1; al=4,c=1,cos=0,m=2; al=4,c=2,cos=0,m=2; al=2,c=1,cos=1,m=1; al=2,c=2,cos=1,m=1; al=2,c=1,cos=1,m=2; al=2,c=2,cos=1,m=2; al=3,c=1,cos=1,m=1; al=3,c=2,cos=1,m=1; al=3,c=1,cos=1,m=2; al=3,c=2,cos=1,m=2; al=4,c=1,cos=1,m=1; al=4,c=2,cos=1,m=1; al=4,c=1,cos=1,m=2; al=4,c=2,cos=1,m=2
+24-02 periodicity/many_periods: cos=0,k=1,n=2; cos=0,k=2,n=2; cos=0,k=1,n=3; cos=0,k=2,n=3; cos=0,k=1,n=4; cos=0,k=2,n=4; cos=0,k=1,n=5; cos=0,k=2,n=5; cos=1,k=1,n=2; cos=1,k=2,n=2; cos=1,k=1,n=3; cos=1,k=2,n=3; cos=1,k=1,n=4; cos=1,k=2,n=4; cos=1,k=1,n=5; cos=1,k=2,n=5
+25-01 interval_reversal/sum_to_one_exp: a=1,g=0,k=1; a=1,g=0,k=2; a=2,g=0,k=1; a=2,g=0,k=2; a=3,g=0,k=1; a=3,g=0,k=2; a=1,g=1,k=1; a=1,g=1,k=2; a=2,g=1,k=1; a=2,g=1,k=2; a=3,g=1,k=1; a=3,g=1,k=2
+25-02 interval_reversal/complementary_trig: cosnum=0,n=1; cosnum=1,n=1; cosnum=0,n=2; cosnum=1,n=2; cosnum=0,n=3; cosnum=1,n=3; cosnum=0,n=4; cosnum=1,n=4
+25-03 interval_reversal/x_times_trig_power: k=0
+25-04 interval_reversal/king_log: c=1; c=2; c=4
+25-05 interval_reversal/x_weighted: c=1,k=1; c=2,k=1; c=4,k=1; c=2,k=3; c=4,k=3
+25-06 interval_reversal/king_log_rational: c=1; c=2; c=4
+25-07 interval_reversal/sum_to_one_trig: cos=0,hi=3,k=1; cos=0,hi=3,k=2; cos=0,hi=6,k=1; cos=0,hi=6,k=2; cos=0,hi=12,k=1; cos=0,hi=12,k=2; cos=1,hi=3,k=1; cos=1,hi=3,k=2; cos=1,hi=6,k=1; cos=1,hi=6,k=2; cos=1,hi=12,k=1; cos=1,hi=12,k=2
+25-08 interval_reversal/sum_to_one_tangent: a=1,k=1,phi=2; a=1,k=2,phi=2; a=1,k=1,phi=3; a=1,k=2,phi=3; a=1,k=1,phi=4; a=1,k=2,phi=4; a=2,k=1,phi=2; a=2,k=2,phi=2; a=2,k=1,phi=3; a=2,k=2,phi=3; a=2,k=1,phi=4; a=2,k=2,phi=4
+25-09 interval_reversal/complementary_cubic: c=1,cos=0; c=2,cos=0; c=4,cos=0; c=1,cos=1; c=2,cos=1; c=4,cos=1
+25-10 interval_reversal/x_over_sine: c=1,kind=0; c=2,kind=0; c=3,kind=0; c=1,kind=1; c=2,kind=1; c=3,kind=1
+25-11 interval_reversal/x_weighted_log: c=1,d=2; c=2,d=2; c=1,d=3; c=2,d=3; c=1,d=5; c=2,d=5
+25-12 interval_reversal/king_log_factored: k=0; k=1
+25-13 interval_reversal/king_log_tangent: k=0; k=1
+25-14 interval_reversal/log_rational_square: c=1,kind=0; c=2,kind=0; c=4,kind=0; c=1,kind=1; c=2,kind=1; c=4,kind=1
+25-15 interval_reversal/cubic_weight: c=1,den=1; c=2,den=1; c=4,den=1; c=1,den=2; c=2,den=2; c=4,den=2; c=2,den=3; c=4,den=3
+25-16 interval_reversal/half_sine_root: c=1,cos=0; c=2,cos=0; c=3,cos=0; c=4,cos=0; c=1,cos=1; c=2,cos=1; c=3,cos=1; c=4,cos=1
+25-17 interval_reversal/sum_to_one_root: c=1,k=1,n=0; c=2,k=1,n=0; c=1,k=2,n=0; c=2,k=2,n=0; c=1,k=3,n=0; c=2,k=3,n=0; c=1,k=1,n=1; c=1,k=2,n=1; c=1,k=3,n=1
+25-18 interval_reversal/complementary_general: k=0; k=1; k=2; k=3
+25-19 interval_reversal/tangent_power: k=0; k=1
+25-20 interval_reversal/exponent_sign: k=0; k=1; k=2
+25-21 interval_reversal/power_swap: k=0,n=5; k=0,n=4; k=0,n=6
+25-22 interval_reversal/x_double_angle: -
+26-01 reciprocal_substitution/log_vanish: a=2,b=0,c=1; a=2,b=0,c=2; a=3,b=0,c=1; a=3,b=0,c=2; a=2,b=1,c=1; a=2,b=1,c=2; a=3,b=1,c=1; a=3,b=1,c=2; a=2,b=2,c=1; a=2,b=2,c=2; a=3,b=2,c=1; a=3,b=2,c=2
+26-02 reciprocal_substitution/rational_pair: n=3,w=0; n=3,w=1; n=4,w=0; n=4,w=1; n=5,w=0; n=5,w=1; n=6,w=0; n=6,w=1; n=7,w=0; n=7,w=1
+26-03 reciprocal_substitution/difference_cos: c=1,code=0; c=2,code=0; c=1,code=1; c=2,code=1; c=1,code=2; c=2,code=2; c=1,code=3; c=2,code=3; c=1,code=4; c=2,code=4; c=1,code=5; c=2,code=5; c=1,code=6; c=2,code=6
+26-04 reciprocal_substitution/difference_square: a=1,c=1,d=1; a=1,c=2,d=1; a=1,c=4,d=1; a=1,c=1,d=2; a=1,c=2,d=2; a=1,c=4,d=2; a=2,c=1,d=1; a=2,c=2,d=1; a=2,c=4,d=1; a=2,c=1,d=2; a=2,c=2,d=2; a=2,c=4,d=2
+26-05 reciprocal_substitution/log_weight: n=3; n=4; n=5
+26-06 reciprocal_substitution/log_square_weight: n=3; n=4; n=5
+26-07 reciprocal_substitution/sign_change: a=2,k=0; a=3,k=0; a=2,k=1; a=3,k=1; a=2,k=2; a=3,k=2
+27-01 integral_reduction/tan_power: n=3; n=4; n=5
+27-02 integral_reduction/wallis_even: cos=0,n=4; cos=0,n=6; cos=1,n=4; cos=1,n=6
+27-03 integral_reduction/wallis_odd: cos=0,n=5; cos=0,n=7; cos=1,n=5; cos=1,n=7
+27-04 integral_reduction/poly_exp_n: n=3; n=4
+27-05 integral_reduction/beta_integer: m=1,n=3,p=0,w=1; m=1,n=3,p=0,w=2; m=1,n=3,p=1,w=1; m=1,n=3,p=1,w=2; m=2,n=2,p=0,w=1; m=2,n=2,p=0,w=2; m=2,n=2,p=1,w=1; m=2,n=2,p=1,w=2; m=2,n=3,p=0,w=1; m=2,n=3,p=0,w=2; m=2,n=3,p=1,w=1; m=2,n=3,p=1,w=2; m=3,n=2,p=0,w=1; m=3,n=2,p=0,w=2; m=3,n=2,p=1,w=1; m=3,n=2,p=1,w=2
+27-06 integral_reduction/one_plus_trig: cos=0,n=2; cos=0,n=3; cos=0,n=4; cos=1,n=2; cos=1,n=3; cos=1,n=4
+27-07 integral_reduction/power_root: m=3,n=1; m=3,n=2; m=4,n=1; m=4,n=2; m=5,n=1; m=5,n=2
+28-01 scale_fraction/power_denominator: a=1,n=3; a=-1,n=3; a=2,n=3; a=3,n=3; a=1,n=2; a=-1,n=2; a=2,n=2; a=3,n=2; a=1,n=4; a=-1,n=4; a=2,n=4; a=3,n=4; a=1,n=5; a=-1,n=5; a=2,n=5; a=3,n=5
+28-02 scale_fraction/ratio_power: a=1,b=2,m=3; a=1,b=-1,m=3; a=1,b=3,m=3; a=0,b=2,m=3; a=0,b=1,m=3; a=0,b=-1,m=3; a=0,b=3,m=3; a=-1,b=2,m=3; a=-1,b=1,m=3; a=-1,b=3,m=3; a=2,b=1,m=3; a=2,b=-1,m=3; a=2,b=3,m=3; a=1,b=2,m=2; a=1,b=-1,m=2; a=1,b=3,m=2; a=0,b=2,m=2; a=0,b=1,m=2; a=0,b=-1,m=2; a=0,b=3,m=2; a=-1,b=2,m=2; a=-1,b=1,m=2; a=-1,b=3,m=2; a=2,b=1,m=2; a=2,b=-1,m=2; a=2,b=3,m=2; a=1,b=2,m=4; a=1,b=-1,m=4; a=1,b=3,m=4; a=0,b=2,m=4; a=0,b=1,m=4; a=0,b=-1,m=4; a=0,b=3,m=4; a=-1,b=2,m=4; a=-1,b=1,m=4; a=-1,b=3,m=4; a=2,b=1,m=4; a=2,b=-1,m=4; a=2,b=3,m=4; a=1,b=2,m=5; a=1,b=-1,m=5; a=1,b=3,m=5; a=0,b=2,m=5; a=0,b=1,m=5; a=0,b=-1,m=5; a=0,b=3,m=5; a=-1,b=2,m=5; a=-1,b=1,m=5; a=-1,b=3,m=5; a=2,b=1,m=5; a=2,b=-1,m=5; a=2,b=3,m=5
+28-03 scale_fraction/trinomial_quotient: c=1,k=1,p=3,q=1; c=2,k=1,p=3,q=1; c=1,k=2,p=3,q=1; c=1,k=1,p=3,q=2; c=2,k=1,p=3,q=2; c=1,k=2,p=3,q=2; c=1,k=1,p=2,q=1; c=2,k=1,p=2,q=1; c=1,k=2,p=2,q=1; c=1,k=1,p=4,q=1; c=2,k=1,p=4,q=1; c=1,k=1,p=4,q=2; c=2,k=1,p=4,q=2; c=1,k=1,p=4,q=3; c=2,k=1,p=4,q=3; c=1,k=1,p=5,q=1; c=2,k=1,p=5,q=1; c=1,k=1,p=5,q=2; c=2,k=1,p=5,q=2; c=1,k=1,p=5,q=3; c=2,k=1,p=5,q=3
+28-04 scale_fraction/quotient_square: a=1,b=1; a=4,b=1; a=2,b=1; a=3,b=1; a=1,b=-1; a=4,b=-1; a=2,b=-1; a=3,b=-1; a=1,b=0; a=4,b=0; a=2,b=0; a=3,b=0; a=4,b=2; a=2,b=2; a=3,b=2; a=1,b=3; a=4,b=3; a=2,b=3; a=3,b=3
+28-05 scale_fraction/numerator_match: a=1,n=3; a=-1,n=3; a=2,n=3; a=3,n=3; a=1,n=2; a=-1,n=2; a=2,n=2; a=3,n=2; a=1,n=4; a=-1,n=4; a=2,n=4; a=3,n=4
+29-01 scale_radical/outside_power: a=1,n=4; a=2,n=4; a=3,n=4; a=1,n=2; a=2,n=2; a=3,n=2; a=1,n=3; a=2,n=3; a=3,n=3
+29-02 scale_radical/one_over_power: a=1,n=2; a=2,n=2; a=4,n=2; a=3,n=2; a=1,n=3; a=2,n=3; a=4,n=3; a=3,n=3; a=1,n=4; a=2,n=4; a=4,n=4; a=3,n=4
+29-03 scale_radical/root_over_power: a=1,n=2; a=2,n=2; a=1,n=3; a=2,n=3; a=1,n=4; a=2,n=4
+29-04 scale_radical/power_inside: n=4; n=2; n=3
+29-05 scale_radical/power_inside_reversed: n=3; n=2; n=4
+29-06 scale_radical/linear_pair: a=1,b=2; a=1,b=3; a=0,b=2; a=0,b=1; a=0,b=3; a=-1,b=2; a=-1,b=1; a=-1,b=3
+29-07 scale_radical/circle_pair: a=1,s=1; a=1,s=-1; a=2,s=1; a=2,s=-1; a=3,s=1; a=3,s=-1
+29-08 scale_radical/nth_root_ratio: a=-1,b=1,n=3; a=-1,b=2,n=3; a=-1,b=3,n=3; a=0,b=1,n=3; a=0,b=2,n=3; a=0,b=3,n=3; a=1,b=2,n=3; a=1,b=3,n=3; a=-1,b=1,n=4; a=-1,b=2,n=4; a=-1,b=3,n=4; a=0,b=1,n=4; a=0,b=2,n=4; a=0,b=3,n=4; a=1,b=2,n=4; a=1,b=3,n=4
+29-09 scale_radical/quartic_over_x: a=1,b=1; a=1,b=0; a=1,b=-1; a=1,b=3; a=4,b=1; a=4,b=0; a=4,b=-1; a=4,b=3
+29-10 scale_radical/quartic_over_cube: c=2,m=1; c=2,m=-1; c=2,m=2; c=3,m=1; c=3,m=-1; c=3,m=2; c=5,m=1; c=5,m=-1; c=5,m=2
+29-11 scale_radical/multiply_inside: k=0; k=1; k=2; k=3; k=4
+30-01 scale_trig_exp/tangent_power: p=2; p=1; p=3; p=4; p=-3; p=-4
+30-02 scale_trig_exp/root_tangent: k=0; k=1; k=2; k=3; k=4
+30-03 scale_trig_exp/square_of_sum: a=1,b=1; a=1,b=-1; a=1,b=2; a=1,b=3; a=2,b=1; a=2,b=-1; a=2,b=3; a=3,b=1; a=3,b=-1; a=3,b=2
+30-04 scale_trig_exp/double_angle_quotient: a=2,b=1; a=2,b=3; a=3,b=1; a=3,b=2; a=1,b=2; a=1,b=3; a=4,b=1; a=4,b=2; a=4,b=3
+30-05 scale_trig_exp/exp_symmetric: n=1,s=1; n=1,s=-1; n=2,s=1; n=2,s=-1; n=3,s=1; n=3,s=-1
+30-06 scale_trig_exp/exp_sum_square: a=1,b=1; a=1,b=-1; a=1,b=2; a=1,b=3; a=2,b=1; a=2,b=-1; a=2,b=3; a=3,b=1; a=3,b=-1; a=3,b=2
+31-01 add_subtract/exp_denominator: k=0; k=1; k=2; k=3; k=4; k=5; k=6
+31-02 add_subtract/one_minus_power: a=1,n=3; a=2,n=3; a=-1,n=3; a=1,n=4; a=2,n=4; a=-1,n=4; a=1,n=6; a=2,n=6; a=-1,n=6
+31-03 add_subtract/sine_cosine_fraction: a=1,b=1,m=1,n=1; a=1,b=-1,m=1,n=1; a=1,b=2,m=1,n=1; a=1,b=3,m=1,n=1; a=2,b=1,m=1,n=1; a=2,b=-1,m=1,n=1; a=2,b=3,m=1,n=1; a=3,b=1,m=1,n=1; a=3,b=-1,m=1,n=1; a=3,b=2,m=1,n=1; a=1,b=1,m=1,n=-1; a=1,b=-1,m=1,n=-1; a=1,b=2,m=1,n=-1; a=1,b=3,m=1,n=-1; a=2,b=1,m=1,n=-1; a=2,b=-1,m=1,n=-1; a=2,b=3,m=1,n=-1; a=3,b=1,m=1,n=-1; a=3,b=-1,m=1,n=-1; a=3,b=2,m=1,n=-1; a=1,b=1,m=1,n=2; a=1,b=-1,m=1,n=2; a=1,b=2,m=1,n=2; a=1,b=3,m=1,n=2; a=2,b=1,m=1,n=2; a=2,b=-1,m=1,n=2; a=2,b=3,m=1,n=2; a=3,b=1,m=1,n=2; a=3,b=-1,m=1,n=2; a=3,b=2,m=1,n=2; a=1,b=1,m=1,n=-2; a=1,b=-1,m=1,n=-2; a=1,b=2,m=1,n=-2; a=1,b=3,m=1,n=-2; a=2,b=1,m=1,n=-2; a=2,b=-1,m=1,n=-2; a=2,b=3,m=1,n=-2; a=3,b=1,m=1,n=-2; a=3,b=-1,m=1,n=-2; a=3,b=2,m=1,n=-2; a=1,b=1,m=2,n=1; a=1,b=-1,m=2,n=1; a=1,b=2,m=2,n=1; a=1,b=3,m=2,n=1; a=2,b=1,m=2,n=1; a=2,b=-1,m=2,n=1; a=2,b=3,m=2,n=1; a=3,b=1,m=2,n=1; a=3,b=-1,m=2,n=1; a=3,b=2,m=2,n=1; a=1,b=1,m=2,n=-1; a=1,b=-1,m=2,n=-1; a=1,b=2,m=2,n=-1; a=1,b=3,m=2,n=-1; a=2,b=1,m=2,n=-1; a=2,b=-1,m=2,n=-1; a=2,b=3,m=2,n=-1; a=3,b=1,m=2,n=-1; a=3,b=-1,m=2,n=-1; a=3,b=2,m=2,n=-1
+31-04 add_subtract/sine_over_sum: k=0; k=1; k=2; k=3
+31-05 add_subtract/quartic_over_quadratic: s=-1; s=1
+31-06 add_subtract/famous_pi: -
+32-01 angle_difference/shifted_quotient: k=0; k=1; k=2; k=3; k=4; k=5
+32-02 angle_difference/two_shifted: k=0; k=1; k=2; k=3; k=4; k=5
+32-03 angle_difference/tangent_product: k=0; k=1; k=2
+33-01 hidden_derivative/xexp_fraction: a=1; a=-1; a=2
+33-02 hidden_derivative/inside_product: k=0; k=1; k=2; k=3; k=4; k=5
+33-03 hidden_derivative/denominator_itself: k=0; k=1; k=2; k=3
+33-04 hidden_derivative/ratio_square: k=0,s=1; k=0,s=-1; k=1,s=1; k=1,s=-1; k=2,s=1; k=2,s=-1
+33-05 hidden_derivative/ratio_difference: k=0; k=1; k=2
+33-06 hidden_derivative/product_pair: -
+33-07 hidden_derivative/trig_quotient_square: n=1; n=2; n=3
+33-08 hidden_derivative/exp_quotient_square: k=0; k=1
+33-09 hidden_derivative/log_squared: k=0; k=1; k=2; k=3; k=4
+33-10 hidden_derivative/root_sum_power: n=2; n=3; n=4
+33-11 hidden_derivative/sum_difference: k=0; k=1; k=2; k=3; k=4
+34-01 function_power/self_power: k=0; k=1; k=2; k=3; k=4; k=5; k=6
+35-01 exp_product/rational: k=0; k=1; k=2; k=3; k=4; k=5; k=6; k=7
+35-02 exp_product/trigonometric: k=0; k=1; k=2; k=3; k=4; k=5
+35-03 exp_product/inserted_term: k=0; k=1; k=2; k=3
+35-04 exp_product/square_exponent: k=0; k=1; k=2; k=3; k=4; k=5
+35-05 exp_product/times_x: k=0; k=1; k=2; k=3; k=4
+35-06 exp_product/trig_exponent: k=0; k=1; k=2; k=3; k=4
+35-07 exp_product/hidden_core: k=0; k=1; k=2; k=3; k=4; k=5
+35-08 exp_product/hidden_square_core: k=0; k=1; k=2
+35-09 exp_product/log_variable: k=0; k=1; k=2; k=3; k=4
+35-10 exp_product/log_inserted: k=0; k=1
+36-01 cancel_by_parts/exp_remainder: k=0; k=1; k=2; k=3
+37-01 parts_design/constant_of_integration: k=0; k=1; k=2; k=3; k=4; k=5; k=6
+37-02 parts_design/log_ratio: a=1; a=2; a=3
+37-03 parts_design/log_power_over: a=1,n=1; a=2,n=1; a=1,n=2; a=2,n=2; a=1,n=3; a=2,n=3
+37-04 parts_design/log_trig: k=0; k=1; k=2; k=3
+37-05 parts_design/simple_log_derivative: k=0; k=1; k=2
+37-06 parts_design/x_times_derivative: k=0; k=1; k=2; k=3; k=4
+37-07 parts_design/sum_square: -
+37-08 parts_design/exp_sine_double: k=0; k=1
+38-01 parts_hidden/log_of_inner: k=0; k=1; k=2; k=3; k=4; k=5
+38-02 parts_hidden/log_tangent_square: a=1; a=2; a=3
+38-03 parts_hidden/self_power_log: k=0; k=1; k=2
+38-04 parts_hidden/self_power_quotient: -
+38-05 parts_hidden/log_over_root_cube: a=1; a=4; a=9
+38-06 parts_hidden/root_log_over_cube: -
+38-07 parts_hidden/weighted_root_log: -
+38-08 parts_hidden/x_log_over_root_cube: -
+38-09 parts_hidden/power_log_root: n=2; n=3
+38-10 parts_hidden/king_square_weight: -
+38-11 parts_hidden/king_square_rational: k=0; k=1
+38-12 parts_hidden/king_square_partial: k=0; k=1
+38-13 parts_hidden/king_square_trig: -
+38-14 parts_hidden/king_quotient: k=0; k=1; k=2; k=3; k=4; k=5
+38-15 parts_hidden/king_tangent_weight: -
+38-16 parts_hidden/log_over_square_partner: -
+39-01 trig_rewrite/double_angle_chain: k=0; k=1; k=2
+39-02 trig_rewrite/double_angle_factor: k=0; k=1; k=2; k=3
+39-03 trig_rewrite/factor_multiple_angle: k=0; k=1; k=2
+39-04 trig_rewrite/one_plus_double: k=0; k=1
+39-05 trig_rewrite/power_identity: k=0; k=1; k=2; k=3; k=4
+39-06 trig_rewrite/tangent_combined: k=0; k=1; k=2
+39-07 trig_rewrite/sum_to_product: -
+39-08 trig_rewrite/multiple_angle_ratio: k=0; k=1; k=2; k=3
+39-09 trig_rewrite/one_as_sum: k=0; k=1; k=2
+39-10 trig_rewrite/tangent_fraction: k=0; k=1
+40-01 root_of_square/conjugate_roots: k=0; k=1; k=2; k=3
+40-02 root_of_square/arc_form: k=0; k=1; k=2; k=3
+40-03 root_of_square/nested: k=0; k=1; k=2; k=3
+40-04 root_of_square/nested_half: s=1; s=-1
+40-05 root_of_square/reciprocal_nested: -
+41-01 one_variable_trig/tan_poly_direct: k=0; k=1; k=2
+41-02 one_variable_trig/tan_poly_divide: k=0; k=1; k=2
+41-03 one_variable_trig/tan_poly_partial: k=0; k=1
+41-04 one_variable_trig/tan_homog_direct: k=0
+41-05 one_variable_trig/tan_homog_divide: k=0; k=1
+41-06 one_variable_trig/tan_homog_repeated: k=0
+41-07 one_variable_trig/tan_homog_divide_partial: k=0; k=1
+41-08 one_variable_trig/tan_homog_partial: k=0; k=1
+41-09 one_variable_trig/tan_double_partial: k=0; k=1; k=2
+41-10 one_variable_trig/tan_over_cos: k=0; k=1; k=2
+41-11 one_variable_trig/tan_over_sin: k=0; k=1
+41-12 one_variable_trig/sum_double_divide: k=0; k=1
+41-13 one_variable_trig/sum_double_partial: k=0; k=1
+41-14 one_variable_trig/sin_double_divide: k=0; k=1
+41-15 one_variable_trig/sin_double_partial: k=0; k=1
+41-16 one_variable_trig/triple_angle: k=0; k=1; k=2; k=3
+41-17 one_variable_trig/half_angle_partial: k=0; k=1; k=2; k=3
+42-01 exp_form/poly_divide: k=0; k=1; k=2; k=3
+42-02 exp_form/balance_direct: k=0; k=1
+42-03 exp_form/balance_partial: k=0; k=1; k=2; k=3
+43-01 reciprocal_form/factored_direct: k=0; k=1; k=2; k=3
+43-02 reciprocal_form/factored_divide: k=0; k=1
+43-03 reciprocal_form/factored_repeated: k=0
+43-04 reciprocal_form/factored_partial: k=0; k=1
+43-05 reciprocal_form/expanded_square: k=0
+43-06 reciprocal_form/expanded_partial: k=0; k=1
+44-01 hidden_rule_substitution/product_direct: k=0; k=1; k=2
+44-02 hidden_rule_substitution/product_partial: k=0; k=1; k=2; k=3; k=4; k=5; k=6
+44-03 hidden_rule_substitution/quotient_direct: k=0; k=1; k=2; k=3; k=4
+44-04 hidden_rule_substitution/quotient_divide: k=0; k=1
+44-05 hidden_rule_substitution/quotient_repeated: k=0
+44-06 hidden_rule_substitution/quotient_partial: k=0; k=1; k=2; k=3; k=4
+44-07 hidden_rule_substitution/sum_log: k=0; k=1; k=2; k=3; k=4; k=5; k=6; k=7
+44-08 hidden_rule_substitution/sum_square: k=0; k=1; k=2
+45-01 substitution_parts/exp_direct: k=0; k=1
+45-02 substitution_parts/exp_hidden: k=0; k=1
+45-03 substitution_parts/quotient_parts: k=0; k=1; k=2; k=3; k=4; k=5
+45-04 substitution_parts/reciprocal_parts: k=0; k=1; k=2; k=3
+45-05 substitution_parts/log_inside_square: k=0; k=1; k=2; k=3
+45-06 substitution_parts/log_of_hidden: k=0; k=1
+45-07 substitution_parts/exp_core: -
+45-08 substitution_parts/reciprocal_log: k=0; k=1
+45-09 substitution_parts/reciprocal_exp_core: k=0; k=1
+45-10 substitution_parts/trig_parts: k=0; k=1
+45-11 substitution_parts/sum_parts: k=0; k=1
+45-12 substitution_parts/tan_parts: k=0
+45-13 substitution_parts/trig_parts_twice: k=0
+45-14 substitution_parts/log_outside: k=0; k=1; k=2
+45-15 substitution_parts/log_outside_square: k=0; k=1

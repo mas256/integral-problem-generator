@@ -4,6 +4,7 @@
 //! 構成し、表示した問題文から解法を検出して難易度を決め、有限の検査を行う。
 pub mod bank;
 pub mod check;
+pub mod codes;
 pub mod engine;
 pub mod expr;
 pub mod families;
