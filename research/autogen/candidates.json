@@ -1,0 +1,272 @@
+[
+ {
+  "id": "exp-tan",
+  "type": "exp-product",
+  "problem": "\\int\\frac{(\\sin x+\\cos^3x)e^{\\tan x}}{\\cos^2x}\\,dx",
+  "integrand": "(S+C**3)*exp(S/C)/C**2",
+  "answer": "exp(S/C)*S",
+  "my_level": 3,
+  "key": "$e^{\\tan x}$ の微分が $\\frac{e^{\\tan x}}{\\cos^2x}$ であることから、積の微分の形に分ける"
+ },
+ {
+  "id": "root-divide",
+  "type": "quotient-substitution",
+  "problem": "\\int\\frac{x-1}{\\sqrt x\\,(x-\\sqrt x+1)^2}\\,dx",
+  "integrand": "(x-1)/(sqrt(x)*(x-sqrt(x)+1)**2)",
+  "answer": "-2*sqrt(x)/(x-sqrt(x)+1)",
+  "my_level": 4,
+  "key": "$\\sqrt x$ を文字でおいたあと、分母と分子を割って $t+\\frac1t$ のまとまりを作る"
+ },
+ {
+  "id": "exp-sin-square",
+  "type": "exp-product",
+  "problem": "\\int\\frac{e^{\\sin x}\\sin^2x}{1+\\sin x}\\,dx",
+  "integrand": "exp(S)*S**2/(1+S)",
+  "answer": "-exp(S)*C/(1+S)",
+  "my_level": 4,
+  "key": "$\\sin^2x=1-\\cos^2x$ と分けて、$e^{\\sin x}$ の微分 $e^{\\sin x}\\cos x$ を作る"
+ },
+ {
+  "id": "exp-cancel",
+  "type": "parts-cancel",
+  "problem": "\\int\\frac{e^x(e^x+1)}{(xe^x-e^x-1)^2}\\,dx",
+  "integrand": "X*(X+1)/(x*X-X-1)**2",
+  "answer": "-X/(x*X-X-1)",
+  "my_level": 4,
+  "key": "分母の中身を微分して、それを分子に作り、部分積分する"
+ },
+ {
+  "id": "xlogx-quotient",
+  "type": "quotient-rule",
+  "problem": "\\int\\frac{1-x}{(x\\log x+1)^2}\\,dx",
+  "integrand": "(1-x)/(x*L+1)**2",
+  "answer": "x/(x*L+1)",
+  "my_level": 3,
+  "key": "分子を、分母の中身とその微分で表して商の微分の形にする"
+ },
+ {
+  "id": "double-x-cos",
+  "type": "parts-cancel",
+  "problem": "\\int\\frac{4x^2-1}{(2x\\cos x-\\sin x)^2}\\,dx",
+  "integrand": "(4*x**2-1)/(2*x*C-S)**2",
+  "answer": "(2*x*S+C)/(2*x*C-S)",
+  "my_level": 5,
+  "key": "分母が2乗なので、分数の微分から来たとみて、1つを微分した形にして部分積分する"
+ },
+ {
+  "id": "log-over-square",
+  "type": "quotient-substitution",
+  "problem": "\\int\\frac{x^2+1-2x^2\\log x}{x(x^2+1+\\log x)^2}\\,dx",
+  "integrand": "(x**2+1-2*x**2*L)/(x*(x**2+1+L)**2)",
+  "answer": "-(x**2+1)/(x**2+1+L)",
+  "my_level": 4,
+  "key": "分母の中身を $x^2+1$ で割り、$\\frac{\\log x}{x^2+1}$ のまとまりを作る"
+ },
+ {
+  "id": "x-plus-sincos",
+  "type": "parts-cancel",
+  "problem": "\\int\\frac{2x\\sin x\\cos x}{(x+\\sin x\\cos x)^2}\\,dx",
+  "integrand": "2*x*S*C/(x+S*C)**2",
+  "answer": "S**2/(x+S*C)",
+  "my_level": 4,
+  "key": "分母の中身を微分して、それを分子に作り、部分積分する"
+ },
+ {
+  "id": "sin-over-x",
+  "type": "quotient-substitution",
+  "problem": "\\int\\frac{x\\cos x-\\sin x}{x(x+\\sin x)}\\,dx",
+  "integrand": "(x*C-S)/(x*(x+S))",
+  "answer": "log(1+S/x)",
+  "my_level": 3,
+  "key": "分母と分子を $x^2$ で割り、$\\frac{\\sin x}{x}$ のまとまりを作る"
+ },
+ {
+  "id": "exp-reciprocal",
+  "type": "exp-product",
+  "problem": "\\int(2x-1)e^{\\frac1x}\\,dx",
+  "integrand": "(2*x-1)*exp(1/x)",
+  "answer": "x**2*exp(1/x)",
+  "my_level": 3,
+  "key": "$e^{\\frac1x}$ の微分に出る $-\\frac{1}{x^2}$ を打ち消す式を掛けて考える"
+ },
+ {
+  "id": "exp-over-quadratic",
+  "type": "quotient-substitution",
+  "problem": "\\int\\frac{(x-1)^2e^x}{(x^2+1)(x^2+1+e^x)}\\,dx",
+  "integrand": "(x-1)**2*X/((x**2+1)*(x**2+1+X))",
+  "answer": "log(1+X/(x**2+1))",
+  "my_level": 4,
+  "key": "$\\frac{e^x}{x^2+1}$ の微分に $(x-1)^2$ が出ることを見つける"
+ },
+ {
+  "id": "x-tan-quotient",
+  "type": "quotient-rule",
+  "problem": "\\int\\frac{x-\\sin x\\cos x}{(x\\cos x+\\sin x)^2}\\,dx",
+  "integrand": "(x-S*C)/(x*C+S)**2",
+  "answer": "-x*C/(x*C+S)",
+  "my_level": 4,
+  "key": "分母と分子を $\\cos^2x$ で割り、$x+\\tan x$ を1つのまとまりとみる"
+ },
+ {
+  "id": "x-over-cos",
+  "type": "quotient-substitution",
+  "problem": "\\int\\frac{x\\sin x+\\cos x}{(x+2\\cos x)^2}\\,dx",
+  "integrand": "(x*S+C)/(x+2*C)**2",
+  "answer": "-C/(x+2*C)",
+  "my_level": 4,
+  "key": "分母と分子を $\\cos^2x$ で割り、$\\frac{x}{\\cos x}$ のまとまりを作る"
+ },
+ {
+  "id": "exp-over-log",
+  "type": "exp-product",
+  "problem": "\\int\\frac{(x\\log x-1)e^x}{x(\\log x)^2}\\,dx",
+  "integrand": "(x*L-1)*X/(x*L**2)",
+  "answer": "X/L",
+  "my_level": 2,
+  "key": "$e^x(f(x)+f'(x))$ の形に分ける"
+ },
+ {
+  "id": "log-root",
+  "type": "quotient-substitution",
+  "problem": "\\int\\frac{1-\\log x}{x\\sqrt{x^2+(\\log x)^2}}\\,dx",
+  "integrand": "(1-L)/(x*sqrt(x**2+L**2))",
+  "answer": "log((L+sqrt(x**2+L**2))/x)",
+  "my_level": 5,
+  "key": "根号の中から $x^2$ をくくり出し、$\\frac{\\log x}{x}$ のまとまりを作る"
+ },
+ {
+  "id": "exp-sin-cos-sum",
+  "type": "exp-product",
+  "problem": "\\int\\frac{e^x\\sin x}{(\\sin x+\\cos x)^2}\\,dx",
+  "integrand": "X*S/(S+C)**2",
+  "answer": "X/(2*(S+C))",
+  "my_level": 3,
+  "key": "分子を、分母の中身とその微分の差で表す"
+ },
+ {
+  "id": "even-exp-sin",
+  "type": "even-over-exp",
+  "problem": "\\int_{-1}^{1}\\frac{x^2}{1+e^{\\sin x}}\\,dx",
+  "integrand": "DEF(x**2/(1+exp(S)),-1,1)",
+  "answer": "1/3",
+  "my_level": 3,
+  "key": "$x$ を $-x$ に置き換えた式と足す"
+ },
+ {
+  "id": "x-over-exp",
+  "type": "quotient-substitution",
+  "problem": "\\int\\frac{x(1+e^x-xe^x)}{(1+e^x)^3}\\,dx",
+  "integrand": "x*(1+X-x*X)/(1+X)**3",
+  "answer": "x**2/(2*(1+X)**2)",
+  "my_level": 4,
+  "key": "$\\frac{x}{1+e^x}$ の微分が分子にあることを見つける"
+ },
+ {
+  "id": "even-exp-tan",
+  "type": "even-over-exp",
+  "problem": "\\int_{-\\frac{\\pi}{3}}^{\\frac{\\pi}{3}}\\frac{1}{\\cos^2x\\,(1+e^{x\\cos x})}\\,dx",
+  "integrand": "DEF(1/(C**2*(1+exp(x*C))),-pi/3,pi/3)",
+  "answer": "sqrt(3)",
+  "my_level": 3,
+  "key": "$x$ を $-x$ に置き換えた式と足す"
+ },
+ {
+  "id": "x-plus-sin",
+  "type": "parts-cancel",
+  "problem": "\\int\\frac{x(x+\\sin x)}{(x\\sin x+\\cos x+1)^2}\\,dx",
+  "integrand": "x*(x+S)/(x*S+C+1)**2",
+  "answer": "(S-x*C)/(x*S+C+1)",
+  "my_level": 4,
+  "key": "分母の中身を微分して、それを分子に作り、部分積分する"
+ },
+ {
+  "id": "exp-root",
+  "type": "exp-product",
+  "problem": "\\int\\frac{(x^2+x+1)e^x}{\\sqrt{x^2+1}}\\,dx",
+  "integrand": "(x**2+x+1)*X/sqrt(x**2+1)",
+  "answer": "sqrt(x**2+1)*X",
+  "my_level": 2,
+  "key": "$e^x(f(x)+f'(x))$ の形に分ける"
+ },
+ {
+  "id": "log-square",
+  "type": "quotient-rule",
+  "problem": "\\int\\frac{\\log x}{x^2(1-\\log x)^2}\\,dx",
+  "integrand": "L/(x**2*(1-L)**2)",
+  "answer": "1/(x*(1-L))",
+  "my_level": 3,
+  "key": "分母を1つの2乗とみて、中身を微分する"
+ },
+ {
+  "id": "exp-sin-half",
+  "type": "exp-product",
+  "problem": "\\int\\frac{(1+\\sin x\\cos x)e^{\\sin x}}{1+\\cos x}\\,dx",
+  "integrand": "(1+S*C)*exp(S)/(1+C)",
+  "answer": "exp(S)*S/(1+C)",
+  "my_level": 3,
+  "key": "$e^{\\sin x}$ の微分が $e^{\\sin x}\\cos x$ であることから、積の微分の形に分ける"
+ },
+ {
+  "id": "exp-over-square",
+  "type": "parts-cancel",
+  "problem": "\\int\\frac{x^2e^{-2x}}{(x-1)^2}\\,dx",
+  "integrand": "x**2*exp(-2*x)/(x-1)**2",
+  "answer": "-(x+1)*exp(-2*x)/(2*(x-1))",
+  "my_level": 3,
+  "key": "$\\frac{1}{(x-1)^2}$ を積分する側にすると、残りの分母が約分できる"
+ },
+ {
+  "id": "denominator-minus",
+  "type": "quotient-rule",
+  "problem": "\\int\\frac{\\sin x}{e^x+\\sin x+\\cos x}\\,dx",
+  "integrand": "S/(X+S+C)",
+  "answer": "(x-log(X+S+C))/2",
+  "my_level": 3,
+  "key": "分子を、分母とその微分で表す"
+ },
+ {
+  "id": "root-x-exp",
+  "type": "quotient-substitution",
+  "problem": "\\int\\frac{(1-x)e^{2x}}{(x^2+e^{2x})^{\\frac32}}\\,dx",
+  "integrand": "(1-x)*exp(2*x)/(x**2+exp(2*x))**Rational(3,2)",
+  "answer": "x/sqrt(x**2+exp(2*x))",
+  "my_level": 4,
+  "key": "根号の中から $e^{2x}$ をくくり出し、$\\frac{x}{e^x}$ のまとまりを作る"
+ },
+ {
+  "id": "one-plus-sin",
+  "type": "parts-cancel",
+  "problem": "\\int\\frac{\\sin x(1+\\sin x)}{(x\\cos x-\\sin x-1)^2}\\,dx",
+  "integrand": "S*(1+S)/(x*C-S-1)**2",
+  "answer": "C/(x*C-S-1)",
+  "my_level": 4,
+  "key": "分母の中身を微分して、それを分子に作り、部分積分する"
+ },
+ {
+  "id": "log-over-sin",
+  "type": "quotient-substitution",
+  "problem": "\\int\\frac{x\\log x\\cos x-\\sin x}{x\\sin x(\\log x+\\sin x)}\\,dx",
+  "integrand": "(x*L*C-S)/(x*S*(L+S))",
+  "answer": "log(S/(L+S))",
+  "my_level": 4,
+  "key": "$\\frac{\\log x}{\\sin x}$ の微分が分子にあることを見つける"
+ },
+ {
+  "id": "cos-over-x",
+  "type": "quotient-substitution",
+  "problem": "\\int\\frac{(x\\sin x+\\cos x)\\cos x}{x(x^2+\\cos^2x)}\\,dx",
+  "integrand": "(x*S+C)*C/(x*(x**2+C**2))",
+  "answer": "-log(1+C**2/x**2)/2",
+  "my_level": 4,
+  "key": "分母と分子を割って、$\\frac{\\cos x}{x}$ のまとまりを作る"
+ },
+ {
+  "id": "xcos-plus-sin",
+  "type": "parts-cancel",
+  "problem": "\\int\\frac{x^2+2}{(x\\cos x+\\sin x)^2}\\,dx",
+  "integrand": "(x**2+2)/(x*C+S)**2",
+  "answer": "(x*S-C)/(x*C+S)",
+  "my_level": 5,
+  "key": "分母が2乗なので、分数の微分から来たとみて、1つを微分した形にして部分積分する"
+ }
+]
